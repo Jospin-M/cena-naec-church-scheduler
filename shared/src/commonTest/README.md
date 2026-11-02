@@ -1,5 +1,6 @@
 # Shared tests
 
-Add `kotlin.test` tests under `kotlin/org/cenanaec/shared` when introducing domain
-behavior. `:shared:jvmTest` runs common tests without an emulator; the configured
-Android host and iOS simulator targets can run the same suite on their platforms.
+Model tests under `kotlin/org/cenanaec/shared/model` cover validation, team-scoped
+membership, updates, publication state, and event scheduling across midnight and
+daylight-saving transitions. `:shared:jvmTest` runs common tests without an emulator;
+the configured Android host and iOS simulator targets run the same suite.
