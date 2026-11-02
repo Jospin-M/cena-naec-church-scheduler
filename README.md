@@ -1,0 +1,122 @@
+# Cena Naec
+
+Kotlin Multiplatform foundation for the Church Scheduler client (CHU-16).
+The initial screen is a launch placeholder. Domain models, repositories, state holders,
+dependency injection, navigation, and product screens belong to subsequent issues.
+
+## Layout and boundaries
+
+| Directory | Responsibility |
+| --- | --- |
+| `shared/` | Platform-independent Kotlin code; Android, iOS device/simulator, and JVM test targets |
+| `composeApp/` | Shared Compose UI and the iOS `ComposeUIViewController` entry point |
+| `androidApp/` | Android application host; AGP 9 provides built-in Kotlin support |
+| `iosApp/` | SwiftUI host and XcodeGen project specification |
+| `gradle/` | Version catalog and Gradle wrapper |
+
+Dependencies flow from `androidApp` to `composeApp` to `shared`. The iOS host links
+the `ComposeApp` framework. Keep domain and repository code in `shared/commonMain`,
+UI in `composeApp/commonMain`, and platform APIs in platform source sets. Do not
+import Android SDK or Apple framework classes in `commonMain`.
+
+## Prerequisites
+
+- JDK 21 to run Gradle (bytecode targets Java 17).
+- Android Studio with Android SDK Platform 36 and Build Tools 36.0.0.
+- For iOS: macOS, Xcode 26, command-line tools, and XcodeGen.
+
+Versions are pinned in `gradle/libs.versions.toml` and the Gradle wrapper.
+No system Gradle installation is required. Initial builds download dependencies;
+there are no credentials, backend configuration, or environment secrets required.
+The provisional application ID is `org.cenanaec.app`; confirm it before publishing.
+
+## Android setup and execution
+
+Open the repository root in Android Studio and select JDK 21 as the Gradle JDK.
+Set `JAVA_HOME` to the same JDK for terminal builds. Configure the SDK with
+`ANDROID_HOME` or an ignored `local.properties` file:
+
+```properties
+# Use your actual SDK path. Forward slashes also work on Windows.
+sdk.dir=C:/Users/YOUR_USER/AppData/Local/Android/Sdk
+```
+
+On Windows (PowerShell):
+
+```powershell
+.\gradlew.bat --version
+.\gradlew.bat :androidApp:assembleDebug
+.\gradlew.bat :androidApp:installDebug
+adb shell am start -n org.cenanaec.app/org.cenanaec.android.MainActivity
+```
+
+On macOS/Linux, use `./gradlew` in place of `.\gradlew.bat`. Start an emulator or
+attach a device before `installDebug`. The APK is produced in
+`androidApp/build/outputs/apk/debug/`. Select the `androidApp` run configuration
+in Android Studio to launch directly.
+
+## Verification and formatting
+
+```powershell
+.\gradlew.bat :shared:jvmTest :shared:testAndroidHostTest :androidApp:lintDebug :androidApp:assembleDebug
+.\gradlew.bat checkCommonBoundaries
+```
+
+Place common tests in `shared/src/commonTest/kotlin`; they execute on the JVM and
+Android host test target. Name tests after observable behavior and expected results.
+This scaffold introduces no domain behavior, so the test tasks initially report
+`NO-SOURCE`. `checkCommonBoundaries` verifies source architecture. Add behavioral
+tests alongside the domain implementation. iOS tests require macOS:
+
+```sh
+./gradlew :shared:iosSimulatorArm64Test
+```
+
+Dependency locking is enabled for resolved project configurations. When deliberately
+updating dependencies, run the verification commands with `--write-locks` and review
+the resulting `gradle.lockfile` changes. Resolve and lock Apple configurations on a Mac.
+
+`.github/workflows/build.yml` runs the architecture check, configured shared tests,
+Android lint, and a debug APK build on GitHub Actions. Apple builds remain a separate
+macOS verification step.
+
+Use Android Studio/IntelliJ **Code > Reformat Code** for Kotlin and Gradle scripts;
+the committed `.editorconfig` selects Kotlin official style, four-space indentation,
+and LF line endings. Run Android lint with `./gradlew :androidApp:lintDebug`.
+
+## iOS build path
+
+The committed `iosApp/project.yml` is the source of truth for the Xcode project.
+On a Mac, install XcodeGen (`brew install xcodegen`), select Xcode with
+`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`, and configure
+`JAVA_HOME` for JDK 21. Configure the Android SDK as above: Gradle configures the
+Android modules even when building an Apple framework.
+
+```sh
+chmod +x gradlew
+cd iosApp
+xcodegen generate
+open CenaNaec.xcodeproj
+```
+
+Select the `CenaNaec` scheme and an Apple Silicon iOS simulator, then Run. The
+pre-build phase invokes `:composeApp:embedAndSignAppleFrameworkForXcode`; Xcode
+supplies the SDK, architecture, and configuration. For a command-line simulator build:
+
+```sh
+xcodebuild -project CenaNaec.xcodeproj -scheme CenaNaec \
+  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+  -configuration Debug CODE_SIGNING_ALLOWED=NO build
+```
+
+`iosArm64` targets devices and `iosSimulatorArm64` targets Apple Silicon simulators.
+Intel Mac simulators are not configured. Device builds require selecting a development
+team in Xcode. A standalone framework can be built with
+`./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64` from the repository root.
+Windows cannot compile or validate Apple targets.
+
+## Configuration and security
+
+Do not commit `local.properties`, signing files, provisioning profiles, credentials,
+or generated build output. This scaffold does not implement authentication, networking,
+production signing, or persistence. Review application identifiers and signing before release.
