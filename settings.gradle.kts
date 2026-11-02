@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CenaNaec"
+rootProject.name = "Scheduling App"
 include(":shared", ":composeApp", ":androidApp")

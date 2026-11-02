@@ -1,8 +1,9 @@
 # CENA NAEC SCHEDULING APP
 
 Kotlin Multiplatform foundation for the Church Scheduler client (CHU-16).
-The initial screen is a launch placeholder. Domain models, repositories, state holders,
-dependency injection, navigation, and product screens belong to subsequent issues.
+The initial screen is a launch placeholder. Shared User, Team, and Event domain models
+are implemented in CHU-17. Repositories, state holders, dependency injection, navigation,
+and product screens belong to subsequent issues.
 
 ## Layout and boundaries
 
@@ -18,6 +19,10 @@ Dependencies flow from `androidApp` to `composeApp` to `shared`. The iOS host li
 the `ComposeApp` framework. Keep domain and repository code in `shared/commonMain`,
 UI in `composeApp/commonMain`, and platform APIs in platform source sets. Do not
 import Android SDK or Apple framework classes in `commonMain`.
+
+See [shared domain model conventions](docs/domain-models.md) for the CHU-17 fields,
+validation rules, membership roles, and event time handling. Android core library
+desugaring supports the date/time dependency on API 24/25.
 
 ## Prerequisites
 
@@ -64,9 +69,9 @@ in Android Studio to launch directly.
 
 Place common tests in `shared/src/commonTest/kotlin`; they execute on the JVM and
 Android host test target. Name tests after observable behavior and expected results.
-This scaffold introduces no domain behavior, so the test tasks initially report
-`NO-SOURCE`. `checkCommonBoundaries` verifies source architecture. Add behavioral
-tests alongside the domain implementation. iOS tests require macOS:
+Common tests cover model validation, team-scoped roles, profile updates, event
+publication, overnight scheduling, and daylight-saving transitions.
+`checkCommonBoundaries` verifies source architecture. iOS tests require macOS:
 
 ```sh
 ./gradlew :shared:iosSimulatorArm64Test
