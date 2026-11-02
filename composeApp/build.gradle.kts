@@ -30,22 +30,5 @@ kotlin {
             implementation(libs.compose.ui)
         }
         commonTest.dependencies { implementation(kotlin("test")) }
-        val desktopMain by getting {
-            dependsOn(commonMain)
-            dependencies {
-                implementation(compose.desktop.currentOs)
-                implementation(libs.kotlinx.coroutines.swing) // Optionnel mais recommandé
-            }
-        }
-    }
-}
-
-compose.desktop {
-    application {
-        mainClass = "MainKt"
-        nativeDistributions {
-            targetFormats(org.jetbrains.compose.desktop.application.dsl.TargetFormat.Msi)
-            packageVersion = "1.0.0"
-        }
     }
 }
