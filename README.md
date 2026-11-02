@@ -1,4 +1,4 @@
-# Cena Naec
+# CENA NAEC SCHEDULING APP
 
 Kotlin Multiplatform foundation for the Church Scheduler client (CHU-16).
 The initial screen is a launch placeholder. Domain models, repositories, state holders,
