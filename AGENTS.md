@@ -1,0 +1,29 @@
+# Repository Guidelines
+
+## Project Structure & Module Organization
+
+The project uses Kotlin Multiplatform and Compose Multiplatform. `shared/` contains shared Kotlin code and common tests; `composeApp/` contains shared Compose UI and the iOS framework entry point; `androidApp/` is the Android application host; `iosApp/` contains the SwiftUI host and XcodeGen specification. `gradle/` holds the version catalog and wrapper. Keep platform APIs out of `commonMain`. Place contributor documentation at the repository root.
+
+## Build, Test, and Development Commands
+
+Use JDK 21 and the committed Gradle wrapper. On Windows run `.\gradlew.bat :androidApp:assembleDebug` to build, `:androidApp:installDebug` to install, `:shared:jvmTest :shared:testAndroidHostTest` to test shared code, and `:androidApp:lintDebug` to lint. On macOS/Linux use `./gradlew`. See `README.md` for Android SDK setup and the macOS/XcodeGen iOS build path.
+
+When adding the initial application, document the exact commands for dependency setup, local execution, building, and testing in `README.md`. Commit build wrappers and lockfiles when supported so contributors can reproduce the environment.
+
+## Coding Style & Naming Conventions
+
+Follow the standard conventions of the language and framework introduced by the project. Use consistent indentation within each file, descriptive names, and small, focused modules. Avoid mixing unrelated formatting changes with functional changes. Add formatter or linter configuration alongside the first source files, and document how to run it.
+
+## Testing Guidelines
+
+Shared tests use `kotlin.test` in `shared/src/commonTest/kotlin`; run them with `:shared:jvmTest` and the Android host test task. No coverage threshold is configured. Add appropriate automated tests when introducing application behavior. Use descriptive test names that state the behavior and expected outcome. Run applicable checks before submitting changes; Apple compilation and simulator tests require macOS.
+
+## Commit & Pull Request Guidelines
+
+There is no commit history from which to infer a message convention. Use concise, imperative commit subjects, such as `Add application scaffold`, and keep each commit focused on one change.
+
+Pull requests should explain the purpose, summarize behavior changes, and report validation performed. Link related issues when available. Include screenshots for visible UI changes and identify any setup steps or checks that could not be completed.
+
+## Security & Configuration
+
+Do not commit credentials, access tokens, or machine-specific configuration. Add suitable ignore rules as tooling is introduced, and document required configuration with safe example values.
