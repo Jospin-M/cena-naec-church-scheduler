@@ -8,5 +8,5 @@ intervals, team scope, position validation, and assignment response resets.
 the configured Android host and iOS simulator targets run the same suite.
 
 Repository result tests verify success mapping, failure propagation, and exception/
-cancellation transparency. Repository implementation behavior is tested when CHU-20
-introduces fake/local storage.
+cancellation transparency. CHU-20 integration tests in `repository/local` cover all six
+interfaces, observations, references, atomic failures, races, and cancellation.

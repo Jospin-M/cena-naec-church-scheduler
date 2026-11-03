@@ -3,7 +3,8 @@
 Interfaces and result types live in `org.cenanaec.shared.repository` in commonMain.
 CHU-19 has no detailed API specification, so these are initial client contracts
 based on the Phase 2 screens and the CHU-17/18 domain models. CHU-20 supplies the
-deterministic fake/local implementations. No backend, database, authentication,
+deterministic fake/local implementations, now described in [local repositories](local-repositories.md).
+No backend, database, authentication,
 DI container, or UI state holder is implemented here.
 
 ## API coverage
@@ -91,8 +92,7 @@ callers should not depend on validation ordering. Unknown defects propagate as e
 `RepositoryResult.map` transforms success data for callers while preserving failures
 without invoking the transformation. Exceptions from the transformation, including
 cancellation, propagate to the caller. Common tests cover these semantics. Interface
-behavior tests belong alongside the actual implementations in CHU-20; implementing
-test-only storage here would duplicate that work.
+behavior tests live alongside the CHU-20 in-memory implementations.
 
 Run checks with `./gradlew checkCommonBoundaries :shared:jvmTest :shared:testAndroidHostTest`
 (use `.\gradlew.bat` on Windows). Apple compilation still requires macOS.
