@@ -17,3 +17,6 @@ interfaces, observations, references, atomic failures, races, and cancellation.
 CHU-21 tests in `state` cover state holder loading/content/error behavior, retry,
 read/write cancellation, parent lifecycles, duplicate writes, scope guards, and
 updates shared between event and member holders.
+
+CHU-22 tests in `di` cover repository binding replacement, shared session data, isolated
+graphs, fresh state-holder lifetimes, and factory input validation.
