@@ -30,7 +30,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)
-            implementation(libs.kotlinx.datetime)
+            // TimeZone is part of the public model/environment API consumed by app hosts.
+            api(libs.kotlinx.datetime)
         }
 
         commonTest.dependencies {

@@ -2,6 +2,8 @@ package org.cenanaec.shared.di
 
 import kotlinx.coroutines.CoroutineScope
 import org.cenanaec.shared.model.requireNonBlankIdentifier
+import org.cenanaec.shared.platform.ClientEnvironment
+import org.cenanaec.shared.platform.system.SystemClientEnvironment
 import org.cenanaec.shared.repository.*
 import org.cenanaec.shared.repository.local.DemoRepositoryData
 import org.cenanaec.shared.repository.local.InMemoryRepositories
@@ -22,6 +24,7 @@ import org.cenanaec.shared.state.*
  * @property availability Availability declaration binding shared within this session.
  * @property positions Scheduling-position binding shared within this session.
  * @property assignments Assignment and member-response binding shared within this session.
+ * @property environment Injected wall-clock and current-zone boundary; defaults to the system adapter.
  */
 class ClientDependencies(
     val users: UserRepository,
@@ -30,6 +33,7 @@ class ClientDependencies(
     val availability: AvailabilityRepository,
     val positions: PositionRepository,
     val assignments: AssignmentRepository,
+    val environment: ClientEnvironment = SystemClientEnvironment(),
 ) {
     /**
      * Creates a fresh profile holder using this graph's profile binding.
@@ -143,22 +147,29 @@ class ClientDependencies(
          * Creates a graph whose six repository views share one isolated in-memory store.
          *
          * @param seed Snapshot copied and validated by the store; defaults to empty data.
+         * @param environment Time/zone port retained by this session; not consulted while seeding records.
          * @return A new session graph, independent from every previously created graph.
          * @throws IllegalArgumentException for duplicate IDs or invalid seed references.
          */
-        fun local(seed: LocalRepositoryData = LocalRepositoryData()): ClientDependencies {
+        fun local(
+            seed: LocalRepositoryData = LocalRepositoryData(),
+            environment: ClientEnvironment = SystemClientEnvironment(),
+        ): ClientDependencies {
             val repositories = InMemoryRepositories(seed)
             return ClientDependencies(
                 repositories.users, repositories.teams, repositories.events,
                 repositories.availability, repositories.positions, repositories.assignments,
+                environment,
             )
         }
 
         /**
          * Builds the Phase 2 graph with deterministic fictional profiles and scheduling data.
          *
+         * @param environment Device context to expose; demo record dates do not depend on it.
          * @return A fresh local session graph seeded without clocks, credentials, or randomness.
          */
-        fun demo(): ClientDependencies = local(DemoRepositoryData.create())
+        fun demo(environment: ClientEnvironment = SystemClientEnvironment()): ClientDependencies =
+            local(DemoRepositoryData.create(), environment)
     }
 }
