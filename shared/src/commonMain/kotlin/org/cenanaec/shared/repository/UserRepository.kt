@@ -2,7 +2,6 @@ package org.cenanaec.shared.repository
 
 import kotlinx.coroutines.flow.Flow
 import org.cenanaec.shared.model.User
-import org.cenanaec.shared.model.UserId
 
 /**
  * Profile read/write boundary, separate from credentials, authentication, and team roles.
@@ -22,20 +21,24 @@ interface UserRepository {
      * or recovery may emit success without resubscribing. Cancellation and downstream
      * collector exceptions propagate; no localized error messages are supplied here.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param id User profile to observe.
      * @return A cancellable stream of profile snapshots or expected repository failures.
      */
-    fun observeUser(id: UserId): Flow<RepositoryResult<User>>
+    fun observeUser(id: String): Flow<RepositoryResult<User>>
 
     /**
      * Reads one profile snapshot without establishing an observation.
      * A missing ID produces NOT_FOUND and a temporary storage failure produces
      * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param id Stable identity of the requested profile.
      * @return The current profile, or an expected failure.
      */
-    suspend fun getUser(id: UserId): RepositoryResult<User>
+    suspend fun getUser(id: String): RepositoryResult<User>
 
     /**
      * Creates or replaces a profile by its existing caller-supplied ID.

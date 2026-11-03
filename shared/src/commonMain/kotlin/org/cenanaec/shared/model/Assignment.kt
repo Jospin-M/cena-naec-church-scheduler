@@ -24,22 +24,28 @@ enum class AssignmentResponse {
  * An unfilled slot cannot carry a member response. Repositories check event/position team
  * consistency and membership; they also store updates and enforce current-assignee checks.
  *
- * @throws IllegalArgumentException if userId is null and response is not PENDING.
+ * All non-null ID fields use shared non-blank String validation, including through copy.
  *
- * @property id Stable slot identity.
- * @property eventId Event containing the slot.
- * @property positionId Scheduling responsibility for the slot.
- * @property userId Current assignee, or null for an unfilled slot.
+ * @throws IllegalArgumentException for a blank ID or a response on an unfilled slot.
+ *
+ * @property id Stable slot identity. Uses a non-blank String key.
+ * @property eventId Event containing the slot. Non-null values are non-blank Strings.
+ * @property positionId Scheduling responsibility for the slot. Non-null values are non-blank Strings.
+ * @property userId Current assignee, or null for an unfilled slot. Non-null values are non-blank Strings.
  * @property response Current member response; defaults to PENDING.
  */
 data class Assignment(
-    val id: AssignmentId,
-    val eventId: EventId,
-    val positionId: PositionId,
-    val userId: UserId? = null,
+    val id: String,
+    val eventId: String,
+    val positionId: String,
+    val userId: String? = null,
     val response: AssignmentResponse = AssignmentResponse.PENDING,
 ) {
     init {
+        requireNonBlankIdentifier(id, "Assignment")
+        requireNonBlankIdentifier(eventId, "Event")
+        requireNonBlankIdentifier(positionId, "Position")
+        userId?.let { requireNonBlankIdentifier(it, "User") }
         require(userId != null || response == AssignmentResponse.PENDING) {
             "An unfilled assignment cannot have a member response"
         }
@@ -51,6 +57,7 @@ data class Assignment(
      *
      * @param userId New assignee, or null to clear the slot.
      * @return A copy with the supplied assignee and PENDING response.
+     * @throws IllegalArgumentException if userId is non-null but blank.
      */
-    fun assignTo(userId: UserId?): Assignment = copy(userId = userId, response = AssignmentResponse.PENDING)
+    fun assignTo(userId: String?): Assignment = copy(userId = userId, response = AssignmentResponse.PENDING)
 }

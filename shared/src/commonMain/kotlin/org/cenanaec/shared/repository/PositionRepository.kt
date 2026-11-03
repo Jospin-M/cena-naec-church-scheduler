@@ -2,8 +2,6 @@ package org.cenanaec.shared.repository
 
 import kotlinx.coroutines.flow.Flow
 import org.cenanaec.shared.model.Position
-import org.cenanaec.shared.model.PositionId
-import org.cenanaec.shared.model.TeamId
 
 /**
  * Storage boundary for scheduling responsibilities, distinct from membership permissions.
@@ -24,10 +22,12 @@ interface PositionRepository {
      * Expected failures are values and may recover on the same subscription. Collection
      * is cancellable; collector failures and cancellation are not converted to domain errors.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param teamId Owning team whose positions are observed.
      * @return Complete position snapshots or expected repository failures.
      */
-    fun observePositions(teamId: TeamId): Flow<RepositoryResult<List<Position>>>
+    fun observePositions(teamId: String): Flow<RepositoryResult<List<Position>>>
 
     /**
      * Creates or replaces a scheduling position by ID.
@@ -48,8 +48,10 @@ interface PositionRepository {
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
      * propagates; it does not roll back a write already committed before cancellation.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param id Position to remove after dependent assignments have been removed.
      * @return Success(Unit) after removal, or an expected failure.
      */
-    suspend fun removePosition(id: PositionId): RepositoryResult<Unit>
+    suspend fun removePosition(id: String): RepositoryResult<Unit>
 }

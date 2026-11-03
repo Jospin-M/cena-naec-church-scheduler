@@ -17,6 +17,43 @@ import org.cenanaec.shared.repository.RepositoryResult.Success
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class InMemoryRepositoriesTest {
+    /**
+     * Passes blank plain-string keys through every repository read/observe/write path
+     * that accepts IDs directly. These inputs must produce INVALID_INPUT, leave stored
+     * records unchanged, and never be mistaken for a missing non-blank record.
+     */
+    @Test
+    fun blankStringArgumentsAreRejectedWithoutChangingStoredData() = runTest {
+        val repositories = repositories()
+        val operations: List<suspend () -> RepositoryResult<*>> = listOf(
+            { repositories.users.getUser("") },
+            { repositories.teams.getTeam(" ") },
+            { repositories.events.getEvent("\t") },
+            { repositories.users.observeUser("").first() },
+            { repositories.teams.observeTeams("").first() },
+            { repositories.teams.observeMembers("").first() },
+            { repositories.events.observeEvents("").first() },
+            { repositories.positions.observePositions("").first() },
+            { repositories.availability.observeAvailability("", member.id).first() },
+            { repositories.availability.observeAvailability(team.id, "").first() },
+            { repositories.assignments.observeAssignments("").first() },
+            { repositories.assignments.observeAssignmentsForUser("").first() },
+            { repositories.teams.removeMembership("", member.id) },
+            { repositories.teams.removeMembership(team.id, "") },
+            { repositories.events.publishEvent("") },
+            { repositories.events.removeEvent("") },
+            { repositories.positions.removePosition("") },
+            { repositories.availability.removeAvailability("") },
+            { repositories.assignments.removeAssignment("") },
+            { repositories.assignments.respond("", member.id, AssignmentResponse.ACCEPTED) },
+            { repositories.assignments.respond(slot.id, "", AssignmentResponse.ACCEPTED) },
+        )
+        for (operation in operations) assertEquals(failure(INVALID_INPUT), operation())
+        assertEquals(member, repositories.users.getUser(member.id).value())
+        assertEquals(event, repositories.events.getEvent(event.id).value())
+        assertEquals(slot, repositories.assignments.observeAssignmentsForUser(member.id).first().value().single())
+    }
+
     private val seed = DemoRepositoryData.create()
     private val member = seed.users.last()
     private val leader = seed.users.first()
@@ -101,7 +138,7 @@ class InMemoryRepositoriesTest {
             repositories.teams.observeMembers(team.id).collect { results.add(it) }
         }
         val initial = results.last().value()
-        assertEquals(initial.sortedBy { it.userId.value }, initial)
+        assertEquals(initial.sortedBy { it.userId }, initial)
         val updated = TeamMembership(member.id, team.id, TeamRole.LEADER)
         assertEquals(updated, repositories.teams.saveMembership(updated).value())
         assertEquals(2, results.last().value().size)
@@ -140,9 +177,9 @@ class InMemoryRepositoriesTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             repositories.events.observeEvents(team.id).collect { results.add(it) }
         }
-        assertEquals(failure(INVALID_REFERENCE), repositories.events.saveEvent(event.copy(teamId = TeamId("missing"))))
-        assertEquals(failure(INVALID_REFERENCE), repositories.positions.savePosition(position.copy(teamId = TeamId("missing"))))
-        assertEquals(failure(INVALID_REFERENCE), repositories.teams.saveMembership(TeamMembership(UserId("missing"), team.id)))
+        assertEquals(failure(INVALID_REFERENCE), repositories.events.saveEvent(event.copy(teamId = "missing")))
+        assertEquals(failure(INVALID_REFERENCE), repositories.positions.savePosition(position.copy(teamId = "missing")))
+        assertEquals(failure(INVALID_REFERENCE), repositories.teams.saveMembership(TeamMembership("missing", team.id)))
         assertEquals(1, results.size)
         assertEquals(event, repositories.events.getEvent(event.id).value())
     }
@@ -153,7 +190,7 @@ class InMemoryRepositoriesTest {
     @Test
     fun ownershipCannotBeChangedForEventsPositionsOrAvailability() = runTest {
         val repositories = repositories()
-        val other = team.copy(id = TeamId("welcome"))
+        val other = team.copy(id = "welcome")
         repositories.teams.saveTeam(other)
         repositories.teams.saveMembership(TeamMembership(member.id, other.id))
         assertEquals(failure(CONFLICT), repositories.events.saveEvent(event.copy(teamId = other.id)))
@@ -209,7 +246,7 @@ class InMemoryRepositoriesTest {
     @Test
     fun overlappingAvailabilityIsRetainedAndEmittedInIdentifierOrder() = runTest {
         val repositories = repositories()
-        val second = seed.availability.single().copy(id = AvailabilityId("a-first"), status = AvailabilityStatus.UNAVAILABLE)
+        val second = seed.availability.single().copy(id = "a-first", status = AvailabilityStatus.UNAVAILABLE)
         repositories.availability.saveAvailability(second).value()
         val records = repositories.availability.observeAvailability(team.id, member.id).first().value()
         assertEquals(listOf(second, seed.availability.single()), records)
@@ -222,13 +259,13 @@ class InMemoryRepositoriesTest {
     @Test
     fun assignmentReferencesAndResponsesAreValidatedBeforeStorage() = runTest {
         val repositories = repositories()
-        val fresh = slot.copy(id = AssignmentId("new"))
+        val fresh = slot.copy(id = "new")
         assertEquals(failure(INVALID_INPUT), repositories.assignments.saveAssignment(fresh.copy(response = AssignmentResponse.ACCEPTED)))
-        assertEquals(failure(INVALID_REFERENCE), repositories.assignments.saveAssignment(fresh.copy(userId = UserId("missing"))))
-        assertEquals(failure(INVALID_REFERENCE), repositories.assignments.saveAssignment(fresh.copy(eventId = EventId("missing"))))
+        assertEquals(failure(INVALID_REFERENCE), repositories.assignments.saveAssignment(fresh.copy(userId = "missing")))
+        assertEquals(failure(INVALID_REFERENCE), repositories.assignments.saveAssignment(fresh.copy(eventId = "missing")))
         assertEquals(failure(INVALID_INPUT), repositories.assignments.respond(slot.id, member.id, AssignmentResponse.PENDING))
         assertEquals(failure(CONFLICT), repositories.assignments.respond(slot.id, leader.id, AssignmentResponse.ACCEPTED))
-        assertEquals(failure(NOT_FOUND), repositories.assignments.respond(AssignmentId("missing"), member.id, AssignmentResponse.ACCEPTED))
+        assertEquals(failure(NOT_FOUND), repositories.assignments.respond("missing", member.id, AssignmentResponse.ACCEPTED))
         assertEquals(failure(INVALID_INPUT), repositories.assignments.saveAssignment(slot.copy(response = AssignmentResponse.ACCEPTED)))
         assertEquals(slot, repositories.assignments.observeAssignmentsForUser(member.id).first().value().single())
     }
@@ -239,9 +276,9 @@ class InMemoryRepositoriesTest {
     @Test
     fun assignmentsCannotMoveSlotsOrReferenceAnotherTeamsPosition() = runTest {
         val repositories = repositories()
-        val other = Team(TeamId("other"), "Other")
+        val other = Team("other", "Other")
         repositories.teams.saveTeam(other)
-        val otherPosition = position.copy(id = PositionId("other-position"), teamId = other.id)
+        val otherPosition = position.copy(id = "other-position", teamId = other.id)
         repositories.positions.savePosition(otherPosition)
         assertEquals(failure(INVALID_REFERENCE), repositories.assignments.saveAssignment(slot.copy(positionId = otherPosition.id)))
         assertEquals(failure(CONFLICT), repositories.assignments.saveAssignment(slot.copy(eventId = seed.events.last().id)))
@@ -347,14 +384,14 @@ class InMemoryRepositoriesTest {
     @Test
     fun queriesAndDeletionDependenciesAreScopedToTheRequestedTeam() = runTest {
         val repositories = repositories()
-        val other = Team(TeamId("a-welcome"), "Welcome")
+        val other = Team("a-welcome", "Welcome")
         repositories.teams.saveTeam(other).value()
         repositories.teams.saveMembership(TeamMembership(leader.id, other.id)).value()
-        val otherEvent = event.copy(id = EventId("a-event"), teamId = other.id)
+        val otherEvent = event.copy(id = "a-event", teamId = other.id)
         repositories.events.saveEvent(otherEvent).value()
-        val otherPosition = position.copy(id = PositionId("a-position"), teamId = other.id)
+        val otherPosition = position.copy(id = "a-position", teamId = other.id)
         repositories.positions.savePosition(otherPosition).value()
-        val otherSlot = slot.copy(id = AssignmentId("a-slot"), eventId = otherEvent.id, positionId = otherPosition.id, userId = leader.id)
+        val otherSlot = slot.copy(id = "a-slot", eventId = otherEvent.id, positionId = otherPosition.id, userId = leader.id)
         repositories.assignments.saveAssignment(otherSlot).value()
         assertEquals(listOf(other, team), repositories.teams.observeTeams(leader.id).first().value())
         assertEquals(listOf(otherEvent), repositories.events.observeEvents(other.id).first().value())

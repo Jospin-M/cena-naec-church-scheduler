@@ -22,6 +22,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":shared"))
     implementation(project(":composeApp"))
     implementation(libs.androidx.activity.compose)
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")

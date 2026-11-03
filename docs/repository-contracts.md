@@ -18,7 +18,10 @@ DI container, or UI state holder is implemented here.
 | `PositionRepository` | Observe positions for a team | Save/remove position |
 | `AssignmentRepository` | Observe event slots or a user's assignments across teams | Save/remove slot; respond as its current assignee |
 
-All APIs use existing typed IDs and domain models. Public observation types use
+All APIs use plain String IDs and domain models. Blank identifier arguments return
+`INVALID_INPUT` (or emit that failure for observations); missing non-blank keys return
+`NOT_FOUND` as described below. Models reject blank own/reference IDs at construction.
+Public observation types use
 `kotlinx.coroutines.flow.Flow`, so coroutines-core is an API dependency of shared.
 No platform-specific dispatchers or transport DTOs appear in the signatures.
 
