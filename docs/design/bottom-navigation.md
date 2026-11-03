@@ -8,9 +8,9 @@ belong to destination screens; routing and role-aware actions follow in CHU-29.
 
 ## Source variants
 
-The selected destination chooses the complete observed variant, including inactive
-artwork and label colors. These differences are intentional rather than normalized
-to a generic navigation theme.
+The selected destination chooses the observed variant, including label colors.
+The Events artwork follows the user's correction: the same dotted calendar in
+every state, with a gray inactive stroke and red selected stroke.
 
 | Selected tab | Figma node | Baseline height | Labels | Selected / inactive label color |
 | --- | --- | --- | --- | --- |
@@ -22,12 +22,14 @@ to a generic navigation theme.
 
 All use bundled Inter, semibold selected labels, regular inactive labels, a white
 surface, and the source-specific one-pixel top divider. Icons retain their original
-colors rather than receiving a tint. The 23 original SVGs and their 3x PNG exports
-are mapped in [the asset manifest](figma-navigation-assets.json). Team's Events
-artwork and Settings' two calendar uses share byte-identical source assets.
+colors except Events, which always uses `chu28_home_events` with `#545454` inactive
+and `#E8192C` selected tint. The 23 original SVGs and their 3x PNG exports
+are retained in [the asset manifest](figma-navigation-assets.json) for provenance;
+the differing original Events assets are superseded by this correction.
 
 Source column proportions and spacing scale with available width. Icons are 24dp,
-22dp in Settings, and 18dp within the selected Events icon's 32x28dp container.
+22dp in Settings except Events, which stays 24dp in every state (within the selected
+Events icon's original 32x28dp container).
 Tab targets are at least 48dp tall while preserving the visible source alignment.
 Labels can wrap and increase the bar height for larger fonts or translations.
 
