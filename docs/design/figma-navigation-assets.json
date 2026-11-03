@@ -1,6 +1,11 @@
 {
   "fileKey": "kRYj6Vwvf1PWp9oblWo56g",
   "page": "Design System",
+  "inactiveColorCorrection": {
+    "reference": "Settings variant, per user screenshot",
+    "color": "#4A4A4A",
+    "appliesTo": "All inactive icons and labels, regardless of active destination"
+  },
   "strokeCorrection": {
     "reference": "Settings variant, per user screenshot",
     "fixedResources": ["chu28_settings_home.png", "chu28_settings_calendar.png", "chu28_home_events.png", "chu28_settings_team.png", "chu28_settings_settings.png"],
@@ -12,7 +17,7 @@
     "destination": "Events",
     "resource": "chu28_home_events.png",
     "logicalSize": 24,
-    "inactiveStroke": "#545454",
+    "inactiveStroke": "#4A4A4A",
     "selectedStroke": "#E8192C",
     "appliesTo": "All selected-tab variants; supersedes their original Events artwork"
   },
