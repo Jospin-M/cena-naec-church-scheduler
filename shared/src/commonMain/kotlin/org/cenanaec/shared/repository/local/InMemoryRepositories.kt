@@ -5,36 +5,164 @@ import org.cenanaec.shared.repository.*
 import org.cenanaec.shared.repository.RepositoryError.*
 import org.cenanaec.shared.repository.RepositoryResult.Success
 
-/** One isolated store shared by six repository interfaces. Nothing is persisted to disk. */
+/**
+ * Six repository interfaces backed by one isolated, non-persistent store.
+ * Retain one bundle per client session so cross-record checks and observations share
+ * state. Separate bundles never share records. Internal writes use a coroutine mutex,
+ * retain old snapshots, and honor the CHU-19 expected-failure conventions. No authentication,
+ * server synchronization, disk persistence, or notification delivery is implemented.
+ *
+ * @throws IllegalArgumentException if seed identifiers or cross-record references are invalid.
+ *
+ * @param seed Snapshot graph to copy and validate; defaults to an empty store.
+ */
 class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
     private val store = LocalStore(seed)
 
-    /** Simulates a recoverable outage for all reads, writes, and current observers. */
+    /**
+     * Toggles a simulated outage without deleting or resetting records.
+     * Existing observers emit UNAVAILABLE and recover when the flag is cleared. Reads and
+     * writes fail while unavailable. Cancellation propagates; toggling is serialized with writes.
+     *
+     * @param unavailable True to reject data operations, false to restore access.
+     */
     suspend fun setUnavailable(unavailable: Boolean) = store.setUnavailable(unavailable)
 
+    /**
+     * Profile interface backed by this bundle's store; updates are visible to its other repository views.
+     */
     val users: UserRepository = object : UserRepository {
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Observes the latest profile, reporting NOT_FOUND until the user exists.
+         * Expected failures are emitted as values, not null profiles. A later profile creation
+         * or recovery may emit success without resubscribing. Cancellation and downstream
+         * collector exceptions propagate; no localized error messages are supplied here.
+         *
+         * @param id User profile to observe.
+         * @return A cancellable stream of profile snapshots or expected repository failures.
+         */
         override fun observeUser(id: UserId) = store.observe { found(users[id]) }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Reads one profile snapshot without establishing an observation.
+         * A missing ID produces NOT_FOUND and a temporary storage failure produces
+         * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
+         *
+         * @param id Stable identity of the requested profile.
+         * @return The current profile, or an expected failure.
+         */
         override suspend fun getUser(id: UserId) = store.read { found(users[id]) }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Creates or replaces a profile by its existing caller-supplied ID.
+         * This stores profile data only; it neither authenticates a user nor changes membership roles.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param user Validated profile snapshot to store.
+         * @return The stored profile on success, or an expected failure.
+         */
         override suspend fun saveUser(user: User) = store.write { saved(user, copy(users = users + (user.id to user))) }
     }
 
+    /**
+     * Team/membership interface sharing the store used for reference checks and observations.
+     */
     val teams: TeamRepository = object : TeamRepository {
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Observes teams containing a membership for the selected user, sorted by raw team ID.
+         * Each subscription receives an initial result and later changed snapshots. Missing parents
+         * produce NOT_FOUND; existing parents without matches produce a successful empty list.
+         * Expected failures are values and may recover on the same subscription. Collection
+         * is cancellable; collector failures and cancellation are not converted to domain errors.
+         *
+         * @param userId User whose memberships determine the returned teams.
+         * @return Complete, uniquely identified team snapshots or expected failures.
+         */
         override fun observeTeams(userId: UserId) = store.observe {
             if (userId !in users) RepositoryResult.Failure(NOT_FOUND) else Success(
                 memberships.values.filter { it.userId == userId }.mapNotNull { teams[it.teamId] }.sortedBy { it.id.value },
             )
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Observes membership records for one team, sorted by raw user ID.
+         * Role changes replace the existing team/user record rather than adding duplicates.
+         * Each subscription receives an initial result and later changed snapshots. Missing parents
+         * produce NOT_FOUND; existing parents without matches produce a successful empty list.
+         * Expected failures are values and may recover on the same subscription. Collection
+         * is cancellable; collector failures and cancellation are not converted to domain errors.
+         *
+         * @param teamId Team whose membership roster is observed.
+         * @return Complete membership snapshots, including successful empty rosters.
+         */
         override fun observeMembers(teamId: TeamId) = store.observe {
             if (teamId !in teams) RepositoryResult.Failure(NOT_FOUND) else Success(
                 memberships.values.filter { it.teamId == teamId }.sortedBy { it.userId.value },
             )
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Reads one team snapshot without establishing an observation.
+         * A missing ID produces NOT_FOUND and a temporary storage failure produces
+         * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
+         *
+         * @param id Stable identity of the requested team.
+         * @return The current team, or an expected failure.
+         */
         override suspend fun getTeam(id: TeamId) = store.read { found(teams[id]) }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Creates or replaces a team by caller-supplied ID.
+         * Saving a team does not automatically add memberships or grant leadership.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param team Team snapshot to store.
+         * @return The stored team on success, or an expected failure.
+         */
         override suspend fun saveTeam(team: Team) = store.write { saved(team, copy(teams = teams + (team.id to team))) }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Creates or replaces the membership keyed by its team/user pair.
+         * Missing team or user references produce INVALID_REFERENCE; saving an existing pair updates its role.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param membership Relationship and team-scoped role to store.
+         * @return The stored membership, or an expected failure.
+         */
         override suspend fun saveMembership(membership: TeamMembership) = store.write {
             if (membership.teamId !in teams || membership.userId !in users) return@write failed(INVALID_REFERENCE)
             saved(membership, copy(memberships = memberships + ((membership.teamId to membership.userId) to membership)))
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Removes an existing team/user relationship without cascading dependent records.
+         * A missing relationship is NOT_FOUND. Availability or assignments for this user in
+         * this team prevent removal with CONFLICT; records in other teams do not block it.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param teamId Team of the relationship being removed.
+         * @param userId User participating in that relationship.
+         * @return Success(Unit) after removal, or an expected failure.
+         */
         override suspend fun removeMembership(teamId: TeamId, userId: UserId) = store.write {
             val key = teamId to userId
             if (key !in memberships) return@write failed(NOT_FOUND)
@@ -45,23 +173,85 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
         }
     }
 
+    /**
+     * Event interface sharing assignment references, publication state, and team records.
+     */
     val events: EventRepository = object : EventRepository {
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Observes all events in one team, sorted by raw event ID.
+         * Both draft and published events are included; member visibility filtering belongs to callers.
+         * Each subscription receives an initial result and later changed snapshots. Missing parents
+         * produce NOT_FOUND; existing parents without matches produce a successful empty list.
+         * Expected failures are values and may recover on the same subscription. Collection
+         * is cancellable; collector failures and cancellation are not converted to domain errors.
+         *
+         * @param teamId Owning team whose events are observed.
+         * @return Complete event snapshots or expected repository failures.
+         */
         override fun observeEvents(teamId: TeamId) = store.observe {
             if (teamId !in teams) RepositoryResult.Failure(NOT_FOUND) else Success(
                 events.values.filter { it.teamId == teamId }.sortedBy { it.id.value },
             )
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Reads one event snapshot without establishing an observation.
+         * A missing ID produces NOT_FOUND and a temporary storage failure produces
+         * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
+         *
+         * @param id Stable identity of the requested event.
+         * @return The current event, or an expected failure.
+         */
         override suspend fun getEvent(id: EventId) = store.read { found(events[id]) }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Creates or replaces an event by ID without sending notifications.
+         * The team must exist (INVALID_REFERENCE), and an existing event cannot change teams (CONFLICT).
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param event Validated occurrence snapshot, including its desired publication status.
+         * @return The stored event, or an expected failure.
+         */
         override suspend fun saveEvent(event: Event) = store.write {
             if (event.teamId !in teams) return@write failed(INVALID_REFERENCE)
             if (events[event.id]?.let { it.teamId != event.teamId } == true) return@write failed(CONFLICT)
             saved(event, copy(events = events + (event.id to event)))
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Atomically marks an existing event PUBLISHED without sending notifications.
+         * Missing events produce NOT_FOUND. Publishing an already published event succeeds unchanged.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param id Existing event to publish.
+         * @return The published event snapshot, or an expected failure.
+         */
         override suspend fun publishEvent(id: EventId) = store.write {
             val event = events[id] ?: return@write failed(NOT_FOUND)
             val published = event.copy(status = EventStatus.PUBLISHED)
             saved(published, copy(events = events + (id to published)))
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Removes an existing event without silently deleting assignment slots.
+         * Missing events produce NOT_FOUND; referenced events produce CONFLICT.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param id Event to remove after its assignments have been explicitly removed.
+         * @return Success(Unit) after removal, or an expected failure.
+         */
         override suspend fun removeEvent(id: EventId) = store.write {
             if (id !in events) return@write failed(NOT_FOUND)
             if (assignments.values.any { it.eventId == id }) return@write failed(CONFLICT)
@@ -69,17 +259,56 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
         }
     }
 
+    /**
+     * Position interface sharing event/assignment team-consistency and deletion checks.
+     */
     val positions: PositionRepository = object : PositionRepository {
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Observes scheduling responsibilities owned by one team, sorted by raw position ID.
+         * Each subscription receives an initial result and later changed snapshots. Missing parents
+         * produce NOT_FOUND; existing parents without matches produce a successful empty list.
+         * Expected failures are values and may recover on the same subscription. Collection
+         * is cancellable; collector failures and cancellation are not converted to domain errors.
+         *
+         * @param teamId Owning team whose positions are observed.
+         * @return Complete position snapshots or expected repository failures.
+         */
         override fun observePositions(teamId: TeamId) = store.observe {
             if (teamId !in teams) RepositoryResult.Failure(NOT_FOUND) else Success(
                 positions.values.filter { it.teamId == teamId }.sortedBy { it.id.value },
             )
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Creates or replaces a scheduling position by ID.
+         * Its team must exist (INVALID_REFERENCE); changing an existing position's owning team is CONFLICT.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param position Responsibility snapshot to store.
+         * @return The stored position, or an expected failure.
+         */
         override suspend fun savePosition(position: Position) = store.write {
             if (position.teamId !in teams) return@write failed(INVALID_REFERENCE)
             if (positions[position.id]?.let { it.teamId != position.teamId } == true) return@write failed(CONFLICT)
             saved(position, copy(positions = positions + (position.id to position)))
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Removes an existing scheduling position without cascading assignment deletions.
+         * Missing positions produce NOT_FOUND; positions referenced by any slot produce CONFLICT.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param id Position to remove after dependent assignments have been removed.
+         * @return Success(Unit) after removal, or an expected failure.
+         */
         override suspend fun removePosition(id: PositionId) = store.write {
             if (id !in positions) return@write failed(NOT_FOUND)
             if (assignments.values.any { it.positionId == id }) return@write failed(CONFLICT)
@@ -87,7 +316,25 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
         }
     }
 
+    /**
+     * Declaration interface sharing membership records and immutable snapshots.
+     */
     val availability: AvailabilityRepository = object : AvailabilityRepository {
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Observes explicit declarations for a user within a team, sorted by declaration ID.
+         * Overlapping records are preserved; no implicit availability verdict is computed. A missing
+         * membership is INVALID_REFERENCE, while a missing user or team is NOT_FOUND.
+         * Each subscription receives an initial result and later changed snapshots. Missing parents
+         * produce NOT_FOUND; existing parents without matches produce a successful empty list.
+         * Expected failures are values and may recover on the same subscription. Collection
+         * is cancellable; collector failures and cancellation are not converted to domain errors.
+         *
+         * @param teamId Team scope of the declarations.
+         * @param userId User whose declarations are observed.
+         * @return Complete declaration snapshots or expected failures.
+         */
         override fun observeAvailability(teamId: TeamId, userId: UserId) = store.observe {
             when {
                 teamId !in teams || userId !in users -> RepositoryResult.Failure(NOT_FOUND)
@@ -95,6 +342,19 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
                 else -> Success(availability.values.filter { it.teamId == teamId && it.userId == userId }.sortedBy { it.id.value })
             }
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Creates or replaces an explicit availability declaration by ID.
+         * A valid team/user membership is required (INVALID_REFERENCE). Existing declarations cannot
+         * move to another team or user (CONFLICT). Overlapping declarations remain separate records.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param availability Validated interval and availability status to store.
+         * @return The stored declaration, or an expected failure.
+         */
         override suspend fun saveAvailability(availability: Availability) = store.write {
             if (!hasMembership(availability.teamId, availability.userId)) return@write failed(INVALID_REFERENCE)
             if (this.availability[availability.id]?.let {
@@ -102,23 +362,80 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
             } == true) return@write failed(CONFLICT)
             saved(availability, copy(availability = this.availability + (availability.id to availability)))
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Removes one explicit availability declaration by ID.
+         * A missing declaration produces NOT_FOUND; removal does not infer an opposite declaration.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param id Declaration to remove.
+         * @return Success(Unit) after removal, or an expected failure.
+         */
         override suspend fun removeAvailability(id: AvailabilityId) = store.write {
             if (id !in availability) return@write failed(NOT_FOUND)
             saved(Unit, copy(availability = availability - id))
         }
     }
 
+    /**
+     * Slot/response interface sharing event, position, membership, and user records.
+     */
     val assignments: AssignmentRepository = object : AssignmentRepository {
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Observes filled and unfilled slots in one event, sorted by raw assignment ID.
+         * Pending, accepted, and declined responses are all included.
+         * Each subscription receives an initial result and later changed snapshots. Missing parents
+         * produce NOT_FOUND; existing parents without matches produce a successful empty list.
+         * Expected failures are values and may recover on the same subscription. Collection
+         * is cancellable; collector failures and cancellation are not converted to domain errors.
+         *
+         * @param eventId Parent event whose slots are observed.
+         * @return Complete assignment snapshots or expected repository failures.
+         */
         override fun observeAssignments(eventId: EventId) = store.observe {
             if (eventId !in events) RepositoryResult.Failure(NOT_FOUND) else Success(
                 assignments.values.filter { it.eventId == eventId }.sortedBy { it.id.value },
             )
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Observes assignments currently allocated to one user across their teams.
+         * All response states are retained and records are sorted by raw assignment ID. Unfilled
+         * slots and assignments allocated to other users are excluded.
+         * Each subscription receives an initial result and later changed snapshots. Missing parents
+         * produce NOT_FOUND; existing parents without matches produce a successful empty list.
+         * Expected failures are values and may recover on the same subscription. Collection
+         * is cancellable; collector failures and cancellation are not converted to domain errors.
+         *
+         * @param userId Current assignee used to select assignments.
+         * @return Complete user-assignment snapshots or expected repository failures.
+         */
         override fun observeAssignmentsForUser(userId: UserId) = store.observe {
             if (userId !in users) RepositoryResult.Failure(NOT_FOUND) else Success(
                 assignments.values.filter { it.userId == userId }.sortedBy { it.id.value },
             )
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Creates a pending slot or updates an existing slot without bypassing response rules.
+         * The event and position must share a team; an assignee must be a member (INVALID_REFERENCE).
+         * Existing event/position IDs cannot change (CONFLICT). New slots must be PENDING. Changing
+         * assignee resets the response; for the same assignee, save may preserve or reset a response
+         * but cannot introduce acceptance/decline (INVALID_INPUT). Use respond for member responses.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param assignment Slot snapshot to create or update; the returned response may be reset to PENDING.
+         * @return The actual stored assignment, or an expected failure.
+         */
         override suspend fun saveAssignment(assignment: Assignment) = store.write {
             val event = events[assignment.eventId] ?: return@write failed(INVALID_REFERENCE)
             if (positions[assignment.positionId]?.teamId != event.teamId ||
@@ -137,6 +454,22 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
             } else assignment
             saved(stored, copy(assignments = assignments + (stored.id to stored)))
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Atomically records ACCEPTED or DECLINED for the current assignee.
+         * PENDING is INVALID_INPUT; an absent or different assignee is CONFLICT, and a missing slot
+         * is NOT_FOUND. Repeating the same response succeeds unchanged. userId identifies the
+         * responding member for consistency checking; it is not an authentication credential.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param id Existing assignment receiving the response.
+         * @param userId User expected to be the current assignee.
+         * @param response ACCEPTED or DECLINED choice to record.
+         * @return The updated assignment snapshot, or an expected failure.
+         */
         override suspend fun respond(id: AssignmentId, userId: UserId, response: AssignmentResponse) = store.write {
             val old = assignments[id] ?: return@write failed(NOT_FOUND)
             if (response == AssignmentResponse.PENDING) return@write failed(INVALID_INPUT)
@@ -144,6 +477,18 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
             val updated = old.copy(response = response)
             saved(updated, copy(assignments = assignments + (id to updated)))
         }
+        /**
+         * Executes the repository operation against this bundle's isolated in-memory store.
+         *
+         * Removes an existing assignment slot, including its recorded response.
+         * A missing slot produces NOT_FOUND. The parent event and position are retained.
+         * The operation is suspending and must not block the caller thread. Expected storage failures
+         * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+         * propagates; it does not roll back a write already committed before cancellation.
+         *
+         * @param id Slot to remove.
+         * @return Success(Unit) after removal, or an expected failure.
+         */
         override suspend fun removeAssignment(id: AssignmentId) = store.write {
             if (id !in assignments) return@write failed(NOT_FOUND)
             saved(Unit, copy(assignments = assignments - id))

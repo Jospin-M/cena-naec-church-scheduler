@@ -4,15 +4,38 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
+/**
+ * Publication state of event data.
+ * Changing this value does not itself notify members or authorize access.
+ */
 enum class EventStatus {
+    /**
+     * An occurrence still being prepared; member-facing visibility is a separate caller policy.
+     */
     DRAFT,
+    /**
+     * An occurrence marked ready for publication; this flag alone triggers no notifications.
+     */
     PUBLISHED,
 }
 
 /**
- * A scheduled occurrence owned by one team. Instants disambiguate daylight-saving
- * transitions; [timeZone] retains the zone used when presenting or editing it.
- * Recurrence, assignments, and member responses are separate concerns.
+ * One scheduled occurrence owned by a team, with unambiguous start and end instants.
+ * The display zone is retained for editing and presentation; it does not change the instants.
+ * Recurrence, assignments, permissions, and notification delivery are separate concerns.
+ *
+ * Construction and copy validate the title and interval.
+ * @throws IllegalArgumentException for a blank title or a non-positive interval.
+ *
+ * @property id Stable event identity.
+ * @property teamId Owning team; existence and ownership changes are repository concerns.
+ * @property title Non-blank event label.
+ * @property startsAt Inclusive beginning of the scheduled occurrence.
+ * @property endsAt End instant, strictly later than startsAt.
+ * @property timeZone Explicit display/editing time zone, independent of the device zone.
+ * @property status Draft or published data state; defaults to DRAFT.
+ * @property description Optional event details.
+ * @property location Optional location text; no address validation is performed.
  */
 data class Event(
     val id: EventId,
@@ -30,6 +53,11 @@ data class Event(
         require(endsAt > startsAt) { "Event end must be after its start" }
     }
 
+    /**
+     * Elapsed time between the stored instants, computed without consulting the device clock.
+     * This may differ from wall-clock duration across a daylight-saving transition.
+     * No event fields or repository records are changed by reading this property.
+     */
     val duration: Duration
         get() = endsAt - startsAt
 }
