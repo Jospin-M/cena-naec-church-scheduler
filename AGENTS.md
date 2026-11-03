@@ -12,6 +12,14 @@ When adding the initial application, document the exact commands for dependency 
 
 ## Coding Style & Naming Conventions
 
+For UI work in this project, use the Figma draft
+[CENA/NAEC - Mobile App UI](https://www.figma.com/design/kRYj6Vwvf1PWp9oblWo56g/CENA-NAEC---Mobile-App-UI)
+as the visual source of truth. Inspect the relevant page and component design context
+and screenshot before implementing or changing a component. Form fields follow the
+Authentication page (`0:1`), including its in-field hints, source assets, typography,
+colors and geometry. Reuse the shared theme where it matches that source; do not
+substitute generic Material styling or invented assets for observed Figma designs.
+
 Follow the standard conventions of the language and framework introduced by the project. Use consistent indentation within each file, descriptive names, and small, focused modules. Avoid mixing unrelated formatting changes with functional changes. Add formatter or linter configuration alongside the first source files, and document how to run it.
 
 Add detailed KDoc to every Kotlin method and function you write, including private

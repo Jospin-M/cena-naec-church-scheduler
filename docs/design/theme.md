@@ -20,6 +20,13 @@ Colors preserve measured float RGBA values rather than rounding every source to 
 
 Inter Regular, Medium, SemiBold and Bold are unmodified static TTFs from the [official Inter 4.1 release](https://github.com/rsms/inter/releases/tag/v4.1), bundled with Compose resources for Android and iOS. See `Inter-LICENSE.txt` (SIL OFL 1.1). No network or system-font lookup is required. The source logo's embedded Source Sans Pro is outside this theme change.
 
+The AGP 9 KMP Android target must enable `androidResources` to package these fonts
+and shared image assets. The CHU-26 Figma correction enables this setting and adds
+an Android regression test for all four font faces and the original password eye.
+Earlier APKs omitted the font assets, so their screenshots did not verify bundled
+Inter rendering. Use the corrected [Authentication field captures](form-fields.md)
+for the current Android comparison with Figma.
+
 ## Material compatibility mapping
 
 | Material slots | Source styles / values |
