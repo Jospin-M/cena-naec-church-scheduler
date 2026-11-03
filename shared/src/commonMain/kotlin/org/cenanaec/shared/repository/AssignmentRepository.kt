@@ -2,10 +2,7 @@ package org.cenanaec.shared.repository
 
 import kotlinx.coroutines.flow.Flow
 import org.cenanaec.shared.model.Assignment
-import org.cenanaec.shared.model.AssignmentId
 import org.cenanaec.shared.model.AssignmentResponse
-import org.cenanaec.shared.model.EventId
-import org.cenanaec.shared.model.UserId
 
 /**
  * Storage boundary for event slots, allocation changes, and current-member responses.
@@ -27,10 +24,12 @@ interface AssignmentRepository {
      * Expected failures are values and may recover on the same subscription. Collection
      * is cancellable; collector failures and cancellation are not converted to domain errors.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param eventId Parent event whose slots are observed.
      * @return Complete assignment snapshots or expected repository failures.
      */
-    fun observeAssignments(eventId: EventId): Flow<RepositoryResult<List<Assignment>>>
+    fun observeAssignments(eventId: String): Flow<RepositoryResult<List<Assignment>>>
 
     /**
      * Observes assignments currently allocated to one user across their teams.
@@ -41,10 +40,12 @@ interface AssignmentRepository {
      * Expected failures are values and may recover on the same subscription. Collection
      * is cancellable; collector failures and cancellation are not converted to domain errors.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param userId Current assignee used to select assignments.
      * @return Complete user-assignment snapshots or expected repository failures.
      */
-    fun observeAssignmentsForUser(userId: UserId): Flow<RepositoryResult<List<Assignment>>>
+    fun observeAssignmentsForUser(userId: String): Flow<RepositoryResult<List<Assignment>>>
 
     /**
      * Creates a pending slot or updates an existing slot without bypassing response rules.
@@ -76,8 +77,8 @@ interface AssignmentRepository {
      * @return The updated assignment snapshot, or an expected failure.
      */
     suspend fun respond(
-        id: AssignmentId,
-        userId: UserId,
+        id: String,
+        userId: String,
         response: AssignmentResponse,
     ): RepositoryResult<Assignment>
 
@@ -88,8 +89,10 @@ interface AssignmentRepository {
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
      * propagates; it does not roll back a write already committed before cancellation.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param id Slot to remove.
      * @return Success(Unit) after removal, or an expected failure.
      */
-    suspend fun removeAssignment(id: AssignmentId): RepositoryResult<Unit>
+    suspend fun removeAssignment(id: String): RepositoryResult<Unit>
 }

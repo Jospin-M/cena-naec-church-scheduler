@@ -44,12 +44,12 @@ object DemoRepositoryData {
      * @return A new seed bundle; constructing repositories from it creates an independent store.
      */
     fun create(): LocalRepositoryData {
-        val leader = User(UserId("leader-1"), "Alex Leader", "alex@example.com")
-        val member = User(UserId("member-1"), "Sam Member", "sam@example.com")
-        val team = Team(TeamId("worship"), "Worship team")
-        val position = Position(PositionId("vocalist"), team.id, "Vocalist")
+        val leader = User("leader-1", "Alex Leader", "alex@example.com")
+        val member = User("member-1", "Sam Member", "sam@example.com")
+        val team = Team("worship", "Worship team")
+        val position = Position("vocalist", team.id, "Vocalist")
         val event = Event(
-            EventId("service-1"), team.id, "Sunday service",
+            "service-1", team.id, "Sunday service",
             Instant.parse("2026-11-08T17:00:00Z"), Instant.parse("2026-11-08T18:30:00Z"),
             TimeZone.of("America/Edmonton"), EventStatus.PUBLISHED,
         )
@@ -63,7 +63,7 @@ object DemoRepositoryData {
             events = listOf(
                 event,
                 event.copy(
-                    id = EventId("service-2"),
+                    id = "service-2",
                     startsAt = Instant.parse("2026-11-15T17:00:00Z"),
                     endsAt = Instant.parse("2026-11-15T18:30:00Z"),
                     status = EventStatus.DRAFT,
@@ -72,13 +72,13 @@ object DemoRepositoryData {
             positions = listOf(position),
             availability = listOf(
                 Availability(
-                    AvailabilityId("availability-1"), member.id, team.id,
+                    "availability-1", member.id, team.id,
                     event.startsAt, event.endsAt, AvailabilityStatus.AVAILABLE,
                 ),
             ),
             assignments = listOf(
-                Assignment(AssignmentId("assignment-1"), event.id, position.id, member.id),
-                Assignment(AssignmentId("assignment-2"), event.id, position.id),
+                Assignment("assignment-1", event.id, position.id, member.id),
+                Assignment("assignment-2", event.id, position.id),
             ),
         )
     }

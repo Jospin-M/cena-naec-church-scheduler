@@ -1,5 +1,8 @@
 # Shared tests
 
+`model/IdentifierTest.kt` covers shared String ID validation across all model ID fields,
+entity-specific diagnostics, exact input preservation, and nullable unfilled assignees.
+
 Model tests under `kotlin/org/cenanaec/shared/model` cover validation, team-scoped
 membership, updates, publication state, and event scheduling across midnight and
 daylight-saving transitions. Scheduling tests also cover half-open availability

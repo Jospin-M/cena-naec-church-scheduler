@@ -2,9 +2,7 @@ package org.cenanaec.shared.repository
 
 import kotlinx.coroutines.flow.Flow
 import org.cenanaec.shared.model.Team
-import org.cenanaec.shared.model.TeamId
 import org.cenanaec.shared.model.TeamMembership
-import org.cenanaec.shared.model.UserId
 
 /**
  * Team and membership boundary supporting user team lists and team rosters.
@@ -25,10 +23,12 @@ interface TeamRepository {
      * Expected failures are values and may recover on the same subscription. Collection
      * is cancellable; collector failures and cancellation are not converted to domain errors.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param userId User whose memberships determine the returned teams.
      * @return Complete, uniquely identified team snapshots or expected failures.
      */
-    fun observeTeams(userId: UserId): Flow<RepositoryResult<List<Team>>>
+    fun observeTeams(userId: String): Flow<RepositoryResult<List<Team>>>
 
     /**
      * Observes membership records for one team, sorted by raw user ID.
@@ -38,20 +38,24 @@ interface TeamRepository {
      * Expected failures are values and may recover on the same subscription. Collection
      * is cancellable; collector failures and cancellation are not converted to domain errors.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param teamId Team whose membership roster is observed.
      * @return Complete membership snapshots, including successful empty rosters.
      */
-    fun observeMembers(teamId: TeamId): Flow<RepositoryResult<List<TeamMembership>>>
+    fun observeMembers(teamId: String): Flow<RepositoryResult<List<TeamMembership>>>
 
     /**
      * Reads one team snapshot without establishing an observation.
      * A missing ID produces NOT_FOUND and a temporary storage failure produces
      * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param id Stable identity of the requested team.
      * @return The current team, or an expected failure.
      */
-    suspend fun getTeam(id: TeamId): RepositoryResult<Team>
+    suspend fun getTeam(id: String): RepositoryResult<Team>
 
     /**
      * Creates or replaces a team by caller-supplied ID.
@@ -85,9 +89,11 @@ interface TeamRepository {
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
      * propagates; it does not roll back a write already committed before cancellation.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param teamId Team of the relationship being removed.
      * @param userId User participating in that relationship.
      * @return Success(Unit) after removal, or an expected failure.
      */
-    suspend fun removeMembership(teamId: TeamId, userId: UserId): RepositoryResult<Unit>
+    suspend fun removeMembership(teamId: String, userId: String): RepositoryResult<Unit>
 }

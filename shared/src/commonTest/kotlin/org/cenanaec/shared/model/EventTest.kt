@@ -28,8 +28,8 @@ class EventTest {
         startsAt: Instant = Instant.parse("2026-11-01T07:30:00Z"),
         endsAt: Instant = Instant.parse("2026-11-01T08:30:00Z"),
     ) = Event(
-        id = EventId("service-1"),
-        teamId = TeamId("worship"),
+        id = "service-1",
+        teamId = "worship",
         title = "Sunday service",
         startsAt = startsAt,
         endsAt = endsAt,

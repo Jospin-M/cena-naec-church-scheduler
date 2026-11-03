@@ -26,13 +26,13 @@ import org.cenanaec.shared.repository.RepositoryResult
  * @property unavailable Whether reads and writes should report a simulated outage.
  */
 internal data class LocalState(
-    val users: Map<UserId, User>,
-    val teams: Map<TeamId, Team>,
-    val memberships: Map<Pair<TeamId, UserId>, TeamMembership>,
-    val events: Map<EventId, Event>,
-    val positions: Map<PositionId, Position>,
-    val availability: Map<AvailabilityId, Availability>,
-    val assignments: Map<AssignmentId, Assignment>,
+    val users: Map<String, User>,
+    val teams: Map<String, Team>,
+    val memberships: Map<Pair<String, String>, TeamMembership>,
+    val events: Map<String, Event>,
+    val positions: Map<String, Position>,
+    val availability: Map<String, Availability>,
+    val assignments: Map<String, Assignment>,
     val unavailable: Boolean = false,
 ) {
     /**
@@ -43,7 +43,7 @@ internal data class LocalState(
      * @param userId User expected to participate.
      * @return True when this team/user pair is indexed.
      */
-    fun hasMembership(teamId: TeamId, userId: UserId) = (teamId to userId) in memberships
+    fun hasMembership(teamId: String, userId: String) = (teamId to userId) in memberships
 }
 
 /**
@@ -105,11 +105,16 @@ internal class LocalStore(seed: LocalRepositoryData) {
      * downstream collector failures are caught; no background scope is allocated.
      *
      * @param T Projected result type.
+     * @param identifiers Raw query keys; blank keys emit INVALID_INPUT without invoking query.
      * @param query Side-effect-free query evaluated on each relevant store snapshot.
      * @return A flow emitting the current query result and later distinct results.
      */
-    fun <T> observe(query: LocalState.() -> RepositoryResult<T>) = state.map {
-        if (it.unavailable) RepositoryResult.Failure(RepositoryError.UNAVAILABLE) else it.query()
+    fun <T> observe(vararg identifiers: String, query: LocalState.() -> RepositoryResult<T>) = state.map {
+        when {
+            it.unavailable -> RepositoryResult.Failure(RepositoryError.UNAVAILABLE)
+            !identifiers.all(::isValidIdentifier) -> RepositoryResult.Failure(RepositoryError.INVALID_INPUT)
+            else -> it.query()
+        }
     }.distinctUntilChanged()
 
     /**
@@ -118,13 +123,18 @@ internal class LocalStore(seed: LocalRepositoryData) {
      * invoking the query; query defects propagate unchanged.
      *
      * @param T Read result type.
+     * @param identifiers Raw lookup keys; blank keys produce INVALID_INPUT without querying.
      * @param query Side-effect-free lookup applied to the selected snapshot.
      * @return The query result, or UNAVAILABLE during a simulated outage.
      */
-    suspend fun <T> read(query: LocalState.() -> RepositoryResult<T>): RepositoryResult<T> {
+    suspend fun <T> read(vararg identifiers: String, query: LocalState.() -> RepositoryResult<T>): RepositoryResult<T> {
         currentCoroutineContext().ensureActive()
         val snapshot = state.value
-        return if (snapshot.unavailable) RepositoryResult.Failure(RepositoryError.UNAVAILABLE) else snapshot.query()
+        return when {
+            snapshot.unavailable -> RepositoryResult.Failure(RepositoryError.UNAVAILABLE)
+            !identifiers.all(::isValidIdentifier) -> RepositoryResult.Failure(RepositoryError.INVALID_INPUT)
+            else -> snapshot.query()
+        }
     }
 
     /**
@@ -135,15 +145,17 @@ internal class LocalStore(seed: LocalRepositoryData) {
      * A cancellation after a completed commit does not undo that commit.
      *
      * @param T Successful mutation result type.
+     * @param identifiers Raw operation keys; blank keys reject the write with INVALID_INPUT.
      * @param change Validation and candidate-state builder running under the shared mutex.
      * @return The mutation result, or UNAVAILABLE without invoking change.
      */
-    suspend fun <T> write(change: LocalState.() -> Change<T>): RepositoryResult<T> {
+    suspend fun <T> write(vararg identifiers: String, change: LocalState.() -> Change<T>): RepositoryResult<T> {
         currentCoroutineContext().ensureActive()
         return mutex.withLock {
             currentCoroutineContext().ensureActive()
             val snapshot = state.value
             if (snapshot.unavailable) return@withLock RepositoryResult.Failure(RepositoryError.UNAVAILABLE)
+            if (!identifiers.all(::isValidIdentifier)) return@withLock RepositoryResult.Failure(RepositoryError.INVALID_INPUT)
             val update = snapshot.change()
             state.value = update.state
             update.result

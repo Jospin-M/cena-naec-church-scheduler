@@ -20,8 +20,8 @@ import kotlinx.datetime.TimeZone
 class SchedulingModelsTest {
     private val start = Instant.parse("2026-11-01T07:30:00Z")
     private val end = start + 1.hours
-    private val teamId = TeamId("worship")
-    private val userId = UserId("member-1")
+    private val teamId = "worship"
+    private val userId = "member-1"
 
     /**
      * Builds a fixed event spanning Edmonton's repeated autumn local hour.
@@ -30,7 +30,7 @@ class SchedulingModelsTest {
      * @return A fresh, valid one-hour event fixture.
      */
     private fun event() = Event(
-        id = EventId("service-1"),
+        id = "service-1",
         teamId = teamId,
         title = "Sunday service",
         startsAt = start,
@@ -45,7 +45,7 @@ class SchedulingModelsTest {
      * @return A fresh declaration for the fixture member and team.
      */
     private fun availability() = Availability(
-        id = AvailabilityId("availability-1"),
+        id = "availability-1",
         userId = userId,
         teamId = teamId,
         startsAt = start,
@@ -60,23 +60,11 @@ class SchedulingModelsTest {
      * @return A fresh allocated slot whose response can be varied by the scenario.
      */
     private fun assignment() = Assignment(
-        id = AssignmentId("assignment-1"),
-        eventId = EventId("service-1"),
-        positionId = PositionId("vocalist"),
+        id = "assignment-1",
+        eventId = "service-1",
+        positionId = "vocalist",
         userId = userId,
     )
-
-    /**
-     * Checks all scheduling-specific ID wrappers with empty and whitespace-only inputs. Each wrapper must reject unusable lookup keys.
-     */
-    @Test
-    fun schedulingIdentifiersRejectBlankValues() {
-        for (blank in listOf("", " ", "\n\t")) {
-            assertFailsWith<IllegalArgumentException> { AvailabilityId(blank) }
-            assertFailsWith<IllegalArgumentException> { PositionId(blank) }
-            assertFailsWith<IllegalArgumentException> { AssignmentId(blank) }
-        }
-    }
 
     /**
      * Copies a declaration with equal or reversed endpoints and expects validation failures. Snapshot updates must retain the positive-interval invariant.
@@ -119,7 +107,7 @@ class SchedulingModelsTest {
      */
     @Test
     fun availabilityInAnotherTeamDoesNotAffectAnEvent() {
-        assertFalse(availability().copy(teamId = TeamId("welcome")).overlaps(event()))
+        assertFalse(availability().copy(teamId = "welcome").overlaps(event()))
     }
 
     /**
@@ -127,7 +115,7 @@ class SchedulingModelsTest {
      */
     @Test
     fun positionUpdatesValidateTheNameAndPreserveOwnership() {
-        val position = Position(PositionId("vocalist"), teamId, "Vocalist")
+        val position = Position("vocalist", teamId, "Vocalist")
         assertFailsWith<IllegalArgumentException> { position.copy(name = " \n") }
         val renamed = position.copy(name = "Lead vocalist")
         assertEquals(position.id, renamed.id)
@@ -154,8 +142,8 @@ class SchedulingModelsTest {
     fun reassignmentClearsAnyPreviousMembersResponseAndPreservesTheSlot() {
         for (response in AssignmentResponse.entries) {
             val original = assignment().copy(response = response)
-            val reassigned = original.assignTo(UserId("member-2"))
-            assertEquals(UserId("member-2"), reassigned.userId)
+            val reassigned = original.assignTo("member-2")
+            assertEquals("member-2", reassigned.userId)
             assertEquals(AssignmentResponse.PENDING, reassigned.response)
             assertEquals(original.id, reassigned.id)
             assertEquals(original.eventId, reassigned.eventId)
