@@ -27,7 +27,8 @@ desugaring supports the date/time dependency on API 24/25.
 
 See [repository contracts](docs/repository-contracts.md) for observable reads,
 suspending writes, consistency rules, and failure handling. Fake implementations
-are scheduled for CHU-20.
+are implemented in CHU-20; see [local repository usage](docs/local-repositories.md)
+for deterministic demo data and simulated failures.
 
 ## Prerequisites
 
