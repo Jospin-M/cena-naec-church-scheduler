@@ -4,7 +4,20 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import org.cenanaec.shared.model.*
 
-/** Input snapshots are copied and validated when repositories are constructed. */
+/**
+ * Input snapshot for creating an isolated local repository bundle.
+ * Collections default to empty and are copied/indexed when the store is constructed.
+ * This input container alone does not validate referential integrity; construction of
+ * InMemoryRepositories rejects duplicates, dangling references, and inconsistent teams.
+ *
+ * @property users Initial profiles.
+ * @property teams Initial owning teams.
+ * @property memberships Initial unique team/user relationships.
+ * @property events Initial occurrences, including draft or published states.
+ * @property positions Initial scheduling responsibilities.
+ * @property availability Initial explicit declarations for valid members.
+ * @property assignments Initial slots, which may include previously recorded responses.
+ */
 data class LocalRepositoryData(
     val users: List<User> = emptyList(),
     val teams: List<Team> = emptyList(),
@@ -15,8 +28,21 @@ data class LocalRepositoryData(
     val assignments: List<Assignment> = emptyList(),
 )
 
-/** Fixed IDs and dates: no system clock, generated credentials, or random records. */
+/**
+ * Factory for reproducible fictional client data.
+ *
+ * Every call uses the same IDs, timestamps, and example.com addresses; no real credentials
+ * or device-clock assumptions are introduced. Use an empty LocalRepositoryData for blank storage.
+ */
 object DemoRepositoryData {
+    /**
+     * Builds a fresh deterministic demo dataset for local screens and tests.
+     * It includes fictional member/leader profiles, one team, published/draft services, a
+     * position, explicit availability, and filled/unfilled slots. Dates and IDs are constants;
+     * this function does not read the clock, generate randomness, or store authentication data.
+     *
+     * @return A new seed bundle; constructing repositories from it creates an independent store.
+     */
     fun create(): LocalRepositoryData {
         val leader = User(UserId("leader-1"), "Alex Leader", "alex@example.com")
         val member = User(UserId("member-1"), "Sam Member", "sam@example.com")
