@@ -163,6 +163,9 @@ actions, caller-owned state, design defaults and Android interaction tests.
 See [reusable form fields](docs/design/form-fields.md) for text/password inputs,
 validation messages, focus and IME behavior, design defaults and Android tests.
 
+See [cards and list items](docs/design/cards-and-list-items.md) for Figma-matched
+Home, Schedule, Events, roster, management, assignment and Settings components.
+
 ## Configuration and security
 
 Do not commit `local.properties`, signing files, provisioning profiles, credentials,
