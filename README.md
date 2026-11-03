@@ -166,6 +166,9 @@ validation messages, focus and IME behavior, design defaults and Android tests.
 See [cards and list items](docs/design/cards-and-list-items.md) for Figma-matched
 Home, Schedule, Events, roster, management, assignment and Settings components.
 
+See [bottom navigation](docs/design/bottom-navigation.md) for the five Figma variants,
+typed selection, localized labels, safe-area behavior and Android verification.
+
 ## Configuration and security
 
 Do not commit `local.properties`, signing files, provisioning profiles, credentials,
