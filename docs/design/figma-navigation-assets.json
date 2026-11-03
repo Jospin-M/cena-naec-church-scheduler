@@ -1,6 +1,13 @@
 {
   "fileKey": "kRYj6Vwvf1PWp9oblWo56g",
   "page": "Design System",
+  "strokeCorrection": {
+    "reference": "Settings variant, per user screenshot",
+    "fixedResources": ["chu28_settings_home.png", "chu28_settings_calendar.png", "chu28_home_events.png", "chu28_settings_team.png", "chu28_settings_settings.png"],
+    "strokeWidthsDp": [1.5, 1.5, 2, 1.5, 1.5],
+    "logicalSizesDp": [22, 22, 24, 22, 22],
+    "selectionBehavior": "Tint only; resource, size and stroke weight remain unchanged"
+  },
   "userCorrection": {
     "destination": "Events",
     "resource": "chu28_home_events.png",

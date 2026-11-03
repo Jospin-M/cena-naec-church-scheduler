@@ -8,9 +8,11 @@ belong to destination screens; routing and role-aware actions follow in CHU-29.
 
 ## Source variants
 
-The selected destination chooses the observed variant, including label colors.
-The Events artwork follows the user's correction: the same dotted calendar in
-every state, with a gray inactive stroke and red selected stroke.
+The selected destination chooses the observed label colors and bar layout.
+Per the user's stroke reference, all states use the Settings variant's Home,
+Schedule, Team and Settings artwork at 22dp with 1.5dp strokes. The approved dotted
+Events calendar stays 24dp with its original 2dp stroke. Selection changes color
+without changing any icon's shape, size or stroke weight.
 
 | Selected tab | Figma node | Baseline height | Labels | Selected / inactive label color |
 | --- | --- | --- | --- | --- |
@@ -21,14 +23,14 @@ every state, with a gray inactive stroke and red selected stroke.
 | Settings | `7:1460` | 73dp | 11sp | `#FF0000` / `#4A4A4A` |
 
 All use bundled Inter, semibold selected labels, regular inactive labels, a white
-surface, and the source-specific one-pixel top divider. Icons retain their original
-colors except Events, which always uses `chu28_home_events` with `#545454` inactive
-and `#E8192C` selected tint. The 23 original SVGs and their 3x PNG exports
+surface, and the source-specific one-pixel top divider. Icons use the variant's
+inactive/selected label colors, except Events, which always uses `chu28_home_events`
+with `#545454` inactive and `#E8192C` selected tint. The 23 original SVGs and their 3x PNG exports
 are retained in [the asset manifest](figma-navigation-assets.json) for provenance;
-the differing original Events assets are superseded by this correction.
+the differing per-state icon assets are superseded by these corrections.
 
-Source column proportions and spacing scale with available width. Icons are 24dp,
-22dp in Settings except Events, which stays 24dp in every state (within the selected
+Source column proportions and spacing scale with available width. Icons are 22dp,
+except Events, which stays 24dp in every state (within the selected
 Events icon's original 32x28dp container).
 Tab targets are at least 48dp tall while preserving the visible source alignment.
 Labels can wrap and increase the bar height for larger fonts or translations.
