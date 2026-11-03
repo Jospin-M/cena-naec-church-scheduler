@@ -8,7 +8,22 @@ import kotlin.time.Duration.Companion.hours
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
+/**
+ * Behavioral tests for event invariants, copy semantics, and time-zone transitions.
+ *
+ * Fixtures use deterministic IDs and timestamps. Assertions specify observable outcomes
+ * rather than relying on external services or production credentials.
+ */
 class EventTest {
+    /**
+     * Builds a service occurrence in the Edmonton display zone for interval and DST tests.
+     *
+     * @throws IllegalArgumentException for an empty or reversed interval.
+     *
+     * @param startsAt Start instant; defaults to the first repeated autumn local hour.
+     * @param endsAt End instant; defaults to 2026-11-01T08:30:00Z independently of a supplied startsAt.
+     * @return An event with the fixture team/identity and the supplied positive interval.
+     */
     private fun event(
         startsAt: Instant = Instant.parse("2026-11-01T07:30:00Z"),
         endsAt: Instant = Instant.parse("2026-11-01T08:30:00Z"),
@@ -21,6 +36,9 @@ class EventTest {
         timeZone = TimeZone.of("America/Edmonton"),
     )
 
+    /**
+     * Constructs empty and reversed event intervals and expects validation failures. Events must represent a strictly positive elapsed interval.
+     */
     @Test
     fun equalOrReversedEventBoundariesAreRejected() {
         val start = Instant.parse("2026-11-01T07:30:00Z")
@@ -28,6 +46,9 @@ class EventTest {
         assertFailsWith<IllegalArgumentException> { event(start, start - 1.hours) }
     }
 
+    /**
+     * Attempts invalid title and interval changes through copy. Copy must enforce the constructor invariants and leave the original event duration unchanged.
+     */
     @Test
     fun copiedEventsMustStillHaveAValidTitleAndTimeRange() {
         val original = event()
@@ -36,6 +57,9 @@ class EventTest {
         assertEquals(1.hours, original.duration)
     }
 
+    /**
+     * Uses the repeated Edmonton local hour during the autumn daylight-saving transition. Equal local wall times must still describe distinct instants one elapsed hour apart.
+     */
     @Test
     fun repeatedLocalTimesDuringFallBackStillHaveAPositiveElapsedDuration() {
         val event = event()
@@ -47,6 +71,9 @@ class EventTest {
         assertEquals("America/Edmonton", event.timeZone.id)
     }
 
+    /**
+     * Builds an overnight occurrence and compares its two local calendar dates. Crossing midnight must be valid and preserve the positive elapsed duration.
+     */
     @Test
     fun eventsCanCrossMidnightWithoutChangingTheOwningTeamOrDisplayZone() {
         val overnight = event(
@@ -58,6 +85,9 @@ class EventTest {
         assertEquals(2.hours, overnight.duration)
     }
 
+    /**
+     * Creates a published value from a draft and compares the remaining snapshot fields. Publication data changes must not mutate the original value or its schedule.
+     */
     @Test
     fun publishingADraftPreservesItsScheduleAndLeavesTheDraftUnchanged() {
         val draft = event()

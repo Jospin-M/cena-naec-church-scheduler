@@ -1,21 +1,67 @@
 package org.cenanaec.shared.repository
 
-/** Expected failures, independent of HTTP codes, databases, and localized UI messages. */
+/**
+ * Expected failure categories independent of HTTP, SQL, localized text, and credentials.
+ * Callers may handle these explicitly. Validation ordering is not part of the contract;
+ * when several rules fail, implementations may report the first applicable category.
+ */
 enum class RepositoryError {
+    /**
+     * The requested record, deletion target, or queried parent does not exist.
+     */
     NOT_FOUND,
+    /**
+     * Arguments violate the operation rules, such as submitting PENDING as a member response.
+     */
     INVALID_INPUT,
+    /**
+     * Referenced records or required memberships are missing, or related records belong to different teams.
+     */
     INVALID_REFERENCE,
+    /**
+     * Current ownership, allocation, or dependent records prevent the requested operation.
+     */
     CONFLICT,
+    /**
+     * A temporary service/storage failure or simulated local outage prevents the operation.
+     */
     UNAVAILABLE,
 }
 
-/** Cancellation and unexpected programming errors propagate as exceptions, never as [Failure]. */
+/**
+ * Outcome of a repository read or write.
+ * Covariance lets the same failure be returned for any result type. Missing entities
+ * are explicit failures rather than nullable successes. Cancellation and programming
+ * defects propagate as exceptions and must not be wrapped in Failure.
+ *
+ * @param T Successful domain value, snapshot list, or Unit for deletion.
+ */
 sealed interface RepositoryResult<out T> {
+    /**
+     * A completed operation with its actual stored or observed domain value.
+     *
+     * @param T Type of the successful value.
+     * @property value Successful data; Unit denotes a completed deletion.
+     */
     data class Success<T>(val value: T) : RepositoryResult<T>
+    /**
+     * An expected operation failure containing no transport or UI-specific details.
+     *
+     * @property error Category callers can handle or present with localized UI text.
+     */
     data class Failure(val error: RepositoryError) : RepositoryResult<Nothing>
 }
 
-/** Transforms successful data without catching exceptions from the caller's transformation. */
+/**
+ * Transforms successful repository data without changing the underlying repository.
+ * Failure is returned unchanged and does not invoke the transformation. Exceptions from
+ * caller code, including cancellation, propagate rather than being converted into Failure.
+ *
+ * @param T Source success type.
+ * @param R Mapped success type.
+ * @param transform Projection invoked exactly once for a successful value.
+ * @return A success containing the projected value, or the original failure instance.
+ */
 inline fun <T, R> RepositoryResult<T>.map(transform: (T) -> R): RepositoryResult<R> = when (this) {
     is RepositoryResult.Success -> RepositoryResult.Success(transform(value))
     is RepositoryResult.Failure -> this
