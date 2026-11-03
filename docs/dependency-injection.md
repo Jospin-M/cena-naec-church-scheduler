@@ -11,6 +11,10 @@ creates one isolated CHU-20 store and binds all six views from that store. It de
 to empty data. `ClientDependencies.demo()` uses the deterministic demo dataset. Create
 one graph per client session and keep it stable through recomposition.
 
+The constructor and local/demo factories also accept a `ClientEnvironment` binding.
+It defaults to the system time/zone adapter; tests can inject a fixed environment.
+See [platform boundaries](platform-boundaries.md) for ownership and code placement.
+
 Factories `profile`, `teams`, `roster`, `events`, `positions`, `availability`,
 `assignments`, and `myAssignments` return new CHU-21 state holders. Factories never
 cache holders or retain caller scopes. Each holder observes the graph's stable binding
