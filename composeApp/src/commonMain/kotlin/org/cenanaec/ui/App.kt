@@ -12,12 +12,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import org.cenanaec.shared.AppIdentity
 import org.cenanaec.shared.di.ClientDependencies
+import org.cenanaec.ui.theme.CenaTheme
 
 /**
- * Provides one explicitly owned dependency graph to the shared UI subtree.
+ * Provides one explicitly owned dependency graph and the approved light theme to the shared UI.
  *
  * @param dependencies Platform-owned session bindings; recomposition never constructs or resets them.
  * This root does not create state holders or select an authenticated user. Screens own
@@ -26,10 +26,10 @@ import org.cenanaec.shared.di.ClientDependencies
 @Composable
 fun App(dependencies: ClientDependencies) {
     CompositionLocalProvider(LocalClientDependencies provides dependencies) {
-        MaterialTheme {
+        CenaTheme {
             Surface(modifier = Modifier.fillMaxSize()) {
                 Column(
-                    modifier = Modifier.safeDrawingPadding().padding(24.dp),
+                    modifier = Modifier.safeDrawingPadding().padding(CenaTheme.spacing.authGutter),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {

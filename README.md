@@ -4,7 +4,8 @@ Kotlin Multiplatform foundation for the Church Scheduler client (CHU-16).
 The initial screen is a launch placeholder. Shared User, Team, and Event domain models
 are implemented in CHU-17; CHU-18 adds Availability, Position, and Assignment models.
 CHU-19 defines shared repository contracts and CHU-21 adds shared UI state holders.
-CHU-22 configures constructor-based dependency injection. Navigation,
+CHU-22 configures constructor-based dependency injection and CHU-23 establishes platform boundaries.
+Navigation,
 and product screens belong to subsequent issues.
 
 ## Layout and boundaries
@@ -36,6 +37,9 @@ observable updates, mutations, retry, and lifecycle ownership.
 
 See [dependency injection](docs/dependency-injection.md) for session repository bindings,
 screen holder factories, platform entry points, and replacing implementations in tests.
+
+See [platform boundaries](docs/platform-boundaries.md) for injected clock/time-zone context,
+system/test adapters, source-set placement, and the common-source architecture guard.
 
 ## Prerequisites
 
@@ -146,6 +150,15 @@ Intel Mac simulators are not configured. Device builds require selecting a devel
 team in Xcode. A standalone framework can be built with
 `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64` from the repository root.
 Windows cannot compile or validate Apple targets.
+
+## Shared visual theme
+
+The app uses a shared light `CenaTheme` with bundled Inter fonts and the approved
+Figma colors, typography, spacing, and shapes. See [theme mapping and design gaps](docs/design/theme.md)
+for source links, context-specific tokens, and the Material compatibility adapter.
+
+See [reusable buttons](docs/design/buttons.md) for primary, secondary and destructive
+actions, caller-owned state, design defaults and Android interaction tests.
 
 ## Configuration and security
 
