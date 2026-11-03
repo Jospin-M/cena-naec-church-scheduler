@@ -9,6 +9,12 @@ import org.cenanaec.shared.repository.*
 import org.cenanaec.shared.repository.RepositoryError.*
 import org.cenanaec.shared.repository.RepositoryResult.Success
 
+/**
+ * Behavioral tests for cross-repository consistency, observation, recovery, and cancellation.
+ *
+ * Fixtures use deterministic IDs and timestamps. Assertions specify observable outcomes
+ * rather than relying on external services or production credentials.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class InMemoryRepositoriesTest {
     private val seed = DemoRepositoryData.create()
@@ -18,10 +24,32 @@ class InMemoryRepositoriesTest {
     private val event = seed.events.first()
     private val position = seed.positions.single()
     private val slot = seed.assignments.first()
+    /**
+     * Builds an isolated in-memory bundle from this test fixture's deterministic seed.
+     * Each call creates independent state so writes do not leak across stores or test cases.
+     *
+     * @return A fresh repository bundle ready for the scenario.
+     */
     private fun repositories() = InMemoryRepositories(seed)
+    /**
+     * Asserts a repository operation succeeded and unwraps its domain value.
+     * The assertion fails immediately if the operation returned an expected failure.
+     *
+     * @param T Successful result type expected by the test.
+     * @return The successful value used in subsequent assertions.
+     */
     private fun <T> RepositoryResult<T>.value(): T = assertIs<Success<T>>(this).value
+    /**
+     * Creates an expected failure value for assertions without invoking repository code.
+     *
+     * @param error Category expected from the operation under test.
+     * @return A Failure containing the requested category.
+     */
     private fun failure(error: RepositoryError) = RepositoryResult.Failure(error)
 
+    /**
+     * Compares independently generated seed data, then changes one store. Another store created from the same seed must retain its original profile.
+     */
     @Test
     fun demoDataIsRepeatableAndRepositoryInstancesAreIsolated() = runTest {
         assertEquals(seed, DemoRepositoryData.create())
@@ -32,6 +60,9 @@ class InMemoryRepositoriesTest {
         assertEquals("Changed", first.users.getUser(member.id).value().displayName)
     }
 
+    /**
+     * Mutates a caller-owned seed list after construction and tests malformed seed graphs. Stores must own their indexes and reject duplicate IDs and dangling relationships.
+     */
     @Test
     fun seedCollectionsAreCopiedAndInvalidReferencesOrDuplicateIdsAreRejected() = runTest {
         val users = seed.users.toMutableList()
@@ -43,6 +74,9 @@ class InMemoryRepositoriesTest {
         assertFailsWith<IllegalArgumentException> { InMemoryRepositories(seed.copy(memberships = emptyList())) }
     }
 
+    /**
+     * Collects a missing profile with eager controlled scheduling, then creates and updates it. The existing subscription must progress from NOT_FOUND to current successful snapshots.
+     */
     @Test
     fun missingUserObservationRecoversWhenTheProfileIsCreatedAndUpdated() = runTest {
         val repositories = InMemoryRepositories()
@@ -56,6 +90,9 @@ class InMemoryRepositoriesTest {
         assertEquals(listOf(failure(NOT_FOUND), Success(member), Success(member.copy(displayName = "Updated"))), results)
     }
 
+    /**
+     * Observes the roster while changing one membership role. Ordering and uniqueness must hold, and an earlier emitted list must remain unchanged.
+     */
     @Test
     fun teamRosterIsSortedUniqueAndMembershipRoleUpdatesReplaceTheSameKey() = runTest {
         val repositories = repositories()
@@ -73,6 +110,9 @@ class InMemoryRepositoriesTest {
         assertEquals(listOf(team), repositories.teams.observeTeams(member.id).first().value())
     }
 
+    /**
+     * Exercises missing parents, valid empty collections, and unavailable membership scope. Results must distinguish NOT_FOUND, empty success, and INVALID_REFERENCE.
+     */
     @Test
     fun emptyQueriesAreDistinctFromMissingParentsAndInvalidMemberships() = runTest {
         val repositories = InMemoryRepositories()
@@ -90,6 +130,9 @@ class InMemoryRepositoriesTest {
         assertEquals(emptyList(), repositories.availability.observeAvailability(team.id, member.id).first().value())
     }
 
+    /**
+     * Attempts several writes with missing references while collecting events. Rejected writes must leave records intact and produce no changed successful event snapshot.
+     */
     @Test
     fun invalidWritesDoNotChangeStateOrEmitSuccessSnapshots() = runTest {
         val repositories = repositories()
@@ -104,6 +147,9 @@ class InMemoryRepositoriesTest {
         assertEquals(event, repositories.events.getEvent(event.id).value())
     }
 
+    /**
+     * Creates a second valid team and attempts to move existing owned records. Ownership or declaration-user changes must fail with CONFLICT even when destination references exist.
+     */
     @Test
     fun ownershipCannotBeChangedForEventsPositionsOrAvailability() = runTest {
         val repositories = repositories()
@@ -116,6 +162,9 @@ class InMemoryRepositoriesTest {
         assertEquals(failure(CONFLICT), repositories.availability.saveAvailability(seed.availability.single().copy(userId = leader.id)))
     }
 
+    /**
+     * Publishes an observed draft twice. The first publication must reach observers and the second equal write must not introduce a duplicate snapshot.
+     */
     @Test
     fun eventPublicationIsIdempotentAndUpdatesCurrentObservers() = runTest {
         val repositories = repositories()
@@ -131,6 +180,9 @@ class InMemoryRepositoriesTest {
         assertEquals(2, results.size)
     }
 
+    /**
+     * Attempts parent deletion while dependent slots/declarations exist, then removes them explicitly. Conflicts must prevent cascades, and repeated deletion must report NOT_FOUND.
+     */
     @Test
     fun dependentRecordsPreventDeletionUntilExplicitlyRemoved() = runTest {
         val repositories = repositories()
@@ -151,6 +203,9 @@ class InMemoryRepositoriesTest {
         assertEquals(failure(NOT_FOUND), repositories.teams.removeMembership(team.id, member.id))
     }
 
+    /**
+     * Stores conflicting declarations covering the same event interval. Both records must remain present in deterministic raw-ID order without an invented scheduling priority.
+     */
     @Test
     fun overlappingAvailabilityIsRetainedAndEmittedInIdentifierOrder() = runTest {
         val repositories = repositories()
@@ -161,6 +216,9 @@ class InMemoryRepositoriesTest {
         assertTrue(records.all { it.overlaps(event) })
     }
 
+    /**
+     * Attempts invalid slot creation, direct response writes, wrong-member responses, and missing IDs. Each rejection must preserve the original member assignment.
+     */
     @Test
     fun assignmentReferencesAndResponsesAreValidatedBeforeStorage() = runTest {
         val repositories = repositories()
@@ -175,6 +233,9 @@ class InMemoryRepositoriesTest {
         assertEquals(slot, repositories.assignments.observeAssignmentsForUser(member.id).first().value().single())
     }
 
+    /**
+     * Creates another team and position, then attempts cross-team and event-changing writes. Invalid references, immutable slot ownership, and unfilled-response conflicts must be enforced.
+     */
     @Test
     fun assignmentsCannotMoveSlotsOrReferenceAnotherTeamsPosition() = runTest {
         val repositories = repositories()
@@ -187,6 +248,9 @@ class InMemoryRepositoriesTest {
         assertEquals(failure(CONFLICT), repositories.assignments.respond(seed.assignments.last().id, member.id, AssignmentResponse.ACCEPTED))
     }
 
+    /**
+     * Accepts a slot, reallocates it, and checks event/user query results and earlier snapshots. Previous acceptance must not follow the new member, and stale responses must conflict.
+     */
     @Test
     fun reassignmentResetsResponsesAndUpdatesBothEventAndUserQueries() = runTest {
         val repositories = repositories()
@@ -207,6 +271,9 @@ class InMemoryRepositoriesTest {
         assertEquals(AssignmentResponse.PENDING, repositories.assignments.saveAssignment(reassigned).value().response)
     }
 
+    /**
+     * Toggles the store outage flag around reads and a write. Observers must report UNAVAILABLE, reject mutation, then recover the unchanged data on the same subscription.
+     */
     @Test
     fun simulatedOutageRejectsWritesAndObserversRecoverWithoutResubscribing() = runTest {
         val repositories = repositories()
@@ -222,6 +289,9 @@ class InMemoryRepositoriesTest {
         assertEquals(listOf(Success(member), failure(UNAVAILABLE), Success(member)), results)
     }
 
+    /**
+     * Races reassignment against the old member response on real worker dispatchers. Repeated attempts must always leave the new assignee pending regardless of lock acquisition order.
+     */
     @Test
     fun concurrentReassignAndResponseOperationsNeverStoreTheOldMembersResponseOnANewAssignee() = runTest {
         val repositories = repositories()
@@ -236,6 +306,9 @@ class InMemoryRepositoriesTest {
         }
     }
 
+    /**
+     * Cancels an active observer before a later write and separately throws from a collector. No cancelled observer update or relabeling of downstream exceptions is allowed.
+     */
     @Test
     fun cancellingACollectorStopsUpdatesAndCollectorExceptionsPropagate() = runTest {
         val repositories = repositories()
@@ -252,6 +325,9 @@ class InMemoryRepositoriesTest {
         })
     }
 
+    /**
+     * Cancels a coroutine before it calls save and then reads from an active caller. The cancelled operation must throw cancellation and leave the stored profile unchanged.
+     */
     @Test
     fun anAlreadyCancelledWriterCannotMutateTheStore() = runTest {
         val repositories = repositories()
@@ -265,6 +341,9 @@ class InMemoryRepositoriesTest {
         assertEquals(member, repositories.users.getUser(member.id).value())
     }
 
+    /**
+     * Adds a second team with member-owned records and checks scoped sorted queries. Dependencies in that second team must not block removing an unrelated first-team membership.
+     */
     @Test
     fun queriesAndDeletionDependenciesAreScopedToTheRequestedTeam() = runTest {
         val repositories = repositories()

@@ -5,19 +5,74 @@ import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.model.EventId
 import org.cenanaec.shared.model.TeamId
 
-/** Event storage contracts. See docs/repository-contracts.md. */
+/**
+ * Team-event storage boundary, including explicit publication and non-cascading deletion.
+ *
+ * Implementations return domain models and typed expected failures, not transport DTOs.
+ * Observations supply current snapshots; writes validate references atomically and preserve
+ * data on failure. List results have deterministic raw-ID order and previously emitted
+ * lists must not be mutated. Cancellation and programming defects are not domain failures.
+ * These client consistency rules do not replace server-side authorization.
+ *
+ * @see org.cenanaec.shared.repository.RepositoryResult
+ */
 interface EventRepository {
-    /** Emits both draft and published events; member visibility is a caller policy. */
+    /**
+     * Observes all events in one team, sorted by raw event ID.
+     * Both draft and published events are included; member visibility filtering belongs to callers.
+     * Each subscription receives an initial result and later changed snapshots. Missing parents
+     * produce NOT_FOUND; existing parents without matches produce a successful empty list.
+     * Expected failures are values and may recover on the same subscription. Collection
+     * is cancellable; collector failures and cancellation are not converted to domain errors.
+     *
+     * @param teamId Owning team whose events are observed.
+     * @return Complete event snapshots or expected repository failures.
+     */
     fun observeEvents(teamId: TeamId): Flow<RepositoryResult<List<Event>>>
 
+    /**
+     * Reads one event snapshot without establishing an observation.
+     * A missing ID produces NOT_FOUND and a temporary storage failure produces
+     * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
+     *
+     * @param id Stable identity of the requested event.
+     * @return The current event, or an expected failure.
+     */
     suspend fun getEvent(id: EventId): RepositoryResult<Event>
 
-    /** Creates or replaces an event; its owning team cannot change after creation. */
+    /**
+     * Creates or replaces an event by ID without sending notifications.
+     * The team must exist (INVALID_REFERENCE), and an existing event cannot change teams (CONFLICT).
+     * The operation is suspending and must not block the caller thread. Expected storage failures
+     * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+     * propagates; it does not roll back a write already committed before cancellation.
+     *
+     * @param event Validated occurrence snapshot, including its desired publication status.
+     * @return The stored event, or an expected failure.
+     */
     suspend fun saveEvent(event: Event): RepositoryResult<Event>
 
-    /** Sets PUBLISHED atomically. An already published event succeeds unchanged. */
+    /**
+     * Atomically marks an existing event PUBLISHED without sending notifications.
+     * Missing events produce NOT_FOUND. Publishing an already published event succeeds unchanged.
+     * The operation is suspending and must not block the caller thread. Expected storage failures
+     * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+     * propagates; it does not roll back a write already committed before cancellation.
+     *
+     * @param id Existing event to publish.
+     * @return The published event snapshot, or an expected failure.
+     */
     suspend fun publishEvent(id: EventId): RepositoryResult<Event>
 
-    /** Returns CONFLICT if assignments reference the event; does not cascade silently. */
+    /**
+     * Removes an existing event without silently deleting assignment slots.
+     * Missing events produce NOT_FOUND; referenced events produce CONFLICT.
+     * The operation is suspending and must not block the caller thread. Expected storage failures
+     * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
+     * propagates; it does not roll back a write already committed before cancellation.
+     *
+     * @param id Event to remove after its assignments have been explicitly removed.
+     * @return Success(Unit) after removal, or an expected failure.
+     */
     suspend fun removeEvent(id: EventId): RepositoryResult<Unit>
 }
