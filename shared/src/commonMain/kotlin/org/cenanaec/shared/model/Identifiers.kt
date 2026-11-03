@@ -23,3 +23,24 @@ value class EventId(val value: String) {
         require(value.isNotBlank()) { "Event ID must not be blank" }
     }
 }
+
+@JvmInline
+value class AvailabilityId(val value: String) {
+    init {
+        require(value.isNotBlank()) { "Availability ID must not be blank" }
+    }
+}
+
+@JvmInline
+value class PositionId(val value: String) {
+    init {
+        require(value.isNotBlank()) { "Position ID must not be blank" }
+    }
+}
+
+@JvmInline
+value class AssignmentId(val value: String) {
+    init {
+        require(value.isNotBlank()) { "Assignment ID must not be blank" }
+    }
+}

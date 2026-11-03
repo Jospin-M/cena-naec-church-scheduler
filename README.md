@@ -2,7 +2,8 @@
 
 Kotlin Multiplatform foundation for the Church Scheduler client (CHU-16).
 The initial screen is a launch placeholder. Shared User, Team, and Event domain models
-are implemented in CHU-17. Repositories, state holders, dependency injection, navigation,
+are implemented in CHU-17; CHU-18 adds Availability, Position, and Assignment models.
+Repositories, state holders, dependency injection, navigation,
 and product screens belong to subsequent issues.
 
 ## Layout and boundaries
