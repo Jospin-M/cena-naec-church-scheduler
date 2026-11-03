@@ -3,7 +3,7 @@
 Kotlin Multiplatform foundation for the Church Scheduler client (CHU-16).
 The initial screen is a launch placeholder. Shared User, Team, and Event domain models
 are implemented in CHU-17; CHU-18 adds Availability, Position, and Assignment models.
-Repositories, state holders, dependency injection, navigation,
+CHU-19 defines shared repository contracts. State holders, dependency injection, navigation,
 and product screens belong to subsequent issues.
 
 ## Layout and boundaries
@@ -24,6 +24,10 @@ import Android SDK or Apple framework classes in `commonMain`.
 See [shared domain model conventions](docs/domain-models.md) for the CHU-17 fields,
 validation rules, membership roles, and event time handling. Android core library
 desugaring supports the date/time dependency on API 24/25.
+
+See [repository contracts](docs/repository-contracts.md) for observable reads,
+suspending writes, consistency rules, and failure handling. Fake implementations
+are scheduled for CHU-20.
 
 ## Prerequisites
 
@@ -81,6 +85,20 @@ publication, overnight scheduling, and daylight-saving transitions.
 Dependency locking is enabled for resolved project configurations. When deliberately
 updating dependencies, run the verification commands with `--write-locks` and review
 the resulting `gradle.lockfile` changes. Resolve and lock Apple configurations on a Mac.
+
+Also update each changed module's full dependency report so IDE-sync configurations
+are locked, including runtime and source-set metadata configurations that a build may skip:
+
+```powershell
+.\gradlew.bat :shared:dependencies --write-locks
+.\gradlew.bat :shared:dependencies
+```
+
+The second command verifies resolution without rewriting locks. Check its report for
+`FAILED` entries, since dependency reports can complete even when a configuration fails.
+Repeat for other modules whose dependencies changed. A "not part of the dependency
+lock state" error requires updating the lockfile; adding Maven repositories will not
+repair that mismatch.
 
 `.github/workflows/build.yml` runs the architecture check, configured shared tests,
 Android lint, and a debug APK build on GitHub Actions. Apple builds remain a separate
