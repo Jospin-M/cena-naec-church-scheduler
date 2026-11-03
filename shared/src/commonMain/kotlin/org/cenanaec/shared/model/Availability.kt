@@ -2,15 +2,35 @@ package org.cenanaec.shared.model
 
 import kotlin.time.Instant
 
+/**
+ * Explicit availability choice for a declared interval.
+ * Neither value represents the absence of a declaration or resolves conflicting declarations.
+ */
 enum class AvailabilityStatus {
+    /**
+     * The user explicitly declares availability over this interval; conflicts are resolved elsewhere.
+     */
     AVAILABLE,
+    /**
+     * The user explicitly declares unavailability over this interval.
+     */
     UNAVAILABLE,
 }
 
 /**
- * An explicit availability declaration for one user and team in [startsAt, endsAt).
- * Missing records imply no declaration, rather than availability or unavailability.
- * Instants use the same time basis as [Event]; forms resolve local times before construction.
+ * An explicit declaration for one user and team over the half-open interval `[startsAt, endsAt)`.
+ * Missing records mean unknown availability. Instants avoid ambiguous local times; forms
+ * must resolve local input before construction. Overlapping declarations remain separate records.
+ *
+ * @throws IllegalArgumentException if the interval is empty or reversed, including through copy.
+ *
+ * @property id Stable declaration identity.
+ * @property userId User making the declaration.
+ * @property teamId Team to which the declaration applies.
+ * @property startsAt Inclusive beginning of the declaration.
+ * @property endsAt Exclusive end, strictly after startsAt.
+ * @property status Explicit available/unavailable choice; no optimistic default is assumed.
+ * @property note Optional context supplied by the user.
  */
 data class Availability(
     val id: AvailabilityId,
@@ -25,7 +45,14 @@ data class Availability(
         require(endsAt > startsAt) { "Availability end must be after its start" }
     }
 
-    /** Tests temporal overlap in the same team, without interpreting [status]. */
+    /**
+     * Checks temporal intersection with an event in the same team.
+     * Touching endpoints are not overlap. The declaration status and user are not interpreted,
+     * so true does not mean full coverage, availability, or eligibility for assignment.
+     *
+     * @param event Occurrence whose team and interval are compared.
+     * @return True only when teams match and the intervals have a strictly positive intersection.
+     */
     fun overlaps(event: Event): Boolean =
         teamId == event.teamId && startsAt < event.endsAt && event.startsAt < endsAt
 }
