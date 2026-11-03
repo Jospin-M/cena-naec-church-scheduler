@@ -11,14 +11,24 @@ and mapping separate from these models.
 
 | Model | Fields and rules |
 | --- | --- |
-| `User` | Typed ID, non-blank display name, optional non-blank email. Email syntax and verification belong to account workflows. |
-| `Team` | Typed ID, non-blank name, optional description. |
+| `User` | Non-blank String ID, non-blank display name, optional non-blank email. Email syntax and verification belong to account workflows. |
+| `Team` | Non-blank String ID, non-blank name, optional description. |
 | `TeamMembership` | User ID, team ID, and `MEMBER` (default) or `LEADER`. Leadership is per team, not global. |
-| `Event` | Typed ID, team ID, non-blank title, start/end instants, explicit display time zone, draft/published status, optional description and location. End must be strictly after start. |
+| `Event` | Non-blank String ID, team ID, non-blank title, start/end instants, explicit display time zone, draft/published status, optional description and location. End must be strictly after start. |
 
-IDs are opaque non-blank strings wrapped in distinct `UserId`, `TeamId`, and `EventId`
-value classes. Fake repositories can use readable deterministic IDs; future backend
-UUIDs also work. Values are preserved rather than trimmed or normalized implicitly.
+All IDs are plain `String` properties and arguments. Constructors and `copy` validate
+every model ID/reference through `requireNonBlankIdentifier` in `IdentifierValidation.kt`.
+The shared predicate also lets repositories reject blank query/deletion IDs with
+`INVALID_INPUT`, while model construction throws `IllegalArgumentException`. A null
+assignment user ID still represents an unfilled slot; a blank user ID is invalid.
+
+Fake repositories can use readable deterministic IDs and future backend UUID strings
+also work. Accepted values are preserved, without trimming or normalization. There
+are no wrapper classes, aliases, or `.value` accessors. Field names and repository
+reference checks distinguish identifier roles; Kotlin no longer prevents passing one
+kind of string ID in place of another. Consumers use `User("member-1", "Sam")` and
+`repository.getUser("member-1")` directly. This replaces the earlier typed-ID API.
+
 Display names need not be unique, and profiles without an email are supported.
 
 Events represent individual scheduled occurrences. `kotlin.time.Instant` stores the
@@ -44,12 +54,12 @@ assumptions to support fake repositories and scheduling screens:
 
 | Model | Fields and rules |
 | --- | --- |
-| `Availability` | Typed ID, user ID, team ID, start/end instants, explicit `AVAILABLE` or `UNAVAILABLE` status, optional note. End must be after start. |
-| `Position` | Typed ID, team ID, non-blank name, optional description. A position is a scheduling responsibility, not the member/leader permission role. |
-| `Assignment` | Typed ID, event ID, position ID, optional assignee ID, and `PENDING`/`ACCEPTED`/`DECLINED` response. An unfilled slot must be pending. |
+| `Availability` | Non-blank String ID, user ID, team ID, start/end instants, explicit `AVAILABLE` or `UNAVAILABLE` status, optional note. End must be after start. |
+| `Position` | Non-blank String ID, team ID, non-blank name, optional description. A position is a scheduling responsibility, not the member/leader permission role. |
+| `Assignment` | Non-blank String ID, event ID, position ID, optional assignee ID, and `PENDING`/`ACCEPTED`/`DECLINED` response. An unfilled slot must be pending. |
 
-The new `AvailabilityId`, `PositionId`, and `AssignmentId` follow the existing opaque,
-non-blank ID convention. All fields are read-only and model operations return new values.
+Scheduling IDs follow the same opaque, non-blank String convention as profile and team
+IDs. All fields are read-only and model operations return new values.
 
 Availability is a declaration for a half-open interval `[startsAt, endsAt)` scoped
 to a team and user. Its `overlaps(event)` method checks the team and temporal overlap;

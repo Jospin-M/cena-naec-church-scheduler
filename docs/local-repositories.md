@@ -11,8 +11,8 @@ val assignments: AssignmentRepository = repositories.assignments
 
 // Suspend context:
 assignments.respond(
-    AssignmentId("assignment-1"),
-    UserId("member-1"),
+    "assignment-1",
+    "member-1",
     AssignmentResponse.ACCEPTED,
 )
 ```

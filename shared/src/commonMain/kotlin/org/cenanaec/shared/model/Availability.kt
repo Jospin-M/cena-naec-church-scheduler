@@ -22,26 +22,31 @@ enum class AvailabilityStatus {
  * Missing records mean unknown availability. Instants avoid ambiguous local times; forms
  * must resolve local input before construction. Overlapping declarations remain separate records.
  *
- * @throws IllegalArgumentException if the interval is empty or reversed, including through copy.
+ * All non-null ID fields use shared non-blank String validation, including through copy.
  *
- * @property id Stable declaration identity.
- * @property userId User making the declaration.
- * @property teamId Team to which the declaration applies.
+ * @throws IllegalArgumentException for a blank ID or an empty/reversed interval, including through copy.
+ *
+ * @property id Stable declaration identity. Uses a non-blank String key.
+ * @property userId User making the declaration. Uses a non-blank String key.
+ * @property teamId Team to which the declaration applies. Uses a non-blank String key.
  * @property startsAt Inclusive beginning of the declaration.
  * @property endsAt Exclusive end, strictly after startsAt.
  * @property status Explicit available/unavailable choice; no optimistic default is assumed.
  * @property note Optional context supplied by the user.
  */
 data class Availability(
-    val id: AvailabilityId,
-    val userId: UserId,
-    val teamId: TeamId,
+    val id: String,
+    val userId: String,
+    val teamId: String,
     val startsAt: Instant,
     val endsAt: Instant,
     val status: AvailabilityStatus,
     val note: String? = null,
 ) {
     init {
+        requireNonBlankIdentifier(id, "Availability")
+        requireNonBlankIdentifier(userId, "User")
+        requireNonBlankIdentifier(teamId, "Team")
         require(endsAt > startsAt) { "Availability end must be after its start" }
     }
 

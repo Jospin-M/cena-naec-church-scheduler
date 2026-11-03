@@ -25,10 +25,12 @@ enum class EventStatus {
  * Recurrence, assignments, permissions, and notification delivery are separate concerns.
  *
  * Construction and copy validate the title and interval.
- * @throws IllegalArgumentException for a blank title or a non-positive interval.
+ * All non-null ID fields use shared non-blank String validation, including through copy.
  *
- * @property id Stable event identity.
- * @property teamId Owning team; existence and ownership changes are repository concerns.
+ * @throws IllegalArgumentException for a blank ID/title or a non-positive interval.
+ *
+ * @property id Stable event identity. Uses a non-blank String key.
+ * @property teamId Owning team; existence and ownership changes are repository concerns. Uses a non-blank String key.
  * @property title Non-blank event label.
  * @property startsAt Inclusive beginning of the scheduled occurrence.
  * @property endsAt End instant, strictly later than startsAt.
@@ -38,8 +40,8 @@ enum class EventStatus {
  * @property location Optional location text; no address validation is performed.
  */
 data class Event(
-    val id: EventId,
-    val teamId: TeamId,
+    val id: String,
+    val teamId: String,
     val title: String,
     val startsAt: Instant,
     val endsAt: Instant,
@@ -49,6 +51,8 @@ data class Event(
     val location: String? = null,
 ) {
     init {
+        requireNonBlankIdentifier(id, "Event")
+        requireNonBlankIdentifier(teamId, "Team")
         require(title.isNotBlank()) { "Event title must not be blank" }
         require(endsAt > startsAt) { "Event end must be after its start" }
     }

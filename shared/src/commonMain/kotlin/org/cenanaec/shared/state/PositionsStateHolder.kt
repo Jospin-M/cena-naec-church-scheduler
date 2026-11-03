@@ -2,8 +2,6 @@ package org.cenanaec.shared.state
 
 import kotlinx.coroutines.CoroutineScope
 import org.cenanaec.shared.model.Position
-import org.cenanaec.shared.model.PositionId
-import org.cenanaec.shared.model.TeamId
 import org.cenanaec.shared.repository.PositionRepository
 
 /**
@@ -18,7 +16,7 @@ import org.cenanaec.shared.repository.PositionRepository
  * @param scope Lifecycle-bound parent scope with a Job and the intended UI dispatcher.
  */
 class PositionsStateHolder(
-    private val teamId: TeamId,
+    private val teamId: String,
     private val repository: PositionRepository,
     scope: CoroutineScope,
 ) : RepositoryStateHolder<List<Position>>(scope, { repository.observePositions(teamId) }) {
@@ -41,7 +39,7 @@ class PositionsStateHolder(
      * @param id Identity of the currently displayed item or membership to remove.
      * @return The accepted mutation Job, or null when busy or closed.
      */
-    fun remove(id: PositionId) = guardedMutation(state.value.data?.any { it.id == id } == true) {
+    fun remove(id: String) = guardedMutation(state.value.data?.any { it.id == id } == true) {
         repository.removePosition(id)
     }
 }

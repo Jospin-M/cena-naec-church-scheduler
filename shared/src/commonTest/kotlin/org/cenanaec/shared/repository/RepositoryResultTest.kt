@@ -6,7 +6,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 import kotlinx.coroutines.CancellationException
 import org.cenanaec.shared.model.User
-import org.cenanaec.shared.model.UserId
 
 /**
  * Behavioral tests for domain-result projection and exception transparency.
@@ -20,7 +19,7 @@ class RepositoryResultTest {
      */
     @Test
     fun successfulRepositoryDataCanBeMappedToDisplayData() {
-        val profile: RepositoryResult<User> = RepositoryResult.Success(User(UserId("member-1"), "Remy"))
+        val profile: RepositoryResult<User> = RepositoryResult.Success(User("member-1", "Remy"))
         assertEquals(RepositoryResult.Success("Remy"), profile.map { it.displayName })
     }
 

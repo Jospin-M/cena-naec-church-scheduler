@@ -2,9 +2,7 @@ package org.cenanaec.shared.state
 
 import kotlinx.coroutines.CoroutineScope
 import org.cenanaec.shared.model.Team
-import org.cenanaec.shared.model.TeamId
 import org.cenanaec.shared.model.TeamMembership
-import org.cenanaec.shared.model.UserId
 import org.cenanaec.shared.repository.TeamRepository
 
 /**
@@ -19,7 +17,7 @@ import org.cenanaec.shared.repository.TeamRepository
  * @param scope Lifecycle-bound parent scope with a Job and the intended UI dispatcher.
  */
 class TeamsStateHolder(
-    userId: UserId,
+    userId: String,
     repository: TeamRepository,
     scope: CoroutineScope,
 ) : RepositoryStateHolder<List<Team>>(scope, { repository.observeTeams(userId) })
@@ -36,7 +34,7 @@ class TeamsStateHolder(
  * @param scope Lifecycle-bound parent scope with a Job and the intended UI dispatcher.
  */
 class RosterStateHolder(
-    private val teamId: TeamId,
+    private val teamId: String,
     private val repository: TeamRepository,
     scope: CoroutineScope,
 ) : RepositoryStateHolder<List<TeamMembership>>(scope, { repository.observeMembers(teamId) }) {
@@ -62,7 +60,7 @@ class RosterStateHolder(
      * @param userId Identity of the currently displayed item or membership to remove.
      * @return The accepted mutation Job, or null when busy or closed.
      */
-    fun remove(userId: UserId) = guardedMutation(state.value.data?.any { it.userId == userId } == true) {
+    fun remove(userId: String) = guardedMutation(state.value.data?.any { it.userId == userId } == true) {
         repository.removeMembership(teamId, userId)
     }
 }
