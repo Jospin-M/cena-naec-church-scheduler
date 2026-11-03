@@ -13,29 +13,15 @@ import kotlin.test.assertNull
  */
 class ProfileModelsTest {
     /**
-     * Checks whitespace-only ID rejection while allowing both readable local IDs and backend-style UUID strings. The model must not impose a backend-specific identifier format.
-     */
-    @Test
-    fun blankIdentifiersAreRejectedWithoutRequiringBackendSpecificFormats() {
-        for (value in listOf("", " ", "\t\n")) {
-            assertFailsWith<IllegalArgumentException> { UserId(value) }
-            assertFailsWith<IllegalArgumentException> { TeamId(value) }
-            assertFailsWith<IllegalArgumentException> { EventId(value) }
-        }
-        assertEquals("local-user-1", UserId("local-user-1").value)
-        assertEquals("550e8400-e29b-41d4-a716-446655440000", TeamId("550e8400-e29b-41d4-a716-446655440000").value)
-    }
-
-    /**
      * Exercises optional email profiles, Unicode display names, and constructor/copy validation. Blank required names and non-null blank emails must fail without excluding profiles lacking contact data.
      */
     @Test
     fun profilesSupportMembersWithoutAnEmailButRejectBlankProfileFields() {
-        val user = User(UserId("user-1"), "Joséphine 李")
+        val user = User("user-1", "Joséphine 李")
         assertNull(user.email)
         assertFailsWith<IllegalArgumentException> { user.copy(displayName = "\t") }
         assertFailsWith<IllegalArgumentException> { user.copy(email = " ") }
-        assertFailsWith<IllegalArgumentException> { Team(TeamId("team-1"), "\n") }
+        assertFailsWith<IllegalArgumentException> { Team("team-1", "\n") }
     }
 
     /**
@@ -43,7 +29,7 @@ class ProfileModelsTest {
      */
     @Test
     fun profileUpdatesPreserveIdentityAndLeaveTheOriginalUnchanged() {
-        val original = User(UserId("user-1"), "Remy", "remy@example.com")
+        val original = User("user-1", "Remy", "remy@example.com")
         val updated = original.copy(displayName = "Remy Example", email = null)
         assertEquals(original.id, updated.id)
         assertEquals("Remy", original.displayName)
@@ -56,12 +42,12 @@ class ProfileModelsTest {
      */
     @Test
     fun leadershipIsScopedToAMembershipRatherThanTheUserProfile() {
-        val userId = UserId("user-1")
-        val worship = TeamMembership(userId, TeamId("worship"), TeamRole.LEADER)
-        val welcome = TeamMembership(userId, TeamId("welcome"))
+        val userId = "user-1"
+        val worship = TeamMembership(userId, "worship", TeamRole.LEADER)
+        val welcome = TeamMembership(userId, "welcome")
         val rolesByTeam = listOf(worship, welcome).associate { it.teamId to it.role }
 
-        assertEquals(TeamRole.LEADER, rolesByTeam[TeamId("worship")])
-        assertEquals(TeamRole.MEMBER, rolesByTeam[TeamId("welcome")])
+        assertEquals(TeamRole.LEADER, rolesByTeam["worship"])
+        assertEquals(TeamRole.MEMBER, rolesByTeam["welcome"])
     }
 }

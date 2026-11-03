@@ -2,8 +2,6 @@ package org.cenanaec.shared.repository
 
 import kotlinx.coroutines.flow.Flow
 import org.cenanaec.shared.model.Event
-import org.cenanaec.shared.model.EventId
-import org.cenanaec.shared.model.TeamId
 
 /**
  * Team-event storage boundary, including explicit publication and non-cascading deletion.
@@ -25,20 +23,24 @@ interface EventRepository {
      * Expected failures are values and may recover on the same subscription. Collection
      * is cancellable; collector failures and cancellation are not converted to domain errors.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param teamId Owning team whose events are observed.
      * @return Complete event snapshots or expected repository failures.
      */
-    fun observeEvents(teamId: TeamId): Flow<RepositoryResult<List<Event>>>
+    fun observeEvents(teamId: String): Flow<RepositoryResult<List<Event>>>
 
     /**
      * Reads one event snapshot without establishing an observation.
      * A missing ID produces NOT_FOUND and a temporary storage failure produces
      * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param id Stable identity of the requested event.
      * @return The current event, or an expected failure.
      */
-    suspend fun getEvent(id: EventId): RepositoryResult<Event>
+    suspend fun getEvent(id: String): RepositoryResult<Event>
 
     /**
      * Creates or replaces an event by ID without sending notifications.
@@ -59,10 +61,12 @@ interface EventRepository {
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
      * propagates; it does not roll back a write already committed before cancellation.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param id Existing event to publish.
      * @return The published event snapshot, or an expected failure.
      */
-    suspend fun publishEvent(id: EventId): RepositoryResult<Event>
+    suspend fun publishEvent(id: String): RepositoryResult<Event>
 
     /**
      * Removes an existing event without silently deleting assignment slots.
@@ -71,8 +75,10 @@ interface EventRepository {
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
      * propagates; it does not roll back a write already committed before cancellation.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param id Event to remove after its assignments have been explicitly removed.
      * @return Success(Unit) after removal, or an expected failure.
      */
-    suspend fun removeEvent(id: EventId): RepositoryResult<Unit>
+    suspend fun removeEvent(id: String): RepositoryResult<Unit>
 }

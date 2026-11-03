@@ -40,10 +40,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * or recovery may emit success without resubscribing. Cancellation and downstream
          * collector exceptions propagate; no localized error messages are supplied here.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param id User profile to observe.
          * @return A cancellable stream of profile snapshots or expected repository failures.
          */
-        override fun observeUser(id: UserId) = store.observe { found(users[id]) }
+        override fun observeUser(id: String) = store.observe(id) { found(users[id]) }
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.
          *
@@ -51,10 +53,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * A missing ID produces NOT_FOUND and a temporary storage failure produces
          * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param id Stable identity of the requested profile.
          * @return The current profile, or an expected failure.
          */
-        override suspend fun getUser(id: UserId) = store.read { found(users[id]) }
+        override suspend fun getUser(id: String) = store.read(id) { found(users[id]) }
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.
          *
@@ -83,12 +87,14 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * Expected failures are values and may recover on the same subscription. Collection
          * is cancellable; collector failures and cancellation are not converted to domain errors.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param userId User whose memberships determine the returned teams.
          * @return Complete, uniquely identified team snapshots or expected failures.
          */
-        override fun observeTeams(userId: UserId) = store.observe {
+        override fun observeTeams(userId: String) = store.observe(userId) {
             if (userId !in users) RepositoryResult.Failure(NOT_FOUND) else Success(
-                memberships.values.filter { it.userId == userId }.mapNotNull { teams[it.teamId] }.sortedBy { it.id.value },
+                memberships.values.filter { it.userId == userId }.mapNotNull { teams[it.teamId] }.sortedBy { it.id },
             )
         }
         /**
@@ -101,12 +107,14 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * Expected failures are values and may recover on the same subscription. Collection
          * is cancellable; collector failures and cancellation are not converted to domain errors.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param teamId Team whose membership roster is observed.
          * @return Complete membership snapshots, including successful empty rosters.
          */
-        override fun observeMembers(teamId: TeamId) = store.observe {
+        override fun observeMembers(teamId: String) = store.observe(teamId) {
             if (teamId !in teams) RepositoryResult.Failure(NOT_FOUND) else Success(
-                memberships.values.filter { it.teamId == teamId }.sortedBy { it.userId.value },
+                memberships.values.filter { it.teamId == teamId }.sortedBy { it.userId },
             )
         }
         /**
@@ -116,10 +124,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * A missing ID produces NOT_FOUND and a temporary storage failure produces
          * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param id Stable identity of the requested team.
          * @return The current team, or an expected failure.
          */
-        override suspend fun getTeam(id: TeamId) = store.read { found(teams[id]) }
+        override suspend fun getTeam(id: String) = store.read(id) { found(teams[id]) }
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.
          *
@@ -159,11 +169,13 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
          * propagates; it does not roll back a write already committed before cancellation.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param teamId Team of the relationship being removed.
          * @param userId User participating in that relationship.
          * @return Success(Unit) after removal, or an expected failure.
          */
-        override suspend fun removeMembership(teamId: TeamId, userId: UserId) = store.write {
+        override suspend fun removeMembership(teamId: String, userId: String) = store.write(teamId, userId) {
             val key = teamId to userId
             if (key !in memberships) return@write failed(NOT_FOUND)
             if (availability.values.any { it.teamId == teamId && it.userId == userId } ||
@@ -187,12 +199,14 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * Expected failures are values and may recover on the same subscription. Collection
          * is cancellable; collector failures and cancellation are not converted to domain errors.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param teamId Owning team whose events are observed.
          * @return Complete event snapshots or expected repository failures.
          */
-        override fun observeEvents(teamId: TeamId) = store.observe {
+        override fun observeEvents(teamId: String) = store.observe(teamId) {
             if (teamId !in teams) RepositoryResult.Failure(NOT_FOUND) else Success(
-                events.values.filter { it.teamId == teamId }.sortedBy { it.id.value },
+                events.values.filter { it.teamId == teamId }.sortedBy { it.id },
             )
         }
         /**
@@ -202,10 +216,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * A missing ID produces NOT_FOUND and a temporary storage failure produces
          * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param id Stable identity of the requested event.
          * @return The current event, or an expected failure.
          */
-        override suspend fun getEvent(id: EventId) = store.read { found(events[id]) }
+        override suspend fun getEvent(id: String) = store.read(id) { found(events[id]) }
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.
          *
@@ -232,10 +248,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
          * propagates; it does not roll back a write already committed before cancellation.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param id Existing event to publish.
          * @return The published event snapshot, or an expected failure.
          */
-        override suspend fun publishEvent(id: EventId) = store.write {
+        override suspend fun publishEvent(id: String) = store.write(id) {
             val event = events[id] ?: return@write failed(NOT_FOUND)
             val published = event.copy(status = EventStatus.PUBLISHED)
             saved(published, copy(events = events + (id to published)))
@@ -249,10 +267,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
          * propagates; it does not roll back a write already committed before cancellation.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param id Event to remove after its assignments have been explicitly removed.
          * @return Success(Unit) after removal, or an expected failure.
          */
-        override suspend fun removeEvent(id: EventId) = store.write {
+        override suspend fun removeEvent(id: String) = store.write(id) {
             if (id !in events) return@write failed(NOT_FOUND)
             if (assignments.values.any { it.eventId == id }) return@write failed(CONFLICT)
             saved(Unit, copy(events = events - id))
@@ -272,12 +292,14 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * Expected failures are values and may recover on the same subscription. Collection
          * is cancellable; collector failures and cancellation are not converted to domain errors.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param teamId Owning team whose positions are observed.
          * @return Complete position snapshots or expected repository failures.
          */
-        override fun observePositions(teamId: TeamId) = store.observe {
+        override fun observePositions(teamId: String) = store.observe(teamId) {
             if (teamId !in teams) RepositoryResult.Failure(NOT_FOUND) else Success(
-                positions.values.filter { it.teamId == teamId }.sortedBy { it.id.value },
+                positions.values.filter { it.teamId == teamId }.sortedBy { it.id },
             )
         }
         /**
@@ -306,10 +328,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
          * propagates; it does not roll back a write already committed before cancellation.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param id Position to remove after dependent assignments have been removed.
          * @return Success(Unit) after removal, or an expected failure.
          */
-        override suspend fun removePosition(id: PositionId) = store.write {
+        override suspend fun removePosition(id: String) = store.write(id) {
             if (id !in positions) return@write failed(NOT_FOUND)
             if (assignments.values.any { it.positionId == id }) return@write failed(CONFLICT)
             saved(Unit, copy(positions = positions - id))
@@ -331,15 +355,17 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * Expected failures are values and may recover on the same subscription. Collection
          * is cancellable; collector failures and cancellation are not converted to domain errors.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param teamId Team scope of the declarations.
          * @param userId User whose declarations are observed.
          * @return Complete declaration snapshots or expected failures.
          */
-        override fun observeAvailability(teamId: TeamId, userId: UserId) = store.observe {
+        override fun observeAvailability(teamId: String, userId: String) = store.observe(teamId, userId) {
             when {
                 teamId !in teams || userId !in users -> RepositoryResult.Failure(NOT_FOUND)
                 !hasMembership(teamId, userId) -> RepositoryResult.Failure(INVALID_REFERENCE)
-                else -> Success(availability.values.filter { it.teamId == teamId && it.userId == userId }.sortedBy { it.id.value })
+                else -> Success(availability.values.filter { it.teamId == teamId && it.userId == userId }.sortedBy { it.id })
             }
         }
         /**
@@ -371,10 +397,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
          * propagates; it does not roll back a write already committed before cancellation.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param id Declaration to remove.
          * @return Success(Unit) after removal, or an expected failure.
          */
-        override suspend fun removeAvailability(id: AvailabilityId) = store.write {
+        override suspend fun removeAvailability(id: String) = store.write(id) {
             if (id !in availability) return@write failed(NOT_FOUND)
             saved(Unit, copy(availability = availability - id))
         }
@@ -394,12 +422,14 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * Expected failures are values and may recover on the same subscription. Collection
          * is cancellable; collector failures and cancellation are not converted to domain errors.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param eventId Parent event whose slots are observed.
          * @return Complete assignment snapshots or expected repository failures.
          */
-        override fun observeAssignments(eventId: EventId) = store.observe {
+        override fun observeAssignments(eventId: String) = store.observe(eventId) {
             if (eventId !in events) RepositoryResult.Failure(NOT_FOUND) else Success(
-                assignments.values.filter { it.eventId == eventId }.sortedBy { it.id.value },
+                assignments.values.filter { it.eventId == eventId }.sortedBy { it.id },
             )
         }
         /**
@@ -413,12 +443,14 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * Expected failures are values and may recover on the same subscription. Collection
          * is cancellable; collector failures and cancellation are not converted to domain errors.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param userId Current assignee used to select assignments.
          * @return Complete user-assignment snapshots or expected repository failures.
          */
-        override fun observeAssignmentsForUser(userId: UserId) = store.observe {
+        override fun observeAssignmentsForUser(userId: String) = store.observe(userId) {
             if (userId !in users) RepositoryResult.Failure(NOT_FOUND) else Success(
-                assignments.values.filter { it.userId == userId }.sortedBy { it.id.value },
+                assignments.values.filter { it.userId == userId }.sortedBy { it.id },
             )
         }
         /**
@@ -465,12 +497,14 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
          * propagates; it does not roll back a write already committed before cancellation.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param id Existing assignment receiving the response.
          * @param userId User expected to be the current assignee.
          * @param response ACCEPTED or DECLINED choice to record.
          * @return The updated assignment snapshot, or an expected failure.
          */
-        override suspend fun respond(id: AssignmentId, userId: UserId, response: AssignmentResponse) = store.write {
+        override suspend fun respond(id: String, userId: String, response: AssignmentResponse) = store.write(id, userId) {
             val old = assignments[id] ?: return@write failed(NOT_FOUND)
             if (response == AssignmentResponse.PENDING) return@write failed(INVALID_INPUT)
             if (old.userId != userId) return@write failed(CONFLICT)
@@ -486,10 +520,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
          * propagates; it does not roll back a write already committed before cancellation.
          *
+         * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+         *
          * @param id Slot to remove.
          * @return Success(Unit) after removal, or an expected failure.
          */
-        override suspend fun removeAssignment(id: AssignmentId) = store.write {
+        override suspend fun removeAssignment(id: String) = store.write(id) {
             if (id !in assignments) return@write failed(NOT_FOUND)
             saved(Unit, copy(assignments = assignments - id))
         }

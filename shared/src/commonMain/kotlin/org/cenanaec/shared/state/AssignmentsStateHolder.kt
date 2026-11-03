@@ -2,10 +2,7 @@ package org.cenanaec.shared.state
 
 import kotlinx.coroutines.CoroutineScope
 import org.cenanaec.shared.model.Assignment
-import org.cenanaec.shared.model.AssignmentId
 import org.cenanaec.shared.model.AssignmentResponse
-import org.cenanaec.shared.model.EventId
-import org.cenanaec.shared.model.UserId
 import org.cenanaec.shared.repository.AssignmentRepository
 
 /**
@@ -20,7 +17,7 @@ import org.cenanaec.shared.repository.AssignmentRepository
  * @param scope Lifecycle-bound parent scope with a Job and the intended UI dispatcher.
  */
 class AssignmentsStateHolder(
-    private val eventId: EventId,
+    private val eventId: String,
     private val repository: AssignmentRepository,
     scope: CoroutineScope,
 ) : RepositoryStateHolder<List<Assignment>>(scope, { repository.observeAssignments(eventId) }) {
@@ -46,7 +43,7 @@ class AssignmentsStateHolder(
      * @param id Identity of the currently displayed item or membership to remove.
      * @return The accepted mutation Job, or null when busy or closed.
      */
-    fun remove(id: AssignmentId) = guardedMutation(state.value.data?.any { it.id == id } == true) {
+    fun remove(id: String) = guardedMutation(state.value.data?.any { it.id == id } == true) {
         repository.removeAssignment(id)
     }
 }
@@ -65,7 +62,7 @@ class AssignmentsStateHolder(
  * @param scope Lifecycle-bound parent scope with a Job and the intended UI dispatcher.
  */
 class MyAssignmentsStateHolder(
-    private val userId: UserId,
+    private val userId: String,
     private val repository: AssignmentRepository,
     scope: CoroutineScope,
 ) : RepositoryStateHolder<List<Assignment>>(scope, { repository.observeAssignmentsForUser(userId) }) {
@@ -79,7 +76,7 @@ class MyAssignmentsStateHolder(
      * @param response ACCEPTED or DECLINED choice; PENDING is rejected by the repository.
      * @return The accepted mutation Job, or null when busy or closed.
      */
-    fun respond(id: AssignmentId, response: AssignmentResponse) = guardedMutation(
+    fun respond(id: String, response: AssignmentResponse) = guardedMutation(
         state.value.data?.any { it.id == id && it.userId == userId } == true,
     ) { repository.respond(id, userId, response) }
 }

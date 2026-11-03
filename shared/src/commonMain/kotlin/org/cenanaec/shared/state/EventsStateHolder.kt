@@ -2,8 +2,6 @@ package org.cenanaec.shared.state
 
 import kotlinx.coroutines.CoroutineScope
 import org.cenanaec.shared.model.Event
-import org.cenanaec.shared.model.EventId
-import org.cenanaec.shared.model.TeamId
 import org.cenanaec.shared.repository.EventRepository
 
 /**
@@ -18,7 +16,7 @@ import org.cenanaec.shared.repository.EventRepository
  * @param scope Lifecycle-bound parent scope with a Job and the intended UI dispatcher.
  */
 class EventsStateHolder(
-    private val teamId: TeamId,
+    private val teamId: String,
     private val repository: EventRepository,
     scope: CoroutineScope,
 ) : RepositoryStateHolder<List<Event>>(scope, { repository.observeEvents(teamId) }) {
@@ -40,7 +38,7 @@ class EventsStateHolder(
      * @param id Displayed event to publish.
      * @return The accepted mutation Job, or null when busy or closed.
      */
-    fun publish(id: EventId) = guardedMutation(contains(id)) { repository.publishEvent(id) }
+    fun publish(id: String) = guardedMutation(contains(id)) { repository.publishEvent(id) }
     /**
      * Requests removal of an item present in the latest retained scoped list.
      * Missing local content or an unknown ID produces INVALID_INPUT without a repository
@@ -50,7 +48,7 @@ class EventsStateHolder(
      * @param id Identity of the currently displayed item or membership to remove.
      * @return The accepted mutation Job, or null when busy or closed.
      */
-    fun remove(id: EventId) = guardedMutation(contains(id)) { repository.removeEvent(id) }
+    fun remove(id: String) = guardedMutation(contains(id)) { repository.removeEvent(id) }
     /**
      * Checks whether the latest successful event list contains a requested ID.
      * Retained data during refresh/failure is eligible; before initial content there is no match.
@@ -58,5 +56,5 @@ class EventsStateHolder(
      * @param id Event identity to search for in this holder's snapshot.
      * @return True when the ID exists in current retained data.
      */
-    private fun contains(id: EventId) = state.value.data?.any { it.id == id } == true
+    private fun contains(id: String) = state.value.data?.any { it.id == id } == true
 }

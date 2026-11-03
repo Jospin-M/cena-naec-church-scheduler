@@ -2,7 +2,6 @@ package org.cenanaec.shared.state
 
 import kotlinx.coroutines.CoroutineScope
 import org.cenanaec.shared.model.User
-import org.cenanaec.shared.model.UserId
 import org.cenanaec.shared.repository.UserRepository
 
 /**
@@ -17,7 +16,7 @@ import org.cenanaec.shared.repository.UserRepository
  * @param scope Lifecycle-bound parent scope with a Job and the intended UI dispatcher.
  */
 class ProfileStateHolder(
-    private val userId: UserId,
+    private val userId: String,
     private val repository: UserRepository,
     scope: CoroutineScope,
 ) : RepositoryStateHolder<User>(scope, { repository.observeUser(userId) }) {

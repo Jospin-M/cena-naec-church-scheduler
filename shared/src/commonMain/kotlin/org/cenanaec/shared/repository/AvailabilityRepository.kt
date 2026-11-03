@@ -2,9 +2,6 @@ package org.cenanaec.shared.repository
 
 import kotlinx.coroutines.flow.Flow
 import org.cenanaec.shared.model.Availability
-import org.cenanaec.shared.model.AvailabilityId
-import org.cenanaec.shared.model.TeamId
-import org.cenanaec.shared.model.UserId
 
 /**
  * Storage boundary for explicit availability declarations rather than computed eligibility.
@@ -27,11 +24,13 @@ interface AvailabilityRepository {
      * Expected failures are values and may recover on the same subscription. Collection
      * is cancellable; collector failures and cancellation are not converted to domain errors.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param teamId Team scope of the declarations.
      * @param userId User whose declarations are observed.
      * @return Complete declaration snapshots or expected failures.
      */
-    fun observeAvailability(teamId: TeamId, userId: UserId): Flow<RepositoryResult<List<Availability>>>
+    fun observeAvailability(teamId: String, userId: String): Flow<RepositoryResult<List<Availability>>>
 
     /**
      * Creates or replaces an explicit availability declaration by ID.
@@ -53,8 +52,10 @@ interface AvailabilityRepository {
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
      * propagates; it does not roll back a write already committed before cancellation.
      *
+     * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
+     *
      * @param id Declaration to remove.
      * @return Success(Unit) after removal, or an expected failure.
      */
-    suspend fun removeAvailability(id: AvailabilityId): RepositoryResult<Unit>
+    suspend fun removeAvailability(id: String): RepositoryResult<Unit>
 }

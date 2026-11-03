@@ -1,5 +1,8 @@
 # Shared tests
 
+`model/IdentifierTest.kt` covers shared String ID validation across all model ID fields,
+entity-specific diagnostics, exact input preservation, and nullable unfilled assignees.
+
 Model tests under `kotlin/org/cenanaec/shared/model` cover validation, team-scoped
 membership, updates, publication state, and event scheduling across midnight and
 daylight-saving transitions. Scheduling tests also cover half-open availability
@@ -14,3 +17,6 @@ interfaces, observations, references, atomic failures, races, and cancellation.
 CHU-21 tests in `state` cover state holder loading/content/error behavior, retry,
 read/write cancellation, parent lifecycles, duplicate writes, scope guards, and
 updates shared between event and member holders.
+
+CHU-22 tests in `di` cover repository binding replacement, shared session data, isolated
+graphs, fresh state-holder lifetimes, and factory input validation.
