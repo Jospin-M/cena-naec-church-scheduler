@@ -3,7 +3,8 @@
 Kotlin Multiplatform foundation for the Church Scheduler client (CHU-16).
 The initial screen is a launch placeholder. Shared User, Team, and Event domain models
 are implemented in CHU-17; CHU-18 adds Availability, Position, and Assignment models.
-CHU-19 defines shared repository contracts. State holders, dependency injection, navigation,
+CHU-19 defines shared repository contracts and CHU-21 adds shared UI state holders.
+Dependency injection, navigation,
 and product screens belong to subsequent issues.
 
 ## Layout and boundaries
@@ -29,6 +30,9 @@ See [repository contracts](docs/repository-contracts.md) for observable reads,
 suspending writes, consistency rules, and failure handling. Fake implementations
 are implemented in CHU-20; see [local repository usage](docs/local-repositories.md)
 for deterministic demo data and simulated failures.
+
+See [shared state holder usage](docs/state-holders.md) for loading/error states,
+observable updates, mutations, retry, and lifecycle ownership.
 
 ## Prerequisites
 
