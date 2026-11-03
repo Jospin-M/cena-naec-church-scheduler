@@ -151,6 +151,12 @@ team in Xcode. A standalone framework can be built with
 `./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64` from the repository root.
 Windows cannot compile or validate Apple targets.
 
+## Shared visual theme
+
+The app uses a shared light `CenaTheme` with bundled Inter fonts and the approved
+Figma colors, typography, spacing, and shapes. See [theme mapping and design gaps](docs/design/theme.md)
+for source links, context-specific tokens, and the Material compatibility adapter.
+
 ## Configuration and security
 
 Do not commit `local.properties`, signing files, provisioning profiles, credentials,
