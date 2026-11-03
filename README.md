@@ -160,6 +160,9 @@ for source links, context-specific tokens, and the Material compatibility adapte
 See [reusable buttons](docs/design/buttons.md) for primary, secondary and destructive
 actions, caller-owned state, design defaults and Android interaction tests.
 
+See [reusable form fields](docs/design/form-fields.md) for text/password inputs,
+validation messages, focus and IME behavior, design defaults and Android tests.
+
 ## Configuration and security
 
 Do not commit `local.properties`, signing files, provisioning profiles, credentials,
