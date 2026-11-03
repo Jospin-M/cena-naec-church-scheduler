@@ -157,6 +157,9 @@ The app uses a shared light `CenaTheme` with bundled Inter fonts and the approve
 Figma colors, typography, spacing, and shapes. See [theme mapping and design gaps](docs/design/theme.md)
 for source links, context-specific tokens, and the Material compatibility adapter.
 
+See [reusable buttons](docs/design/buttons.md) for primary, secondary and destructive
+actions, caller-owned state, design defaults and Android interaction tests.
+
 ## Configuration and security
 
 Do not commit `local.properties`, signing files, provisioning profiles, credentials,
