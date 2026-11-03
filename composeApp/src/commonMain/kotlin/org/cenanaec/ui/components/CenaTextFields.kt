@@ -1,6 +1,6 @@
 package org.cenanaec.ui.components
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -26,10 +27,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -39,10 +38,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
+import org.cenanaec.ui.resources.Res
+import org.cenanaec.ui.resources.auth_password_eye
 import org.cenanaec.ui.theme.CenaTheme
+import org.jetbrains.compose.resources.painterResource
 
 /**
- * Renders a labeled text input with optional icons, helper text and caller-provided validation.
+ * Renders an Authentication-style input with an in-field hint and caller-provided validation.
  *
  * Values are hoisted: update value promptly from onValueChange to preserve editing/IME behavior.
  * This component neither validates nor trims input, starts work, or steals focus on composition.
@@ -52,9 +55,9 @@ import org.cenanaec.ui.theme.CenaTheme
  *
  * @param value Current editable text, never saved or logged by the component.
  * @param onValueChange Receives edits; callers own validation, persistence and asynchronous work.
- * @param label Persistent localized caption, also the accessible input name.
+ * @param label Persistent accessible input name, also the default hint; no above-field caption is drawn.
  * @param modifier Layout, focus-request and focus-order modifiers for the field subtree.
- * @param placeholder Optional localized hint shown only when value is empty; it never replaces label.
+ * @param placeholder Optional hint override for an empty value; null uses label in the source input color.
  * @param helperText Optional guidance shown when there is no nonblank errorText.
  * @param errorText Nonblank validation message; takes precedence over helperText and sets error semantics.
  * @param enabled False blocks editing and focus; programmatic value updates still render.
@@ -64,6 +67,7 @@ import org.cenanaec.ui.theme.CenaTheme
  * @param keyboardActions IME callbacks; callers own submission, focus movement and keyboard dismissal.
  * @param leadingIcon Optional decorative content; callers should omit redundant accessibility labels.
  * @param trailingIcon Optional content; callers must disable interactive controls when enabled is false.
+ * @param minHeight Source field baseline: 48dp for Sign In/Up, or 50dp for Forgot Password.
  */
 @Composable
 fun CenaTextField(
@@ -81,11 +85,12 @@ fun CenaTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
+    minHeight: Dp = CenaTheme.dimensions.inputAuthHeight,
 ) {
     CenaField(
         value, onValueChange, label, modifier, placeholder, helperText, errorText,
         enabled, readOnly, singleLine, keyboardOptions, keyboardActions,
-        VisualTransformation.None, leadingIcon, trailingIcon,
+        VisualTransformation.None, leadingIcon, trailingIcon, minHeight,
     )
 }
 
@@ -100,7 +105,7 @@ fun CenaTextField(
  *
  * @param value Current password, not persisted or logged by this component.
  * @param onValueChange Receives unmodified user edits; callers own password validation and lifecycle.
- * @param label Localized persistent caption and accessible input name.
+ * @param label Persistent accessible input name and default in-field hint; no separate caption is drawn.
  * @param passwordVisible Whether to show clear text rather than password masking.
  * @param onPasswordVisibilityChange Receives the requested visibility; caller must update its state.
  * @param showPasswordLabel Localized accessible action name for revealing a hidden password.
@@ -114,6 +119,7 @@ fun CenaTextField(
  * @param keyboardOptions IME configuration; password type and autocorrection settings are enforced.
  * @param keyboardActions IME callbacks, with Compose defaults unless overridden by the caller.
  * @param leadingIcon Optional decorative icon supplied by the caller.
+ * @param minHeight Source field baseline, with room to grow for accessibility text sizes.
  */
 @Composable
 fun CenaPasswordField(
@@ -133,6 +139,7 @@ fun CenaPasswordField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     leadingIcon: (@Composable () -> Unit)? = null,
+    minHeight: Dp = CenaTheme.dimensions.inputAuthHeight,
 ) {
     CenaField(
         value, onValueChange, label, modifier, placeholder, helperText, errorText,
@@ -142,21 +149,28 @@ fun CenaPasswordField(
         if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
         leadingIcon,
         trailingIcon = {
-            IconButton(
-                onClick = { onPasswordVisibilityChange(!passwordVisible) },
-                enabled = enabled,
-                modifier = Modifier.semantics {
-                    contentDescription = if (passwordVisible) hidePasswordLabel else showPasswordLabel
-                },
-            ) {
-                PasswordVisibilityIcon(passwordVisible)
+            Box(Modifier.size(CenaTheme.dimensions.passwordEyeSize), contentAlignment = Alignment.Center) {
+                IconButton(
+                    onClick = { onPasswordVisibilityChange(!passwordVisible) },
+                    enabled = enabled,
+                    modifier = Modifier.requiredSize(CenaTheme.dimensions.inputAuthHeight).semantics {
+                        contentDescription = if (passwordVisible) hidePasswordLabel else showPasswordLabel
+                    },
+                ) {
+                    Image(
+                        painterResource(Res.drawable.auth_password_eye),
+                        contentDescription = null,
+                        modifier = Modifier.size(CenaTheme.dimensions.passwordEyeSize).alpha(if (enabled) 1f else 0.38f),
+                    )
+                }
             }
         },
+        minHeight = minHeight,
     )
 }
 
 /**
- * Composes the common caption, editable surface and supporting-message behavior for both fields.
+ * Composes the source Authentication input and optional supporting message for both fields.
  *
  * Error state wins over focus styling and helper text. Disabled state wins over border colors.
  * BasicTextField owns selection, cursor, focus and platform editing; the decoration invokes its
@@ -164,7 +178,7 @@ fun CenaPasswordField(
  *
  * @param value Hoisted input text.
  * @param onValueChange Unmodified edit callback.
- * @param label Visible caption and input semantics name.
+ * @param label Accessible input name and fallback in-field hint.
  * @param modifier Caller layout and focus modifiers on the containing subtree.
  * @param placeholder Hint rendered only for empty input.
  * @param helperText Guidance when errorText is absent or blank.
@@ -177,6 +191,7 @@ fun CenaPasswordField(
  * @param transformation Visual masking; the underlying value remains caller-owned.
  * @param leadingIcon Optional leading decoration.
  * @param trailingIcon Optional trailing decoration or control.
+ * @param minHeight Minimum source input height; multiline or larger text can increase it.
  */
 @Composable
 private fun CenaField(
@@ -195,6 +210,7 @@ private fun CenaField(
     transformation: VisualTransformation,
     leadingIcon: (@Composable () -> Unit)?,
     trailingIcon: (@Composable () -> Unit)?,
+    minHeight: Dp,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
@@ -204,16 +220,9 @@ private fun CenaField(
     val borderColor = when {
         !enabled -> CenaTheme.colors.text.copy(alpha = 0.12f)
         message != null -> errorColor
-        focused -> CenaTheme.colors.settingsActive
         else -> CenaTheme.colors.authBorder
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s6)) {
-        Text(
-            label,
-            modifier = Modifier.clearAndSetSemantics { },
-            color = textColor,
-            style = CenaTheme.typography.semiBold13,
-        )
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -233,9 +242,7 @@ private fun CenaField(
             decorationBox = { innerTextField ->
                 Row(
                     modifier = Modifier
-                        .heightIn(min = if (leadingIcon != null || trailingIcon != null) {
-                            CenaTheme.dimensions.authIconInputHeight
-                        } else CenaTheme.dimensions.inputAuthHeight)
+                        .heightIn(min = minHeight)
                         .background(CenaTheme.colors.screen, CenaTheme.shapes.authField)
                         .border(
                             if (focused && enabled) CenaTheme.dimensions.authBorderWidth * 2 else CenaTheme.dimensions.authBorderWidth,
@@ -249,11 +256,11 @@ private fun CenaField(
                     CompositionLocalProvider(LocalContentColor provides textColor) {
                         leadingIcon?.invoke()
                         Box(Modifier.weight(1f).padding(vertical = CenaTheme.spacing.s8)) {
-                            if (value.isEmpty() && placeholder != null) {
+                            if (value.isEmpty()) {
                                 Text(
-                                    placeholder,
+                                    placeholder ?: label,
                                     modifier = Modifier.clearAndSetSemantics { },
-                                    color = CenaTheme.colors.secondaryText,
+                                    color = textColor,
                                     style = CenaTheme.typography.authInput,
                                 )
                             }
@@ -271,38 +278,6 @@ private fun CenaField(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = if (message != null) errorColor else CenaTheme.colors.secondaryText,
                 style = CenaTheme.typography.regular12,
-            )
-        }
-    }
-}
-
-/**
- * Draws a small eye using common Compose graphics, without an Android-only drawable dependency.
- *
- * Accessibility belongs to the containing IconButton. The eye is crossed while text is masked;
- * its drawing has no separate focus/semantics target and uses the inherited enabled content color.
- * This reveal-state drawing is an implementation default pending visual design approval.
- *
- * @param visible Whether password text is currently revealed.
- */
-@Composable
-private fun PasswordVisibilityIcon(visible: Boolean) {
-    val color = LocalContentColor.current
-    Canvas(Modifier.size(CenaTheme.dimensions.passwordEyeSize)) {
-        val eye = Path().apply {
-            moveTo(0f, size.height / 2)
-            quadraticTo(size.width / 2, 0f, size.width, size.height / 2)
-            quadraticTo(size.width / 2, size.height, 0f, size.height / 2)
-            close()
-        }
-        drawPath(eye, color, style = Stroke(width = size.width / 14))
-        drawCircle(color, radius = size.width / 8, center = center)
-        if (!visible) {
-            drawLine(
-                color,
-                start = Offset(size.width / 10, size.height / 10),
-                end = Offset(size.width * 0.9f, size.height * 0.9f),
-                strokeWidth = size.width / 14,
             )
         }
     }

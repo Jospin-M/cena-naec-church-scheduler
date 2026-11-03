@@ -3,7 +3,7 @@ package org.cenanaec.android
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
@@ -24,6 +24,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
@@ -45,6 +46,7 @@ import org.cenanaec.ui.components.CenaPasswordField
 import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.theme.CenaTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
@@ -53,6 +55,59 @@ import java.io.File
 class CenaTextFieldsTest {
     @get:Rule
     val compose = createComposeRule()
+
+    /** Verifies Android packages the original eye and every bundled Inter face required by the theme. */
+    @Test
+    fun androidPackagesEyeAndBundledInterFonts() {
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        listOf(
+            "drawable/auth_password_eye.png",
+            "font/inter_regular.ttf",
+            "font/inter_medium.ttf",
+            "font/inter_semibold.ttf",
+            "font/inter_bold.ttf",
+        ).forEach { path ->
+            assets.open("composeResources/org.cenanaec.ui.resources/$path").use {
+                assertTrue("Missing or empty theme asset: $path", it.read() >= 0)
+            }
+        }
+    }
+
+    /** Verifies the Authentication fields retain 48dp height without adding above-field captions. */
+    @Test
+    fun authenticationFieldsKeepSourceGeometryAndAccessibleNames() {
+        compose.setContent {
+            CenaTheme {
+                Column(Modifier.width(345.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    CenaTextField("", {}, "Email address")
+                    CenaPasswordField("", {}, "Password", false, {}, "Show password", "Hide password")
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Email address").assertHeightIsEqualTo(48.dp)
+        compose.onNodeWithContentDescription("Password").assertHeightIsEqualTo(48.dp)
+        compose.onRoot().assertHeightIsEqualTo(110.dp)
+    }
+
+    /** Captures the empty Sign In input pair at its exact source width and 14dp vertical gap. */
+    @Test
+    fun captureAuthenticationFieldReference() {
+        compose.setContent {
+            CenaTheme {
+                Surface {
+                    Column(Modifier.width(345.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        CenaTextField("", {}, "Email address")
+                        CenaPasswordField("", {}, "Password", false, {}, "Show password", "Hide password")
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "chu-26-auth-fields.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
 
     /** Verifies edits preserve whitespace and caller-owned replacement values immediately render. */
     @Test
@@ -178,11 +233,16 @@ class CenaTextFieldsTest {
         compose.setContent {
             CenaTheme {
                 Surface {
-                    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Reusable form fields", style = CenaTheme.typography.screenHeader)
-                        CenaTextField("", {}, "Name", placeholder = "Your name")
-                        CenaTextField("sarah@example.com", {}, "Email", leadingIcon = { Text("@") })
-                        CenaPasswordField("sample-password", {}, "Password", false, {}, "Show password", "Hide password")
+                    Column(Modifier.width(393.dp).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text("Authentication fields", style = CenaTheme.typography.screenHeader)
+                        CenaTextField("", {}, "Email address")
+                        CenaPasswordField("", {}, "Password", false, {}, "Show password", "Hide password")
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CenaTextField("", {}, "First name", Modifier.weight(1f))
+                            CenaTextField("", {}, "Last name", Modifier.weight(1f))
+                        }
+                        CenaTextField("", {}, "Email address", minHeight = CenaTheme.dimensions.resetFieldHeight)
+                        Text("Validation and disabled states", style = CenaTheme.typography.screenHeader)
                         CenaTextField("invalid", {}, "Email address", errorText = "Enter a valid email address")
                         CenaTextField("Assigned by your leader", {}, "Team", enabled = false)
                         CenaTextField("Sunday service\nBring your music stand", {}, "Notes", singleLine = false)
