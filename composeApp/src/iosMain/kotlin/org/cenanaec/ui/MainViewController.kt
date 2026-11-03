@@ -1,5 +1,17 @@
 package org.cenanaec.ui
 
 import androidx.compose.ui.window.ComposeUIViewController
+import org.cenanaec.shared.di.ClientDependencies
 
-fun MainViewController() = ComposeUIViewController { App() }
+/**
+ * Creates the iOS composition root and its controller-lifetime demo dependency graph.
+ *
+ * The graph is allocated once before composition, so recomposition does not reset local
+ * data. Recreating this controller creates a new in-memory session. The no-argument
+ * entry point preserves the existing SwiftUI bridge; no global container is registered.
+ *
+ * @return A controller hosting App with its own graph; screens own their holder scopes.
+ */
+fun MainViewController() = ClientDependencies.demo().let { dependencies ->
+    ComposeUIViewController { App(dependencies) }
+}
