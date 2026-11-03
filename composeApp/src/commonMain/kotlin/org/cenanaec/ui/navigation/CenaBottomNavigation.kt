@@ -37,7 +37,8 @@ import org.jetbrains.compose.resources.painterResource
  * Renders all five source bottom-navigation variants with a caller-owned selected destination.
  *
  * Members and leaders share Home, Schedule, Events, Team and Settings. Each selected destination
- * preserves its observed label colors/metrics, border, padding and 68/82/73dp baseline.
+ * preserves its observed selected label colors/metrics, border, padding and 68/82/73dp baseline.
+ * Every inactive icon and label uses the reference's neutral gray, independent of selection.
  * Icons use the Settings reference's 22dp artwork and 1.5dp strokes in every selection state.
  * Events retains the approved dotted calendar at 24dp with its original 2dp stroke.
  * Source column proportions adapt to available width and labels can wrap or grow with font scaling.
@@ -83,13 +84,7 @@ fun CenaBottomNavigation(
         team -> 0.75f
         else -> 0f
     }
-    val inactiveColor = when (activeDestination) {
-        CenaDestination.Home -> Color(0xFF545454)
-        CenaDestination.Schedule -> Color(0xFF888888)
-        CenaDestination.Events -> CenaTheme.colors.mutedText
-        CenaDestination.Team -> CenaTheme.colors.secondaryText
-        CenaDestination.Settings -> Color(0xFF4A4A4A)
-    }
+    val inactiveColor = Color(0xFF4A4A4A)
     val activeColor = when (activeDestination) {
         CenaDestination.Home -> CenaTheme.colors.homeActive
         CenaDestination.Schedule -> CenaTheme.colors.scheduleActive
@@ -143,8 +138,7 @@ fun CenaBottomNavigation(
                                 Image(
                                     painterResource(artwork[index]), null, Modifier.size(iconSize),
                                     colorFilter = ColorFilter.tint(
-                                        if (selected) activeColor else if (destination == CenaDestination.Events)
-                                            Color(0xFF545454) else inactiveColor,
+                                        if (selected) activeColor else inactiveColor,
                                     ),
                                 )
                             }

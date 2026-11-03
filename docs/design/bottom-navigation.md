@@ -8,7 +8,8 @@ belong to destination screens; routing and role-aware actions follow in CHU-29.
 
 ## Source variants
 
-The selected destination chooses the observed label colors and bar layout.
+The selected destination chooses the observed selected label color and bar layout.
+Every inactive icon and label uses the reference's neutral dark gray `#4A4A4A`.
 Per the user's stroke reference, all states use the Settings variant's Home,
 Schedule, Team and Settings artwork at 22dp with 1.5dp strokes. The approved dotted
 Events calendar stays 24dp with its original 2dp stroke. Selection changes color
@@ -16,16 +17,16 @@ without changing any icon's shape, size or stroke weight.
 
 | Selected tab | Figma node | Baseline height | Labels | Selected / inactive label color |
 | --- | --- | --- | --- | --- |
-| Home | `7:1371` | 68dp | 12sp | `#FF1919` / `#545454` |
-| Schedule | `7:1393` | 68dp | 12sp | `#E5190A` / `#888888` |
-| Events | `7:1437` | 82dp | 11sp | `#E8192C` / `#9CA3AF` |
-| Team | `7:1415` | 68dp | 12sp | `#E53935` / `#6B7280` |
+| Home | `7:1371` | 68dp | 12sp | `#FF1919` / `#4A4A4A` |
+| Schedule | `7:1393` | 68dp | 12sp | `#E5190A` / `#4A4A4A` |
+| Events | `7:1437` | 82dp | 11sp | `#E8192C` / `#4A4A4A` |
+| Team | `7:1415` | 68dp | 12sp | `#E53935` / `#4A4A4A` |
 | Settings | `7:1460` | 73dp | 11sp | `#FF0000` / `#4A4A4A` |
 
 All use bundled Inter, semibold selected labels, regular inactive labels, a white
-surface, and the source-specific one-pixel top divider. Icons use the variant's
-inactive/selected label colors, except Events, which always uses `chu28_home_events`
-with `#545454` inactive and `#E8192C` selected tint. The 23 original SVGs and their 3x PNG exports
+surface, and the source-specific one-pixel top divider. Icons use the same
+inactive/selected colors as their labels. Events always uses `chu28_home_events`.
+The 23 original SVGs and their 3x PNG exports
 are retained in [the asset manifest](figma-navigation-assets.json) for provenance;
 the differing per-state icon assets are superseded by these corrections.
 
