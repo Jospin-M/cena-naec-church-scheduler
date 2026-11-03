@@ -1,6 +1,14 @@
 {
   "fileKey": "kRYj6Vwvf1PWp9oblWo56g",
   "page": "Design System",
+  "userCorrection": {
+    "destination": "Events",
+    "resource": "chu28_home_events.png",
+    "logicalSize": 24,
+    "inactiveStroke": "#545454",
+    "selectedStroke": "#E8192C",
+    "appliesTo": "All selected-tab variants; supersedes their original Events artwork"
+  },
   "variants": {
     "Home": "7:1371",
     "Schedule": "7:1393",

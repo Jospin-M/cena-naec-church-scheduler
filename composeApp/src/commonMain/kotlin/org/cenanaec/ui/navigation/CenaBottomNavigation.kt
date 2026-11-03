@@ -24,6 +24,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,7 +37,8 @@ import org.jetbrains.compose.resources.painterResource
  * Renders all five source bottom-navigation variants with a caller-owned selected destination.
  *
  * Members and leaders share Home, Schedule, Events, Team and Settings. Each selected destination
- * preserves its observed icon artwork, label colors/metrics, border, padding and 68/82/73dp baseline.
+ * preserves its observed label colors/metrics, border, padding and 68/82/73dp baseline.
+ * Events always uses the dotted calendar at 24dp, gray when inactive and red when selected.
  * Source column proportions adapt to available width and labels can wrap or grow with font scaling.
  * Tab targets are at least 48dp tall, with the original visible content alignment retained.
  *
@@ -130,15 +132,20 @@ fun CenaBottomNavigation(
                         ) {
                             val activeEventsIcon = events && selected
                             val iconSize = when {
+                                destination == CenaDestination.Events -> CenaTheme.dimensions.iconNavigationDefault
                                 settings -> CenaTheme.dimensions.iconNavigationSmall
-                                activeEventsIcon -> 18.dp
                                 else -> CenaTheme.dimensions.iconNavigationDefault
                             }
                             Box(
                                 Modifier.size(if (activeEventsIcon) 32.dp else iconSize, if (activeEventsIcon) 28.dp else iconSize),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Image(painterResource(artwork[index]), null, Modifier.size(iconSize))
+                                Image(
+                                    painterResource(artwork[index]), null, Modifier.size(iconSize),
+                                    colorFilter = if (destination == CenaDestination.Events) ColorFilter.tint(
+                                        if (selected) CenaTheme.colors.eventsActive else Color(0xFF545454),
+                                    ) else null,
+                                )
                             }
                             Spacer(Modifier.height(CenaTheme.spacing.s4))
                             Text(
@@ -178,8 +185,8 @@ private fun labelFor(destination: CenaDestination, labels: CenaNavigationLabels)
 /**
  * Selects original local artwork for one source variant in the approved tab order.
  *
- * PNGs preserve exact source colors; the renderer does not recolor an inactive icon with label red.
- * Two byte-identical source uses deliberately share an asset: Team's Events icon and Settings' calendars.
+ * Events deliberately reuses the Home dotted calendar in every variant, per the user's correction;
+ * its stroke is tinted red only when selected. Other PNGs preserve their original source colors.
  *
  * @param active Source variant selected by the caller's current destination.
  * @return Five local drawable resources in Home/Schedule/Events/Team/Settings order; no network access occurs.
@@ -188,11 +195,11 @@ private fun navigationArtwork(active: CenaDestination): List<DrawableResource> =
     CenaDestination.Home -> listOf(Res.drawable.chu28_home_home, Res.drawable.chu28_home_schedule,
         Res.drawable.chu28_home_events, Res.drawable.chu28_home_team, Res.drawable.chu28_home_settings)
     CenaDestination.Schedule -> listOf(Res.drawable.chu28_schedule_home, Res.drawable.chu28_schedule_schedule,
-        Res.drawable.chu28_schedule_events, Res.drawable.chu28_schedule_team, Res.drawable.chu28_schedule_settings)
+        Res.drawable.chu28_home_events, Res.drawable.chu28_schedule_team, Res.drawable.chu28_schedule_settings)
     CenaDestination.Events -> listOf(Res.drawable.chu28_events_home, Res.drawable.chu28_events_schedule,
-        Res.drawable.chu28_events_events, Res.drawable.chu28_events_team, Res.drawable.chu28_events_settings)
+        Res.drawable.chu28_home_events, Res.drawable.chu28_events_team, Res.drawable.chu28_events_settings)
     CenaDestination.Team -> listOf(Res.drawable.chu28_team_home, Res.drawable.chu28_team_schedule,
-        Res.drawable.chu28_schedule_events, Res.drawable.chu28_team_team, Res.drawable.chu28_team_settings)
+        Res.drawable.chu28_home_events, Res.drawable.chu28_team_team, Res.drawable.chu28_team_settings)
     CenaDestination.Settings -> listOf(Res.drawable.chu28_settings_home, Res.drawable.chu28_settings_calendar,
-        Res.drawable.chu28_settings_calendar, Res.drawable.chu28_settings_team, Res.drawable.chu28_settings_settings)
+        Res.drawable.chu28_home_events, Res.drawable.chu28_settings_team, Res.drawable.chu28_settings_settings)
 }
