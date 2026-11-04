@@ -1,6 +1,8 @@
 package org.cenanaec.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -8,12 +10,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.ui.components.CenaSettingsNavigationRow
 import org.cenanaec.ui.home.CenaHome
 import org.cenanaec.ui.events.CenaEvents
 import org.cenanaec.ui.events.CenaEventDetails
 import org.cenanaec.ui.events.CenaEventEditor
 import org.cenanaec.ui.schedule.CenaSchedule
 import org.cenanaec.ui.team.CenaTeamRoster
+import org.cenanaec.ui.team.CenaManageTeam
+import org.cenanaec.ui.team.CenaManageTeamRoles
+import org.cenanaec.ui.resources.Res
+import org.cenanaec.ui.resources.chu46_settings_manage_team
+import org.jetbrains.compose.resources.painterResource
 import org.cenanaec.ui.layout.*
 import org.cenanaec.ui.theme.CenaTheme
 import org.cenanaec.ui.navigation.CenaNavigationEntry
@@ -63,8 +71,22 @@ fun App(
             } else if (route.destination == CenaDestination.Team) {
                 CenaTeamRoster(dependencies, navigation.session.teamId)
             } else {
-                CenaScreen(contentPadding = CenaScreenPadding.Home) {
-                    Text(route.destination.name, style = CenaTheme.typography.homeGreeting)
+                if (navigation.isAvailable(CenaLeaderAction.ManageTeam)) {
+                    CenaScreen {
+                        CenaSettingsNavigationRow(
+                            "Manage Team",
+                            painterResource(Res.drawable.chu46_settings_manage_team),
+                            onClick = {
+                                if (navigation.currentEntry.id == entry.id) navigation.open(CenaLeaderAction.ManageTeam)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        HorizontalDivider(color = CenaTheme.colors.divider)
+                    }
+                } else {
+                    CenaScreen(contentPadding = CenaScreenPadding.Home) {
+                        Text(route.destination.name, style = CenaTheme.typography.homeGreeting)
+                    }
                 }
             }
             is CenaRoute.EventDetails -> CenaEventDetails(
@@ -78,6 +100,19 @@ fun App(
             )
             is CenaRoute.EventEditor -> CenaEventEditor(dependencies, navigation.session, route.event) {
                 if (navigation.currentEntry.id == entry.id) navigation.cancelEdit()
+            }
+            CenaRoute.ManageTeam, CenaRoute.ManageRoles -> CenaManageTeam(
+                dependencies, navigation.session,
+                onBack = { if (navigation.currentEntry.id == entry.id) navigation.back() },
+                rolesSelected = route == CenaRoute.ManageRoles,
+                onSelectRoles = {
+                    if (navigation.currentEntry.id == entry.id) navigation.open(CenaLeaderAction.ManageRoles)
+                },
+                onSelectMembers = {
+                    if (route == CenaRoute.ManageRoles && navigation.currentEntry.id == entry.id) navigation.back()
+                },
+            ) {
+                CenaManageTeamRoles(dependencies, navigation.session)
             }
             else -> Unit
         }
