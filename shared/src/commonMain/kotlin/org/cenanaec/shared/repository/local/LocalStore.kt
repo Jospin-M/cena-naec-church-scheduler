@@ -213,7 +213,10 @@ private fun LocalRepositoryData.toState(): LocalState {
     with(state) {
         require(memberships.values.all { it.teamId in teams && it.userId in users }) { "Invalid seed membership" }
         require(events.values.all { it.teamId in teams }) { "Invalid seed event" }
-        require(positions.values.all { it.teamId in teams }) { "Invalid seed position" }
+        require(positions.values.all { position ->
+            position.teamId in teams &&
+                position.defaultUserId?.let { (position.teamId to it) in memberships } != false
+        }) { "Invalid seed position" }
         require(availability.values.all { hasMembership(it.teamId, it.userId) }) { "Invalid seed availability" }
         require(assignments.values.all {
             val event = events[it.eventId]

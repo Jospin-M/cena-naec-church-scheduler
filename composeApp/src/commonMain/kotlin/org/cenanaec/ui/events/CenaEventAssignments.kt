@@ -106,7 +106,7 @@ internal fun CenaEventAssignments(
  * @param onSelect Sets the selected user ID, or null to leave the slot unassigned.
  */
 @Composable
-private fun EventMemberPicker(
+internal fun EventMemberPicker(
     position: String, members: List<User>, onDismiss: () -> Unit, onSelect: (String?) -> Unit,
 ) {
     AlertDialog(

@@ -18,14 +18,14 @@ import org.junit.Test
 class CenaManageTeamRolesTest {
     @get:Rule val compose = createComposeRule()
 
-    /** Displays live membership counts and adds, renames and removes an unused event role. */
+    /** Lists event positions and adds, renames and removes an unused event role. */
     @Test
     fun leaderManagesEventRoles() {
         val dependencies = ClientDependencies.appDemo()
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
         compose.setContent { CenaTheme { CenaManageTeamRoles(dependencies, leader) } }
-        compose.onNodeWithText("Team Leader").assertIsDisplayed()
-        compose.onNodeWithText("2 members").assertIsDisplayed()
+        compose.onNodeWithText("Team Leader").assertDoesNotExist()
+        compose.onNodeWithText("Team Member").assertDoesNotExist()
         compose.onNodeWithText("Front Entrance").assertIsDisplayed()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.getExternalFilesDir(null), "chu-45-team-roles.png").outputStream().use {
