@@ -131,7 +131,7 @@ enum class CenaAssignmentAvailability { Available, Unavailable }
 /**
  * Displays a read-only Event Details assignment using the actual screen's Medium 14 position text.
  *
- * The trailing original 16dp availability artwork is optional; no pending/unknown icon is invented.
+ * The optional trailing 16dp check or X represents availability or an assignment response.
  * The icon has a localized semantic label, and the row never enables reassignment or availability edits.
  * The 31dp baseline grows for wrapping, preserving the 180dp position column at the source width.
  *
@@ -141,26 +141,34 @@ enum class CenaAssignmentAvailability { Available, Unavailable }
  * @param modifier Row layout; source width is 393dp.
  * @param availability Optional observed indicator, valid only for an assigned member.
  * @param availabilityLabel Localized nonblank accessible status when an indicator is supplied.
+ * @param responseLabel Localized acceptance or decline label for a leader view. Null hides the response.
+ * @param responseAccepted True for the check artwork and false for the X when responseLabel is supplied.
  * @throws IllegalArgumentException if an indicator lacks a member or an accessible status label.
  */
 @Composable
 fun CenaAssignmentSummaryRow(
     positionLabel: String, memberLabel: String?, unassignedLabel: String, modifier: Modifier = Modifier,
     availability: CenaAssignmentAvailability? = null, availabilityLabel: String? = null,
+    responseLabel: String? = null, responseAccepted: Boolean = false,
 ) {
     require(availability == null || (memberLabel != null && !availabilityLabel.isNullOrBlank())) {
         "Availability requires an assigned member and localized accessibility label"
     }
-    Row(modifier.heightIn(min = 31.dp).padding(start = CenaTheme.spacing.s20, end = if (availability == null) CenaTheme.spacing.s20 else CenaTheme.spacing.s8, top = CenaTheme.spacing.s7, bottom = CenaTheme.spacing.s7),
+    require(responseLabel == null || (availability == null && memberLabel != null && responseLabel.isNotBlank())) {
+        "A response requires an assigned member, a label, and no availability indicator"
+    }
+    val indicatorLabel = responseLabel ?: availabilityLabel.takeIf { availability != null }
+    Row(modifier.heightIn(min = 31.dp).padding(start = CenaTheme.spacing.s20, end = if (indicatorLabel == null) CenaTheme.spacing.s20 else CenaTheme.spacing.s8, top = CenaTheme.spacing.s7, bottom = CenaTheme.spacing.s7),
         verticalAlignment = Alignment.CenterVertically) {
         Text(positionLabel, Modifier.width(180.dp), color = CenaTheme.colors.rosterText, style = CenaTheme.typography.eventDetailsPosition)
         Text(memberLabel ?: unassignedLabel, Modifier.weight(1f),
             color = if (memberLabel == null) CenaTheme.colors.mutedText else CenaTheme.colors.assignmentMemberText,
             style = CenaTheme.typography.regular14)
-        if (availability != null) {
+        if (indicatorLabel != null) {
             Box(Modifier.padding(start = CenaTheme.spacing.s8)) {
-                CenaSourceArtwork(if (availability == CenaAssignmentAvailability.Available) Res.drawable.chu27_availability_available
-                    else Res.drawable.chu27_availability_unavailable, 16.dp, description = availabilityLabel)
+                val showCheck = if (responseLabel != null) responseAccepted else availability == CenaAssignmentAvailability.Available
+                CenaSourceArtwork(if (showCheck) Res.drawable.chu27_availability_available
+                    else Res.drawable.chu27_availability_unavailable, 16.dp, description = indicatorLabel)
             }
         }
     }

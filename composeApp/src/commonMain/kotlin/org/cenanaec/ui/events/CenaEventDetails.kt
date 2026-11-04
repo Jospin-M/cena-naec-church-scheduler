@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.toLocalDateTime
 import org.cenanaec.shared.di.ClientDependencies
+import org.cenanaec.shared.model.AssignmentResponse
 import org.cenanaec.shared.model.AvailabilityStatus
 import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.navigation.FakeNavigationSession
@@ -82,13 +83,23 @@ fun CenaEventDetails(
                         .semantics { heading() }, color = CenaTheme.colors.rosterText, style = CenaTheme.typography.bold16)
                     if (snapshot.assignments.isEmpty()) EventReadMessage("No assignments")
                     snapshot.assignments.forEach { row ->
-                        val indicator = when (row.availability) {
+                        val showResponse = session.canManage(event.teamId)
+                        val availability = if (showResponse) null else when (row.availability) {
                             AvailabilityStatus.AVAILABLE -> CenaAssignmentAvailability.Available
                             AvailabilityStatus.UNAVAILABLE -> CenaAssignmentAvailability.Unavailable
                             null -> null
                         }
-                        CenaAssignmentSummaryRow(row.position.name, row.member?.displayName, "Unassigned",
-                            Modifier.fillMaxWidth(), indicator, indicator?.name)
+                        val response = row.assignment.response.takeIf { showResponse && row.member != null }
+                        CenaAssignmentSummaryRow(
+                            row.position.name, row.member?.displayName, "Unassigned", Modifier.fillMaxWidth(),
+                            availability, availability?.name,
+                            responseLabel = when (response) {
+                                AssignmentResponse.ACCEPTED -> "Accepted"
+                                AssignmentResponse.DECLINED -> "Declined"
+                                AssignmentResponse.PENDING, null -> null
+                            },
+                            responseAccepted = response == AssignmentResponse.ACCEPTED,
+                        )
                     }
                     event.description?.takeIf { it.isNotBlank() }?.let { notes ->
                         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),

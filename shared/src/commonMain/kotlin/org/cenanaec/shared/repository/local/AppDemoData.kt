@@ -71,7 +71,8 @@ internal fun appDemoData(environment: ClientEnvironment): LocalRepositoryData {
         assignments = events.mapIndexed { index, event ->
             Assignment("assignment-${index + 1}", event.id, position.id, "member-1", AssignmentResponse.ACCEPTED)
         } + detailPositions.mapIndexed { index, detailPosition ->
-            Assignment("details-${index + 1}", firstEvent.id, detailPosition.id, listOf("leader-2", "member-4", null)[index])
+            Assignment("details-${index + 1}", firstEvent.id, detailPosition.id, listOf("leader-2", "member-4", null)[index],
+                if (index == 1) AssignmentResponse.DECLINED else AssignmentResponse.PENDING)
         },
     )
 }
