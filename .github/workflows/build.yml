@@ -18,8 +18,8 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - uses: android-actions/setup-android@v3
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
       - name: Verify and build
         run: |
           chmod +x gradlew
@@ -37,10 +37,11 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platforms;android-36 build-tools;36.0.0
       - name: Install build prerequisites
         run: |
           chmod +x gradlew
-          sdkmanager "platforms;android-36" "build-tools;36.0.0"
           brew install xcodegen
           xcodebuild -version
       - name: Test shared code on iOS
