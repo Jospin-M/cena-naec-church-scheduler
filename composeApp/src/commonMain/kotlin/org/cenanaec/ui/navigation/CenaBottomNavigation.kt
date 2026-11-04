@@ -40,7 +40,7 @@ import org.jetbrains.compose.resources.painterResource
  * preserves its observed selected label colors/metrics, border, padding and 68/82/73dp baseline.
  * Every inactive icon and label uses the reference's neutral gray, independent of selection.
  * Icons use the Settings reference's 22dp artwork and 1.5dp strokes in every selection state.
- * Events retains the approved dotted calendar at 24dp with its original 2dp stroke.
+ * Events uses the dotted calendar at 24dp with a 1.5dp stroke.
  * Source column proportions adapt to available width and labels can wrap or grow with font scaling.
  * Tab targets are at least 48dp tall, with the original visible content alignment retained.
  *

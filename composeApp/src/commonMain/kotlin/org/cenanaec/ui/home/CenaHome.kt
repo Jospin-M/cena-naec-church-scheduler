@@ -77,9 +77,6 @@ fun CenaHomeContent(
                 loading = { HomePendingRead() },
                 error = { HomeReadMessage("Could not load assignments", onRetry = onRetry) },
                 content = { snapshot, status ->
-                    val firstName = snapshot.user.displayName.trim().substringBefore(' ')
-                    Text("Good morning, $firstName!", Modifier.semantics { heading() },
-                        color = CenaTheme.colors.homeText, style = CenaTheme.typography.homeGreeting)
                     when (status) {
                         SnapshotStatus.Current, SnapshotStatus.Refreshing -> Unit
                         is SnapshotStatus.Failed -> HomeReadMessage("Could not refresh assignments", onRetry = onRetry)
