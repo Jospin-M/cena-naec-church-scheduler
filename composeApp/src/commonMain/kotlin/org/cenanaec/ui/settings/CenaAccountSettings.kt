@@ -1,0 +1,163 @@
+package org.cenanaec.ui.settings
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+import org.cenanaec.shared.model.User
+import org.cenanaec.shared.repository.RepositoryResult
+import org.cenanaec.shared.repository.UserRepository
+import org.cenanaec.ui.components.CenaTextField
+import org.cenanaec.ui.layout.CenaScreen
+import org.cenanaec.ui.resources.Res
+import org.cenanaec.ui.resources.chu48_avatar
+import org.cenanaec.ui.resources.chu48_canada
+import org.cenanaec.ui.resources.chu48_chevron
+import org.cenanaec.ui.theme.CenaTheme
+import org.jetbrains.compose.resources.painterResource
+
+/**
+ * Observes the active local profile and presents editable name and contact fields.
+ * @param users Profile repository for observation and persistence.
+ * @param userId Identity of the current profile.
+ * @param onBack Returns to Settings.
+ */
+@Composable
+internal fun CenaAccountSettings(users: UserRepository, userId: String, onBack: () -> Unit) {
+    val observation = remember(users, userId) { users.observeUser(userId) }
+    val result by observation.collectAsState(initial = null)
+    when (val profile = result) {
+        is RepositoryResult.Success -> AccountForm(users, profile.value, onBack)
+        else -> CenaScreen(topBar = { CenaSettingsHeader("Account Settings", onBack, 48.dp) }) {
+            Text(
+                if (profile == null) "Loading profile…" else "Unable to load your profile.",
+                Modifier.padding(18.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Edits a profile snapshot and writes trimmed contact values on explicit save.
+ * Failed writes preserve the draft. Leaving the screen cancels its coroutine scope.
+ * @param users Profile write boundary.
+ * @param profile Current repository snapshot.
+ * @param onBack Returns to Settings without applying unsaved edits.
+ */
+@Composable
+private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit) {
+    var firstName by rememberSaveable(profile.id) { mutableStateOf(profile.displayName.substringBefore(' ')) }
+    var lastName by rememberSaveable(profile.id) { mutableStateOf(profile.displayName.substringAfter(' ', "")) }
+    var email by rememberSaveable(profile.id) { mutableStateOf(profile.email.orEmpty()) }
+    var phone by rememberSaveable(profile.id) { mutableStateOf(profile.phoneNumber.orEmpty()) }
+    var feedback by rememberSaveable(profile.id) { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    CenaScreen(
+        topBar = { CenaSettingsHeader("Account Settings", onBack, 48.dp) },
+        footer = {
+            Button(
+                onClick = {
+                    val name = listOf(firstName.trim(), lastName.trim()).filter(String::isNotEmpty).joinToString(" ")
+                    val address = email.trim()
+                    if (name.isEmpty() || (address.isNotEmpty() && !address.matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")))) {
+                        feedback = "Enter a name and a valid email address."
+                    } else if (!saving) {
+                        saving = true
+                        scope.launch {
+                            try {
+                                val updated = profile.copy(
+                                    displayName = name,
+                                    email = address.ifEmpty { null },
+                                    phoneNumber = phone.trim().ifEmpty { null },
+                                )
+                                feedback = when (users.saveUser(updated)) {
+                                    is RepositoryResult.Success -> "Changes saved."
+                                    is RepositoryResult.Failure -> "Unable to save changes. Try again."
+                                }
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    }
+                },
+                enabled = !saving,
+                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 40.dp)
+                    .heightIn(min = 52.dp),
+                shape = CenaTheme.shapes.r5,
+                colors = ButtonDefaults.buttonColors(containerColor = CenaTheme.colors.settingsActive),
+            ) {
+                Text("Save Changes", style = CenaTheme.typography.semiBold16)
+            }
+        },
+    ) {
+        Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Image(painterResource(Res.drawable.chu48_avatar), "Profile photo", Modifier.size(66.dp))
+                androidx.compose.material3.TextButton(onClick = { feedback = "Photo changes are unavailable in this build." }) {
+                    Text("Change photo", color = CenaTheme.colors.settingsActive, style = CenaTheme.typography.semiBold15)
+                }
+            }
+            AccountRow("Name") {
+                Column(Modifier.weight(1f)) {
+                    Text("First", color = CenaTheme.colors.secondaryText, style = CenaTheme.typography.regular11Line17)
+                    CenaTextField(firstName, { firstName = it }, "First name", minHeight = 36.dp, enabled = !saving)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Last", color = CenaTheme.colors.secondaryText, style = CenaTheme.typography.regular11Line17)
+                    CenaTextField(lastName, { lastName = it }, "Last name", minHeight = 36.dp, enabled = !saving)
+                }
+            }
+            AccountRow("Email Address") {
+                CenaTextField(
+                    email, { email = it }, "Email address", Modifier.weight(1f), minHeight = 38.dp,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), enabled = !saving,
+                )
+            }
+            AccountRow("Phone Number") {
+                Row(
+                    Modifier.width(88.dp).heightIn(min = 38.dp)
+                        .border(1.dp, CenaTheme.colors.authBorder, CenaTheme.shapes.r5),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(painterResource(Res.drawable.chu48_canada), "Canada", Modifier.size(24.dp, 16.dp))
+                    Text("+1", style = CenaTheme.typography.regular11Line17)
+                    Image(painterResource(Res.drawable.chu48_chevron), null, Modifier.size(8.dp, 5.dp))
+                }
+                CenaTextField(
+                    phone, { phone = it }, "Phone number", Modifier.weight(1f), minHeight = 38.dp,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), enabled = !saving,
+                )
+            }
+            feedback?.let { Text(it, style = CenaTheme.typography.regular15) }
+        }
+    }
+}
+
+/**
+ * Aligns the account form label with its editable contact controls.
+ * @param label Visible field group label.
+ * @param content Editable controls arranged horizontally in the remaining width.
+ */
+@Composable
+private fun AccountRow(label: String, content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(label, Modifier.width(82.dp), style = CenaTheme.typography.regular11Line17)
+        content()
+    }
+}

@@ -51,7 +51,11 @@ internal fun appDemoData(environment: ClientEnvironment): LocalRepositoryData {
     )
     return seed.copy(
         users = seed.users.map {
-            it.copy(displayName = if (it.id == "member-1") "Daniel Agyemang" else "Michael Osei")
+            if (it.id == "member-1") {
+                it.copy(displayName = "Daniel Agyemang", phoneNumber = "(780) 555-0196")
+            } else {
+                it.copy(displayName = "Michael Osei")
+            }
         } + additionalUsers,
         memberships = seed.memberships + additionalUsers.map {
             TeamMembership(it.id, template.teamId, if (it.id == "leader-2") TeamRole.LEADER else TeamRole.MEMBER)
