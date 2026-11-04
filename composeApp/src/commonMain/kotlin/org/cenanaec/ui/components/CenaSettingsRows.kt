@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
 import org.cenanaec.ui.resources.Res
@@ -32,16 +33,22 @@ import org.cenanaec.ui.theme.CenaTheme
  * @param onClick Screen-owned navigation callback.
  * @param modifier Row layout; source width is 393dp.
  * @param actionLabel Optional localized contextual accessibility action description.
+ * @param value Optional preference value shown immediately before the disclosure chevron.
  */
 @Composable
 fun CenaSettingsNavigationRow(label: String, icon: Painter, onClick: () -> Unit,
-    modifier: Modifier = Modifier, actionLabel: String? = null) {
+    modifier: Modifier = Modifier, actionLabel: String? = null, value: String? = null) {
     Row(modifier.cenaRowClick(onClick, actionLabel).heightIn(min = CenaTheme.dimensions.rowSettingsHeight)
         .padding(horizontal = CenaTheme.spacing.s20, vertical = CenaTheme.spacing.s12), horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s14),
         verticalAlignment = Alignment.CenterVertically) {
         Image(icon, null, Modifier.size(26.dp))
         Text(label, Modifier.weight(1f), color = CenaListColors.settingsLabel, style = CenaTheme.typography.medium16)
-        CenaSourceArtwork(Res.drawable.chu27_settings_chevron, 16.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (value != null) {
+                Text(value, color = Color(0xFF9CA3AF), style = CenaTheme.typography.regular15)
+            }
+            CenaSourceArtwork(Res.drawable.chu27_settings_chevron, 16.dp)
+        }
     }
 }
 
