@@ -34,6 +34,7 @@ internal data class LocalState(
     val availability: Map<String, Availability>,
     val assignments: Map<String, Assignment>,
     val unavailable: Boolean = false,
+    val allowedEmails: Map<String, Set<String>> = emptyMap(),
 ) {
     /**
      * Tests the composite membership key in this immutable snapshot.

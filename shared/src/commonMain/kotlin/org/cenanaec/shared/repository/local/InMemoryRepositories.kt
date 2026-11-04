@@ -78,6 +78,48 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
      * Team/membership interface sharing the store used for reference checks and observations.
      */
     val teams: TeamRepository = object : TeamRepository {
+
+        /**
+         * Watches pending approvals from the same store as team memberships.
+         * @param teamId Team owning the allowlist.
+         * @return Sorted addresses or a typed read failure.
+         */
+        override fun observeAllowedEmails(teamId: String) = store.observe(teamId) {
+            if (teamId !in teams) RepositoryResult.Failure(NOT_FOUND)
+            else Success(allowedEmails[teamId].orEmpty().sorted())
+        }
+
+        /**
+         * Validates and atomically adds a pending approval.
+         * @param teamId Team owning the allowlist.
+         * @param email Raw address to trim and normalize.
+         * @return Normalized email or a typed failure. Duplicate approvals leave data intact.
+         */
+        override suspend fun allowEmail(teamId: String, email: String) = store.write(teamId) {
+            val normalized = email.trim().lowercase()
+            if (!Regex("""[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+""").matches(normalized)) return@write failed(INVALID_INPUT)
+            if (teamId !in teams) return@write failed(NOT_FOUND)
+            val current = allowedEmails[teamId].orEmpty()
+            if (normalized in current || users.values.any {
+                    it.email?.trim()?.lowercase() == normalized && hasMembership(teamId, it.id)
+                }
+            ) return@write failed(CONFLICT)
+            saved(normalized, copy(allowedEmails = allowedEmails + (teamId to (current + normalized))))
+        }
+
+        /**
+         * Removes a pending approval in one store write.
+         * @param teamId Team owning the allowlist.
+         * @param email Address to normalize and remove.
+         * @return Success after removal or NOT_FOUND if absent.
+         */
+        override suspend fun removeAllowedEmail(teamId: String, email: String) = store.write(teamId) {
+            val normalized = email.trim().lowercase()
+            val current = allowedEmails[teamId].orEmpty()
+            if (normalized !in current) return@write failed(NOT_FOUND)
+            saved(Unit, copy(allowedEmails = allowedEmails + (teamId to (current - normalized))))
+        }
+
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.
          *
