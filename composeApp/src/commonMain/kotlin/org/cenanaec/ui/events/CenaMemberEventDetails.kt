@@ -31,10 +31,10 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * Shows the current member Event Details design. The existing route owns Back behavior.
- * The observer is closed on disposal and rechecks publication on every event update.
+ * The observer is closed on disposal and rechecks session visibility on every event update.
  * @param dependencies Local repository graph.
  * @param session Active user and team.
- * @param eventId Occurrence identity selected from Home or Schedule.
+ * @param eventId Occurrence identity selected from Home, Schedule, or Events.
  * @param onBack Returns to the originating tab.
  */
 @Composable
