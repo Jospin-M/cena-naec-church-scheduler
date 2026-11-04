@@ -112,9 +112,18 @@ Repeat for other modules whose dependencies changed. A "not part of the dependen
 lock state" error requires updating the lockfile; adding Maven repositories will not
 repair that mismatch.
 
-`.github/workflows/build.yml` runs the architecture check, configured shared tests,
-Android lint, and a debug APK build on GitHub Actions. Apple builds remain a separate
-macOS verification step.
+`.github/workflows/build.yml` runs the architecture check, Android lint, shared JVM
+and Android host tests, and the Android debug APK build. On pull requests and
+pushes to `main`, an Apple Silicon runner also executes the shared iOS simulator
+tests and builds the SwiftUI host through XcodeGen and Xcode without signing.
+
+With an emulator or device attached, run the Android UI suite to verify member
+and leader navigation, Back behavior, Settings routes, and the shared screen
+components.
+
+```powershell
+.\gradlew.bat :androidApp:connectedDebugAndroidTest
+```
 
 Use Android Studio/IntelliJ **Code > Reformat Code** for Kotlin and Gradle scripts;
 the committed `.editorconfig` selects Kotlin official style, four-space indentation,
