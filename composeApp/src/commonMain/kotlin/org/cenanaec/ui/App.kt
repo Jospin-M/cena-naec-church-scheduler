@@ -10,6 +10,7 @@ import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.ui.home.CenaHome
 import org.cenanaec.ui.schedule.CenaSchedule
+import org.cenanaec.ui.team.CenaTeamRoster
 import org.cenanaec.ui.layout.*
 import org.cenanaec.ui.theme.CenaTheme
 import org.cenanaec.ui.navigation.CenaNavigationEntry
@@ -36,6 +37,8 @@ fun App(dependencies: ClientDependencies) {
                     { navigation.selectTab(CenaDestination.Schedule) })
             } else if (route.destination == CenaDestination.Schedule) {
                 CenaSchedule(dependencies, navigation.session) { navigation.openEvent(it) }
+            } else if (route.destination == CenaDestination.Team) {
+                CenaTeamRoster(dependencies, navigation.session.teamId)
             } else {
                 CenaScreen(contentPadding = CenaScreenPadding.Home) {
                     Text(route.destination.name, style = CenaTheme.typography.homeGreeting)
