@@ -68,15 +68,13 @@ fun App(
     }
     var showSignOutUnavailable by rememberSaveable(session.userId) { mutableStateOf(false) }
     systemBack(navigation.canGoBack) { navigation.back() }
-    val labels = CenaNavigationLabels("Home", "Schedule", "Events", "Team", "Settings")
+    val labels = CenaNavigationLabels("Home", "Schedule", "Team", "Settings")
     App(dependencies, navigation, labels) { entry ->
         when (val route = entry.route) {
             is CenaRoute.Root -> if (route.destination == CenaDestination.Home) {
                 CenaHome(dependencies, navigation.session, { navigation.openEvent(it) },
                     { navigation.selectTab(CenaDestination.Schedule) })
-            } else if (route.destination == CenaDestination.Schedule) {
-                CenaSchedule(dependencies, navigation.session) { navigation.openEvent(it) }
-            } else if (route.destination == CenaDestination.Events) {
+            } else if (route.destination == CenaDestination.Schedule && navigation.session.canManage()) {
                 val entryId = entry.id
                 CenaEvents(
                     dependencies, navigation.session,
@@ -87,6 +85,8 @@ fun App(
                         }
                     },
                 )
+            } else if (route.destination == CenaDestination.Schedule) {
+                CenaSchedule(dependencies, navigation.session) { navigation.openEvent(it) }
             } else if (route.destination == CenaDestination.Team) {
                 CenaTeamRoster(dependencies, navigation.session.teamId)
             } else {
@@ -183,7 +183,7 @@ fun App(
  *
  * @param dependencies Existing platform/session graph; never rebuilt during navigation.
  * @param navigation UI-thread-owned fake member/leader state, retained by the caller.
- * @param labels Caller-localized names for the five all-role tabs.
+ * @param labels Caller-localized names for the four shared tabs.
  * @param content Product screen for each current route; must not mutate repositories during composition.
  */
 @Composable

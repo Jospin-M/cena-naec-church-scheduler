@@ -68,6 +68,7 @@ import org.jetbrains.compose.resources.painterResource
  * @param leadingIcon Optional decorative content; callers should omit redundant accessibility labels.
  * @param trailingIcon Optional content; callers must disable interactive controls when enabled is false.
  * @param minHeight Source field baseline: 48dp for Sign In/Up, or 50dp for Forgot Password.
+ * @param visualTransformation Optional display formatting that leaves the underlying input unchanged.
  */
 @Composable
 fun CenaTextField(
@@ -86,11 +87,12 @@ fun CenaTextField(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
     minHeight: Dp = CenaTheme.dimensions.inputAuthHeight,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     CenaField(
         value, onValueChange, label, modifier, placeholder, helperText, errorText,
         enabled, readOnly, singleLine, keyboardOptions, keyboardActions,
-        VisualTransformation.None, leadingIcon, trailingIcon, minHeight,
+        visualTransformation, leadingIcon, trailingIcon, minHeight,
     )
 }
 

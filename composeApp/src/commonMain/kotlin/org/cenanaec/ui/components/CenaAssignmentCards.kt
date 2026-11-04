@@ -123,7 +123,7 @@ fun CenaUpcomingAssignmentRow(
 }
 
 /**
- * Renders a 140dp Schedule assignment row with an independent availability-selector action.
+ * Renders a compact Schedule assignment row with an independent availability-selector action.
  *
  * Available, Pending and Unavailable share the observed neutral selector styling. The row never
  * cycles states or creates a menu: callers own its contents, validation, permissions and updates.
@@ -147,9 +147,9 @@ fun CenaScheduleAssignmentRow(
     statusLabel: String, onStatusClick: () -> Unit, modifier: Modifier = Modifier, statusActionLabel: String? = null,
     onDetails: (() -> Unit)? = null, statusEnabled: Boolean = true, statusMenu: @Composable () -> Unit = {},
 ) {
-    Row(modifier.heightIn(min = CenaTheme.dimensions.rowScheduleHeight).padding(start = CenaTheme.spacing.s24, end = CenaTheme.spacing.s22, top = CenaTheme.spacing.s30, bottom = CenaTheme.spacing.s30),
+    Row(modifier.heightIn(min = CenaTheme.dimensions.rowScheduleHeight).padding(start = CenaTheme.spacing.s24, end = CenaTheme.spacing.s22, top = 12.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s12), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.width(44.dp).heightIn(min = 70.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        Column(Modifier.width(44.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s2)) {
             Text(date.month, color = CenaTheme.colors.scheduleActive, style = CenaTheme.typography.bold11Tracking0p5)
             Text(date.day, color = CenaTheme.colors.text, style = CenaTheme.typography.largeDate)
@@ -179,7 +179,7 @@ enum class CenaEventPublication { Published, Draft }
 /**
  * Renders the source Events list item, with Published text or Draft text plus its original chevron.
  *
- * Source baseline is 104dp with a separate 40dp date column; no rounded Material card is added.
+ * Uses a compact baseline with a separate 40dp date column.
  * Callers filter draft visibility for members and supply already-localized labels and callbacks.
  *
  * @param date Calendar labels; formatting and timezone decisions belong to the caller.
@@ -199,7 +199,7 @@ fun CenaEventListItem(
     modifier: Modifier = Modifier, actionLabel: String? = null,
 ) {
     Row(modifier.cenaRowClick(onClick, actionLabel).heightIn(min = CenaTheme.dimensions.rowEventHeight)
-        .padding(horizontal = CenaTheme.spacing.s16, vertical = CenaTheme.spacing.s18), horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s12),
+        .padding(horizontal = CenaTheme.spacing.s16, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s12),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(40.dp), verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s3)) {
             Text(date.month, color = CenaTheme.colors.eventMonth, style = CenaTheme.typography.bold11Uppercase)

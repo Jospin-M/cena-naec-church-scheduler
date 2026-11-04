@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,6 +26,8 @@ import org.cenanaec.shared.state.toReadPresentation
 import org.cenanaec.ui.components.*
 import org.cenanaec.ui.home.homeTimeRange
 import org.cenanaec.ui.layout.*
+import org.cenanaec.ui.schedule.ScheduleEmptyState
+import org.cenanaec.ui.schedule.ScheduleTabs
 import org.cenanaec.ui.theme.CenaTheme
 
 /**
@@ -54,8 +54,9 @@ fun CenaEvents(
     val pastScroll = rememberLazyListState()
     val header: @Composable () -> Unit = {
         Column {
-            CenaEventsAppBar {
-                if (session.canManage() && newEvent != null) {
+            ScheduleTabs(past) { past = it }
+            if (session.canManage() && newEvent != null) {
+                CenaEventsAppBar {
                     Text(
                         "+ New Event",
                         Modifier.clip(CenaTheme.shapes.r8).background(CenaTheme.colors.eventsActive)
@@ -66,7 +67,6 @@ fun CenaEvents(
                     )
                 }
             }
-            EventTabs(past) { past = it }
         }
     }
 
@@ -95,9 +95,7 @@ fun CenaEvents(
                     }
                 }
                 if (rows.isEmpty()) {
-                    item("empty") {
-                        Text(if (past) "No past events" else "No upcoming events", Modifier.padding(16.dp))
-                    }
+                    item("empty") { ScheduleEmptyState(past, assignments = false) }
                 }
                 items(if (past) rows.asReversed() else rows, key = { "event:${it.id}" }) { event ->
                     val date = event.startsAt.toLocalDateTime(event.timeZone)
@@ -121,36 +119,6 @@ fun CenaEvents(
             }
         },
     )
-}
-
-/**
- * Displays the source tab selector with a selected underline and accessible tab semantics.
- * @param past Whether Past is selected.
- * @param onSelect Selects Past when true and Upcoming when false.
- */
-@Composable
-private fun EventTabs(past: Boolean, onSelect: (Boolean) -> Unit) {
-    val divider = Color(0xFFE5E7EB)
-    Row(Modifier.fillMaxWidth().selectableGroup()) {
-        listOf(false to "Upcoming", true to "Past").forEach { (isPast, label) ->
-            val selected = past == isPast
-            Column(
-                Modifier.weight(1f).heightIn(min = 44.dp)
-                    .selectable(selected, role = Role.Tab, onClick = { onSelect(isPast) }),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom,
-            ) {
-                Text(
-                    label, Modifier.padding(top = 8.dp, bottom = 16.dp),
-                    color = if (selected) CenaTheme.colors.eventsActive else CenaTheme.colors.mutedText,
-                    style = if (selected) CenaTheme.typography.semiBold15 else CenaTheme.typography.regular15,
-                )
-                Box(Modifier.fillMaxWidth().height(2.dp)
-                    .background(if (selected) CenaTheme.colors.eventsActive else divider))
-            }
-        }
-    }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(divider))
 }
 
 /**

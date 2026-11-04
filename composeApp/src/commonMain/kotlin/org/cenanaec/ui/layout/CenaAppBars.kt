@@ -95,14 +95,14 @@ fun CenaEditorAppBar(title: String, cancel: CenaBarAction, save: CenaBarAction, 
 }
 
 /**
- * Reserves the source 62dp Events header with a 16dp gutter for a caller-owned trailing action.
+ * Reserves a compact action row beneath the leader's Schedule tabs.
  * @param modifier Outer bar layout and semantics.
  * @param action Existing screen action; role-aware callers may leave the slot empty.
  */
 @Composable
 fun CenaEventsAppBar(modifier: Modifier = Modifier, action: @Composable () -> Unit = {}) {
     Box(
-        modifier.fillMaxWidth().heightIn(min = 62.dp).padding(horizontal = CenaTheme.spacing.s16, vertical = CenaTheme.spacing.s8),
+        modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = CenaTheme.spacing.s16, vertical = CenaTheme.spacing.s6),
         contentAlignment = Alignment.CenterEnd,
     ) { action() }
 }

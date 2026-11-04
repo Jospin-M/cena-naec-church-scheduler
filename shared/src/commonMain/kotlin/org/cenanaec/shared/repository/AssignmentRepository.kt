@@ -65,7 +65,8 @@ interface AssignmentRepository {
     /**
      * Atomically records ACCEPTED or DECLINED for the current assignee.
      * PENDING is INVALID_INPUT; an absent or different assignee is CONFLICT, and a missing slot
-     * is NOT_FOUND. Repeating the same response succeeds unchanged. userId identifies the
+     * is NOT_FOUND. A conflicting response to a leader's self-confirmed slot is rejected.
+     * Repeating the same response succeeds unchanged. userId identifies the
      * responding member for consistency checking; it is not an authentication credential.
      * The operation is suspending and must not block the caller thread. Expected storage failures
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation

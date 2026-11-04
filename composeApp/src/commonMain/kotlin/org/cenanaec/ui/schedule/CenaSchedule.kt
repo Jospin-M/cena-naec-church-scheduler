@@ -1,6 +1,7 @@
 package org.cenanaec.ui.schedule
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -14,9 +15,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.toLocalDateTime
 import org.cenanaec.shared.di.ClientDependencies
@@ -27,7 +31,10 @@ import org.cenanaec.shared.state.*
 import org.cenanaec.ui.components.*
 import org.cenanaec.ui.home.homeTimeRange
 import org.cenanaec.ui.layout.*
+import org.cenanaec.ui.resources.Res
+import org.cenanaec.ui.resources.chu28_settings_calendar
 import org.cenanaec.ui.theme.CenaTheme
+import org.jetbrains.compose.resources.painterResource
 
 /**
  * Renders the member's Schedule with independent scroll positions for Upcoming and Past.
@@ -87,7 +94,7 @@ fun CenaSchedule(dependencies: ClientDependencies, session: FakeNavigationSessio
                     }
                 }
                 if (rows.isEmpty()) {
-                    item("empty") { Text(if (past) "No past assignments" else "No upcoming assignments", Modifier.padding(16.dp)) }
+                    item("empty") { ScheduleEmptyState(past, assignments = true) }
                 }
                 items(rows, key = { "event:${it.event.id}" }) { row ->
                     ScheduleRow(row, enabled, menuEventId == row.event.id, { menuEventId = row.event.id },
@@ -103,12 +110,12 @@ fun CenaSchedule(dependencies: ClientDependencies, session: FakeNavigationSessio
 }
 
 /**
- * Shows the 70dp source tabs below the 7dp top inset.
+ * Shares the same tab geometry and selection treatment between both Schedule views.
  * @param past Whether Past is selected.
  * @param onSelect Selects Upcoming (false) or Past (true).
  */
 @Composable
-private fun ScheduleTabs(past: Boolean, onSelect: (Boolean) -> Unit) {
+internal fun ScheduleTabs(past: Boolean, onSelect: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 7.dp).selectableGroup()) {
         listOf(false to "Upcoming", true to "Past").forEach { (isPast, label) ->
             val selected = past == isPast
@@ -123,6 +130,40 @@ private fun ScheduleTabs(past: Boolean, onSelect: (Boolean) -> Unit) {
                     .background(if (selected) CenaTheme.colors.scheduleActive else Color(0xFFE5E5E5)))
             }
         }
+    }
+}
+
+/**
+ * Explains an empty Schedule period with a calendar icon and contextual guidance.
+ * @param past Whether the empty period is Past.
+ * @param assignments Whether this Schedule lists personal assignments or team events.
+ */
+@Composable
+internal fun ScheduleEmptyState(past: Boolean, assignments: Boolean) {
+    val item = if (assignments) "assignments" else "events"
+    val period = if (past) "past" else "upcoming"
+    val detail = when {
+        assignments && past -> "Your previous assignments will appear here."
+        assignments -> "When you’re scheduled for an event, it will appear here."
+        past -> "Your team’s past events will appear here."
+        else -> "Create an event to add it to your team’s schedule."
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier.size(48.dp).background(CenaTheme.colors.divider, CenaTheme.shapes.r8),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(painterResource(Res.drawable.chu28_settings_calendar), null, Modifier.size(22.dp),
+                colorFilter = ColorFilter.tint(CenaTheme.colors.secondaryText))
+        }
+        Text("No $period $item", Modifier.semantics { heading() }, style = CenaTheme.typography.bold16,
+            textAlign = TextAlign.Center)
+        Text(detail, color = CenaTheme.colors.secondaryText, style = CenaTheme.typography.regular14,
+            textAlign = TextAlign.Center)
     }
 }
 
