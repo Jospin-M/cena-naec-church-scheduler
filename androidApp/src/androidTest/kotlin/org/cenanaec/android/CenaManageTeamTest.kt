@@ -34,14 +34,14 @@ class CenaManageTeamTest {
         compose.onNodeWithText("TEAM MEMBERS (8)").assertIsDisplayed()
         compose.onNodeWithContentDescription("Email address").performTextInput("New.Person@Example.COM")
         compose.onNodeWithText("Add").performClick()
-        compose.onNodeWithText("new.person@example.com").assertIsDisplayed()
+        compose.onNodeWithText("new.person@example.com").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Email address").performTextInput("new.person@example.com")
         compose.onNodeWithText("Add").performClick()
         compose.onNodeWithText("This change conflicts with an existing approval or membership.").assertIsDisplayed()
         compose.onNodeWithText("Roles").performClick().assertIsSelected()
         compose.onNodeWithText("Roles content").assertIsDisplayed()
         compose.onNodeWithText("Team Members").performClick().assertIsSelected()
-        compose.onNodeWithText("new.person@example.com").assertIsDisplayed()
+        compose.onNodeWithText("new.person@example.com").performScrollTo().assertIsDisplayed()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.getExternalFilesDir(null), "chu-44-manage-team-members.png").outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
