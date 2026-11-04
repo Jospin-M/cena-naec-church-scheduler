@@ -13,7 +13,7 @@ The selected destination chooses the observed selected label color and bar layou
 Every inactive icon and label uses the reference's neutral dark gray `#4A4A4A`.
 Per the user's stroke reference, all states use the Settings variant's Home,
 Schedule, Team and Settings artwork at 22dp with 1.5dp strokes. The approved dotted
-Events calendar stays 24dp with its original 2dp stroke. Selection changes color
+Events calendar uses a 24dp asset with a 1.5dp stroke. Selection changes color
 without changing any icon's shape, size or stroke weight.
 
 | Selected tab | Figma node | Baseline height | Labels | Selected / inactive label color |
