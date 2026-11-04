@@ -108,6 +108,20 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
         }
 
         /**
+         * Checks the original membership and updates its role in the same store transaction.
+         * @param expected Membership observed by the editor.
+         * @param updated Replacement membership for the same team and user.
+         * @return Stored membership or a typed failure. A removed membership is never recreated.
+         */
+        override suspend fun changeMembershipRole(expected: TeamMembership, updated: TeamMembership) = store.write {
+            val key = expected.teamId to expected.userId
+            if (updated.teamId != expected.teamId || updated.userId != expected.userId) return@write failed(INVALID_INPUT)
+            val current = memberships[key] ?: return@write failed(NOT_FOUND)
+            if (current != expected) return@write failed(CONFLICT)
+            saved(updated, copy(memberships = memberships + (key to updated)))
+        }
+
+        /**
          * Removes a pending approval in one store write.
          * @param teamId Team owning the allowlist.
          * @param email Address to normalize and remove.

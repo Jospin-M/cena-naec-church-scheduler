@@ -70,6 +70,15 @@ interface TeamRepository {
     suspend fun removeAllowedEmail(teamId: String, email: String): RepositoryResult<Unit>
 
     /**
+     * Updates an existing membership only while it still matches the observed role.
+     * @param expected Membership observed when the role picker opened.
+     * @param updated Replacement role for the same team and user.
+     * @return Updated membership, NOT_FOUND if removed, or CONFLICT if changed. Cancellation propagates.
+     */
+    suspend fun changeMembershipRole(expected: TeamMembership, updated: TeamMembership): RepositoryResult<TeamMembership>
+
+
+    /**
      * Reads one team snapshot without establishing an observation.
      * A missing ID produces NOT_FOUND and a temporary storage failure produces
      * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
