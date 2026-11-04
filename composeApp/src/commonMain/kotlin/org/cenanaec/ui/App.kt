@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.ui.home.CenaHome
+import org.cenanaec.ui.events.CenaMemberEventDetails
 import org.cenanaec.ui.schedule.CenaSchedule
 import org.cenanaec.ui.team.CenaTeamRoster
 import org.cenanaec.ui.layout.*
@@ -44,10 +45,9 @@ fun App(dependencies: ClientDependencies) {
                     Text(route.destination.name, style = CenaTheme.typography.homeGreeting)
                 }
             }
-            is CenaRoute.EventDetails -> CenaScreen(
-                contentPadding = CenaScreenPadding.EventDetails,
-                topBar = { CenaBackAppBar(CenaBarAction("Back", { navigation.back() }), CenaBackBarStyle.EventDetails) },
-            ) { Text(route.event.title, style = CenaTheme.typography.eventHeading) }
+            is CenaRoute.EventDetails -> CenaMemberEventDetails(dependencies, navigation.session, route.event.id) {
+                navigation.back()
+            }
             else -> Unit // No Home action can enter other nested routes.
         }
     }

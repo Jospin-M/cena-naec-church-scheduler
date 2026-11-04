@@ -6,6 +6,6 @@ Schedule lists distinct published events assigned to the active member in the ac
 
 The open menu uses Available, Pending and Unavailable from the draft's closed examples. Upcoming changes save an event-specific declaration for the event's interval. Pending clears that declaration. Past is read-only. Other interval declarations and assignment responses are independent. Changes live in the local app graph and survive tab switches during the process lifetime.
 
-The tabs appear immediately. A slow first read uses the shared transparent ring, and refresh retains previously loaded rows. The Event Details route still uses its heading while its product screen is tracked separately.
+The tabs appear immediately. A slow first read uses the shared transparent ring, and refresh retains previously loaded rows. Event links open [member Event Details](member-event-details.md).
 
 ![My Schedule on Android](screenshots/chu-33-schedule.png)
