@@ -108,6 +108,15 @@ interface EventRepository {
     suspend fun publishEvent(id: String): RepositoryResult<Event>
 
     /**
+     * Atomically marks an existing event DRAFT without modifying its assignments.
+     * Repeating the action is safe. Blank IDs return INVALID_INPUT, absent events return
+     * NOT_FOUND, and unavailable storage returns UNAVAILABLE. Cancellation propagates.
+     * @param id Existing event to unpublish.
+     * @return The draft event or a typed failure.
+     */
+    suspend fun unpublishEvent(id: String): RepositoryResult<Event>
+
+    /**
      * Removes an existing event without silently deleting assignment slots.
      * Missing events produce NOT_FOUND; referenced events produce CONFLICT.
      * The operation is suspending and must not block the caller thread. Expected storage failures

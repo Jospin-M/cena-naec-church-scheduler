@@ -317,10 +317,27 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * @param id Existing event to publish.
          * @return The published event snapshot, or an expected failure.
          */
-        override suspend fun publishEvent(id: String) = store.write(id) {
+        override suspend fun publishEvent(id: String) = changePublication(id, EventStatus.PUBLISHED)
+
+        /**
+         * Atomically returns the event to draft while retaining event details and assignments.
+         * Missing events fail and repeated requests succeed. Cancellation propagates.
+         * @param id Existing occurrence to unpublish.
+         * @return The draft occurrence or a typed storage failure.
+         */
+        override suspend fun unpublishEvent(id: String) = changePublication(id, EventStatus.DRAFT)
+
+        /**
+         * Changes only the publication flag of the latest event under the store lock.
+         * Missing or invalid IDs cannot create an event. Cancellation follows the store contract.
+         * @param id Existing occurrence identity.
+         * @param status Desired publication status.
+         * @return Updated occurrence or a typed failure.
+         */
+        private suspend fun changePublication(id: String, status: EventStatus) = store.write(id) {
             val event = events[id] ?: return@write failed(NOT_FOUND)
-            val published = event.copy(status = EventStatus.PUBLISHED)
-            saved(published, copy(events = events + (id to published)))
+            val updated = event.copy(status = status)
+            saved(updated, copy(events = events + (id to updated)))
         }
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.
