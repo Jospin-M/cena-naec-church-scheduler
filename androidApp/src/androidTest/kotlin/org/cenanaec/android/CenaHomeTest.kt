@@ -16,7 +16,7 @@ class CenaHomeTest {
     @Test
     fun capturesHomeFromTheApplicationGraph() {
         compose.onNodeWithContentDescription("CENA | NAEC").assertIsDisplayed()
-        compose.onNodeWithText("Good morning, Daniel!").assertIsDisplayed()
+        compose.onNodeWithText("Good morning, Daniel!").assertDoesNotExist()
         compose.onNodeWithText("NEXT ASSIGNMENT").assertIsDisplayed()
         compose.onNodeWithText("Front Entrance").assertIsDisplayed()
         compose.onNodeWithText("Confirmed").assertIsDisplayed()

@@ -93,6 +93,16 @@ internal fun CenaEventEditor(
     val roster by rosterHolder.state.collectAsState()
     val positions by remember(dependencies, teamId) { dependencies.positions.observePositions(teamId) }
         .collectAsState(initial = null)
+    var defaultsLoaded by rememberSaveable { mutableStateOf(original != null) }
+    val availablePositions = (positions as? RepositoryResult.Success)?.value
+    LaunchedEffect(availablePositions, defaultsLoaded) {
+        if (!defaultsLoaded && availablePositions != null) {
+            selections = availablePositions.mapNotNull { position ->
+                position.defaultUserId?.let { EventAssignmentSelection(position.id, null, null, it) }
+            }
+            defaultsLoaded = true
+        }
+    }
     val slots by remember(dependencies, original?.id) {
         if (original == null) flowOf(RepositoryResult.Success(emptyList()))
         else dependencies.assignments.observeAssignments(original.id)
@@ -111,8 +121,8 @@ internal fun CenaEventEditor(
             CenaEditorAppBar(
                 if (original == null) "Create Event" else "Edit Event",
                 CenaBarAction("Cancel", onClose, enabled = !saving),
-                CenaBarAction("Save", enabled = editable, onClick = {
-                    if (canSave && !saving) {
+                CenaBarAction("Save", enabled = editable && defaultsLoaded, onClick = {
+                    if (canSave && !saving && defaultsLoaded) {
                         failure = when {
                             startsAt >= endsAt -> "End time must be after start time"
                             startsAt.toLocalDateTime(zone) != start || endsAt.toLocalDateTime(zone) != end ->
@@ -190,13 +200,13 @@ internal fun CenaEventEditor(
                     minHeight = 44.dp)
             }
             CenaEventAssignments(
-                (positions as? RepositoryResult.Success)?.value,
+                availablePositions,
                 (slots as? RepositoryResult.Success)?.value,
                 roster.data?.map { it.profile },
                 roster.error != null || positions is RepositoryResult.Failure || slots is RepositoryResult.Failure,
                 selections,
                 onChange = { selections = it },
-                enabled = editable,
+                enabled = editable && defaultsLoaded,
             )
             failure?.let { Text(it, Modifier.cenaReadStatus(), style = CenaTheme.typography.regular14) }
         }

@@ -32,6 +32,8 @@ class CenaManageTeamTest {
         }
         compose.onNodeWithText("Team Members").assertIsSelected()
         compose.onNodeWithText("TEAM MEMBERS (8)").assertIsDisplayed()
+        compose.onNodeWithText("Sam Member").assertIsDisplayed()
+        compose.onNodeWithText("sam@example.com").assertDoesNotExist()
         compose.onNodeWithContentDescription("Email address").performTextInput("New.Person@Example.COM")
         compose.onNodeWithText("Add").performClick()
         compose.onNodeWithText("new.person@example.com").performScrollTo().assertIsDisplayed()

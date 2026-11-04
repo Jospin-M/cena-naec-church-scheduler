@@ -3,9 +3,8 @@
 CHU-32
 implements the current Home design.
 It uses the shared Home gutter, the original 178×46dp logo (`7:1487`, exported as
-an unchanged 3× PNG), the greeting, the existing Next Assignment card and up to
-two upcoming rows. The removed subtitle stays out. The existing navigation bar
-retains its approved icon strokes and inactive gray.
+an unchanged 3× PNG), the Next Assignment card and up to two upcoming rows.
+The logo sits directly above the assignment content.
 
 The Home holder observes the active profile, team events, positions and the
 member's assignments. It selects the earliest upcoming published assigned event,

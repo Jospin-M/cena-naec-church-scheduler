@@ -118,6 +118,7 @@ interface TeamRepository {
      * Removes an existing team/user relationship without cascading dependent records.
      * A missing relationship is NOT_FOUND. Availability or assignments for this user in
      * this team prevent removal with CONFLICT; records in other teams do not block it.
+     * Successful removal clears this member's default assignments in the same team.
      * The operation is suspending and must not block the caller thread. Expected storage failures
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
      * propagates; it does not roll back a write already committed before cancellation.
