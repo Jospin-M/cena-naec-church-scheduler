@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.datetime.*
 import org.cenanaec.shared.di.ClientDependencies
@@ -23,6 +24,8 @@ import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.RepositoryError
 import org.cenanaec.shared.repository.RepositoryResult
+import org.cenanaec.shared.repository.EventAssignmentSelection
+import org.cenanaec.shared.state.TeamRosterStateHolder
 import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.home.homeDate
 import org.cenanaec.ui.home.homeTime
@@ -81,12 +84,25 @@ internal fun CenaEventEditor(
     var failure by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    var selections by rememberSaveable(stateSaver = eventAssignmentSelectionsSaver) {
+        mutableStateOf(emptyList<EventAssignmentSelection>())
+    }
+    val teamId = original?.teamId ?: session.teamId
+    val rosterHolder = remember(dependencies, teamId, scope) { TeamRosterStateHolder(dependencies, teamId, scope) }
+    DisposableEffect(rosterHolder) { onDispose { rosterHolder.close() } }
+    val roster by rosterHolder.state.collectAsState()
+    val positions by remember(dependencies, teamId) { dependencies.positions.observePositions(teamId) }
+        .collectAsState(initial = null)
+    val slots by remember(dependencies, original?.id) {
+        if (original == null) flowOf(RepositoryResult.Success(emptyList()))
+        else dependencies.assignments.observeAssignments(original.id)
+    }.collectAsState(initial = null)
     val date = LocalDate.parse(dateText)
     val start = LocalDateTime(date, LocalTime.parse(startText))
     val end = LocalDateTime(date.plus(endDayOffset, DateTimeUnit.DAY), LocalTime.parse(endText))
     val startsAt = original?.startsAt?.takeIf { start == originalStart } ?: start.toInstant(zone)
     val endsAt = original?.endsAt?.takeIf { end == originalEnd } ?: end.toInstant(zone)
-    val canSave = session.canManage(original?.teamId ?: session.teamId)
+    val canSave = session.canManage(teamId)
     val editable = canSave && !saving
 
     CenaScreen(
@@ -120,13 +136,18 @@ internal fun CenaEventEditor(
                             saving = true
                             scope.launch {
                                 try {
-                                    val result = if (original == null) dependencies.events.saveEvent(event)
-                                    else dependencies.events.updateEvent(original, event)
+                                    val result = when {
+                                        selections.isNotEmpty() ->
+                                            dependencies.events.saveEventWithAssignments(original, event, selections)
+                                        original == null -> dependencies.events.saveEvent(event)
+                                        else -> dependencies.events.updateEvent(original, event)
+                                    }
                                     when (result) {
                                         is RepositoryResult.Success -> onClose()
                                         is RepositoryResult.Failure -> failure = when (result.error) {
                                             RepositoryError.NOT_FOUND -> "This event is no longer available"
                                             RepositoryError.CONFLICT -> "This event changed. Reopen it to make edits."
+                                            RepositoryError.INVALID_REFERENCE -> "An assignment option is no longer available"
                                             else -> "Could not save event. Try again."
                                         }
                                     }
@@ -168,6 +189,15 @@ internal fun CenaEventEditor(
                     placeholder = "Add any additional details...", enabled = editable, singleLine = false,
                     minHeight = 44.dp)
             }
+            CenaEventAssignments(
+                (positions as? RepositoryResult.Success)?.value,
+                (slots as? RepositoryResult.Success)?.value,
+                roster.data?.map { it.profile },
+                roster.error != null || positions is RepositoryResult.Failure || slots is RepositoryResult.Failure,
+                selections,
+                onChange = { selections = it },
+                enabled = editable,
+            )
             failure?.let { Text(it, Modifier.cenaReadStatus(), style = CenaTheme.typography.regular14) }
         }
     }

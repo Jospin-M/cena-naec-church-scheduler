@@ -231,6 +231,26 @@ class InMemoryRepositoriesTest {
         assertEquals(failure(NOT_FOUND), repositories.events.updateEvent(edited, edited.copy(title = "Removed")))
     }
 
+    /** Invalid selections roll back the event and all slot changes. Reassignment resets only its own response. */
+    @Test
+    fun savesEventAndSelectionsAtomically() = runTest {
+        val repositories = repositories()
+        val accepted = repositories.assignments.respond(slot.id, member.id, AssignmentResponse.ACCEPTED).value()
+        val edited = event.copy(title = "Rehearsal")
+        val replace = EventAssignmentSelection(position.id, slot.id, member.id, leader.id)
+        val invalid = EventAssignmentSelection("missing", null, null, member.id)
+        assertEquals(failure(INVALID_REFERENCE), repositories.events.saveEventWithAssignments(event, edited, listOf(replace, invalid)))
+        assertEquals(event, repositories.events.getEvent(event.id).value())
+        assertEquals(accepted, repositories.assignments.observeAssignments(event.id).first().value().first { it.id == slot.id })
+
+        assertEquals(edited, repositories.events.saveEventWithAssignments(event, edited, listOf(replace)).value())
+        val slots = repositories.assignments.observeAssignments(event.id).first().value()
+        assertEquals(accepted.assignTo(leader.id), slots.first { it.id == slot.id })
+        assertEquals(seed.assignments.last(), slots.last())
+        val stale = replace.copy(userId = null)
+        assertEquals(failure(CONFLICT), repositories.events.saveEventWithAssignments(edited, edited, listOf(stale)))
+    }
+
     /**
      * Attempts parent deletion while dependent slots/declarations exist, then removes them explicitly. Conflicts must prevent cascades, and repeated deletion must report NOT_FOUND.
      */
