@@ -49,10 +49,35 @@ class CenaEventsTest {
         }
         compose.onNodeWithText("Seminar").performClick()
         compose.onNodeWithText("Seminar").assertIsDisplayed()
+        compose.onNodeWithText("No assignments").assertIsDisplayed()
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithText("Edit Event").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Seminar").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("+ New Event").performClick()
         compose.onNodeWithText("New Event").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Upcoming").assertIsSelected()
+    }
+
+    /** Shows the leader a published occurrence's notes, assigned members and open positions. */
+    @Test
+    fun leaderDetailsShowPublishedEventAndAssignments() {
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        val dependencies = ClientDependencies.appDemo()
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Events").performClick()
+        compose.onAllNodesWithText("Church Service").onFirst().performClick()
+        compose.onNodeWithText("Example Community Hall").assertIsDisplayed()
+        compose.onNodeWithText("Assignments").assertIsDisplayed()
+        compose.onNodeWithText("Sam Member").assertIsDisplayed()
+        compose.onNodeWithText("Unassigned").assertIsDisplayed()
+        compose.onNodeWithText("Notes").assertIsDisplayed()
+        compose.onNodeWithText("Edit").assertIsDisplayed()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "chu-38-event-details.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
     }
 }
