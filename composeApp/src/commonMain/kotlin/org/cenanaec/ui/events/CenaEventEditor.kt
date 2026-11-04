@@ -21,6 +21,7 @@ import kotlinx.datetime.*
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.repository.RepositoryError
 import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.home.homeDate
@@ -40,69 +41,94 @@ private enum class EventInput(val label: String, val hint: String, val invalid: 
 }
 
 /**
- * Collects a new event in the device's captured display zone and saves it as a draft.
+ * Creates a draft in the device zone or edits an existing event in its saved zone.
  * Dialog changes stay local until confirmed. A failed save retains the form and its ID for retry.
  * The screen scope cancels pending work when the route is disposed.
  * @param dependencies Local event repository and clock.
  * @param session Active viewer and owning team. Only team leaders can save.
+ * @param original Current event snapshot for editing, or null for creation.
  * @param onClose Pops the current editor after cancellation or a successful save.
  */
 @OptIn(ExperimentalUuidApi::class)
 @Composable
-internal fun CenaCreateEvent(
+internal fun CenaEventEditor(
     dependencies: ClientDependencies,
     session: FakeNavigationSession,
+    original: Event?,
     onClose: () -> Unit,
 ) {
     val environment = dependencies.environment
-    val zoneId = rememberSaveable { environment.currentTimeZone().id }
+    val zoneId = rememberSaveable { original?.timeZone?.id ?: environment.currentTimeZone().id }
     val zone = remember(zoneId) { TimeZone.of(zoneId) }
-    val id = rememberSaveable { Uuid.random().toString() }
-    var title by rememberSaveable { mutableStateOf("Church Service") }
-    var dateText by rememberSaveable {
-        mutableStateOf(environment.now().toLocalDateTime(zone).date.plus(1, DateTimeUnit.DAY).toString())
+    val id = rememberSaveable { original?.id ?: Uuid.random().toString() }
+    val originalStart = original?.startsAt?.toLocalDateTime(zone)
+    val originalEnd = original?.endsAt?.toLocalDateTime(zone)
+    val endDayOffset = if (originalStart != null && originalEnd != null) {
+        originalStart.date.daysUntil(originalEnd.date)
+    } else {
+        0
     }
-    var startText by rememberSaveable { mutableStateOf("10:00") }
-    var endText by rememberSaveable { mutableStateOf("12:00") }
-    var location by rememberSaveable { mutableStateOf("") }
-    var notes by rememberSaveable { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf(original?.title ?: "Church Service") }
+    var dateText by rememberSaveable {
+        val initialDate = originalStart?.date ?: environment.now().toLocalDateTime(zone).date.plus(1, DateTimeUnit.DAY)
+        mutableStateOf(initialDate.toString())
+    }
+    var startText by rememberSaveable { mutableStateOf(originalStart?.time?.toString() ?: "10:00") }
+    var endText by rememberSaveable { mutableStateOf(originalEnd?.time?.toString() ?: "12:00") }
+    var location by rememberSaveable { mutableStateOf(original?.location.orEmpty()) }
+    var notes by rememberSaveable { mutableStateOf(original?.description.orEmpty()) }
     var input by remember { mutableStateOf<EventInput?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val date = LocalDate.parse(dateText)
     val start = LocalDateTime(date, LocalTime.parse(startText))
-    val end = LocalDateTime(date, LocalTime.parse(endText))
-    val startsAt = start.toInstant(zone)
-    val endsAt = end.toInstant(zone)
-    val editable = session.canManage() && !saving
+    val end = LocalDateTime(date.plus(endDayOffset, DateTimeUnit.DAY), LocalTime.parse(endText))
+    val startsAt = original?.startsAt?.takeIf { start == originalStart } ?: start.toInstant(zone)
+    val endsAt = original?.endsAt?.takeIf { end == originalEnd } ?: end.toInstant(zone)
+    val canSave = session.canManage(original?.teamId ?: session.teamId)
+    val editable = canSave && !saving
 
     CenaScreen(
         contentPadding = CenaScreenPadding.EventEditor,
         topBar = {
             CenaEditorAppBar(
-                "Create Event",
+                if (original == null) "Create Event" else "Edit Event",
                 CenaBarAction("Cancel", onClose, enabled = !saving),
                 CenaBarAction("Save", enabled = editable, onClick = {
-                    if (session.canManage() && !saving) {
+                    if (canSave && !saving) {
                         failure = when {
-                            start >= end || startsAt >= endsAt -> "End time must be after start time"
+                            startsAt >= endsAt -> "End time must be after start time"
                             startsAt.toLocalDateTime(zone) != start || endsAt.toLocalDateTime(zone) != end ->
                                 "Choose times that exist on this date in your time zone"
                             else -> null
                         }
                         if (failure == null) {
-                            val event = Event(
+                            val description = if (original != null && notes == original.description.orEmpty()) {
+                                original.description
+                            } else notes.trim().takeIf { it.isNotEmpty() }
+                            val address = if (original != null && location == original.location.orEmpty()) {
+                                original.location
+                            } else location.trim().takeIf { it.isNotEmpty() }
+                            val event = original?.copy(
+                                title = title, startsAt = startsAt, endsAt = endsAt,
+                                description = description, location = address,
+                            ) ?: Event(
                                 id, session.teamId, title, startsAt, endsAt, zone,
-                                description = notes.trim().takeIf { it.isNotEmpty() },
-                                location = location.trim().takeIf { it.isNotEmpty() },
+                                description = description, location = address,
                             )
                             saving = true
                             scope.launch {
                                 try {
-                                    when (dependencies.events.saveEvent(event)) {
+                                    val result = if (original == null) dependencies.events.saveEvent(event)
+                                    else dependencies.events.updateEvent(original, event)
+                                    when (result) {
                                         is RepositoryResult.Success -> onClose()
-                                        is RepositoryResult.Failure -> failure = "Could not save event. Try again."
+                                        is RepositoryResult.Failure -> failure = when (result.error) {
+                                            RepositoryError.NOT_FOUND -> "This event is no longer available"
+                                            RepositoryError.CONFLICT -> "This event changed. Reopen it to make edits."
+                                            else -> "Could not save event. Try again."
+                                        }
                                     }
                                 } finally {
                                     saving = false
@@ -124,6 +150,9 @@ internal fun CenaCreateEvent(
                     Res.drawable.chu39_clock, editable, { input = EventInput.Start }, Modifier.weight(103f))
                 EventFormSelection(EventInput.End.label, homeTime(end),
                     Res.drawable.chu39_clock, editable, { input = EventInput.End }, Modifier.weight(103f))
+            }
+            if (endDayOffset != 0) {
+                Text("Ends ${homeDate(end, long = false)}", style = CenaTheme.typography.regular13)
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 EventFormCaption("Location")
@@ -246,7 +275,8 @@ private fun EventInputDialog(
                     EventInput.Title -> trimmed.isNotEmpty()
                     EventInput.Date -> runCatching { LocalDate.parse(trimmed).year in 1..9999 }.getOrDefault(false)
                     EventInput.Start, EventInput.End ->
-                        trimmed.length == 5 && runCatching { LocalTime.parse(trimmed) }.isSuccess
+                        (trimmed == initial || trimmed.length == 5) &&
+                            runCatching { LocalTime.parse(trimmed) }.isSuccess
                 }
                 if (valid) onConfirm(trimmed) else invalid = true
             }) { Text("Done") }

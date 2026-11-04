@@ -55,6 +55,17 @@ interface EventRepository {
     suspend fun saveEvent(event: Event): RepositoryResult<Event>
 
     /**
+     * Replaces event details only if the stored event still matches the editor's baseline.
+     * The check and write are atomic. Missing records return NOT_FOUND and changed records
+     * return CONFLICT. Changing identity, ownership, or publication state returns INVALID_INPUT.
+     * Expected storage failures leave data intact. Cancellation propagates without rolling back a committed write.
+     * @param expected Snapshot loaded when the editor opened.
+     * @param event Validated replacement details for that snapshot.
+     * @return The updated event or an expected failure.
+     */
+    suspend fun updateEvent(expected: Event, event: Event): RepositoryResult<Event>
+
+    /**
      * Atomically marks an existing event PUBLISHED without sending notifications.
      * Missing events produce NOT_FOUND. Publishing an already published event succeeds unchanged.
      * The operation is suspending and must not block the caller thread. Expected storage failures
