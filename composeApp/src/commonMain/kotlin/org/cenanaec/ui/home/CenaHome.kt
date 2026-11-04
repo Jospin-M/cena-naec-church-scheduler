@@ -159,7 +159,7 @@ internal fun homeDate(date: LocalDateTime, long: Boolean): String {
  * @param date Already zone-converted time.
  * @return 12-hour hour/minute label including AM or PM.
  */
-private fun homeTime(date: LocalDateTime): String =
+internal fun homeTime(date: LocalDateTime): String =
     "${(date.hour + 11) % 12 + 1}:${date.minute.toString().padStart(2, '0')} ${if (date.hour < 12) "AM" else "PM"}"
 
 /**
