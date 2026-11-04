@@ -1,0 +1,42 @@
+package org.cenanaec.shared.repository.local
+
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import org.cenanaec.shared.model.Assignment
+import org.cenanaec.shared.model.AssignmentResponse
+import org.cenanaec.shared.model.EventStatus
+import org.cenanaec.shared.platform.ClientEnvironment
+
+/**
+ * Extends the fictional app-launch seed with three future assignments, without altering the
+ * deterministic fixture used by repository tests. Dates are anchored once per app graph.
+ * @param environment Injected time and zone, sampled at graph creation.
+ * @return A fresh seed containing the existing fake identities and three published preview events.
+ */
+internal fun appDemoData(environment: ClientEnvironment): LocalRepositoryData {
+    val seed = DemoRepositoryData.create()
+    val zone = environment.currentTimeZone()
+    val today = environment.now().toLocalDateTime(zone).date
+    val template = seed.events.first()
+    val events = listOf("Church Service", "Church Service", "Prayer Service").mapIndexed { index, title ->
+        val date = today.plus(1 + index * 7, DateTimeUnit.DAY)
+        val start = LocalDateTime(date, LocalTime(10, 0)).toInstant(zone)
+        template.copy(id = "service-${index + 1}", title = title, startsAt = start,
+            endsAt = start + 120.minutes, timeZone = zone, status = EventStatus.PUBLISHED,
+            location = "11815 118 Ave NW, Edmonton")
+    }
+    val position = seed.positions.first().copy(name = "Front Entrance")
+    return seed.copy(
+        users = seed.users.map { if (it.id == "member-1") it.copy(displayName = "Daniel Agyemang") else it },
+        events = events,
+        positions = listOf(position),
+        assignments = events.mapIndexed { index, event ->
+            Assignment("assignment-${index + 1}", event.id, position.id, "member-1", AssignmentResponse.ACCEPTED)
+        },
+    )
+}
