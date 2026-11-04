@@ -56,8 +56,11 @@ slot. The `App(dependencies, navigation, labels, content)` overload installs thi
 host inside the existing dependency provider and theme. The five tabs appear at
 roots; nested source screens omit the bar. The bar reserves bottom safe space at
 roots, and the host marks it consumed for the screen body. Use the shared
-[screen shells](screen-layout.md) for the remaining safe areas. Platform hosts
-should send Back to `navigation.back()` and handle root exit when it returns false.
+[screen shells](screen-layout.md) for the remaining safe areas. On Android, system
+Back pops Event Details from its originating tab through the same stack as the
+on-screen Back button. At tab roots, Android handles Back normally. The member
+flow test covers Home, Schedule, Team, and restoration of the selected Schedule
+filter after tab switches. CHU-36
 
 Use `rememberSaveable` (or `rememberScrollState`) inside screen slots. The host
 keeps separate state per entry across tab switches and nested routes, removes
