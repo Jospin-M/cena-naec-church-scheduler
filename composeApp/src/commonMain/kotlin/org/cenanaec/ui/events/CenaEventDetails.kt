@@ -98,6 +98,9 @@ fun CenaEventDetails(
                             Text(notes, color = Color(0xFF4A4A4A), style = CenaTheme.typography.regular14)
                         }
                     }
+                    if (session.canManage(event.teamId)) {
+                        CenaEventPublicationActions(event, dependencies.events, status is SnapshotStatus.Current)
+                    }
                 }
             },
         )
