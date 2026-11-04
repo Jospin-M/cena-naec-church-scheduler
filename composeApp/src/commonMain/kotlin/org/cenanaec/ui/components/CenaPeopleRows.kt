@@ -91,7 +91,7 @@ fun CenaTeamMemberRow(
 ) {
     Row(modifier.heightIn(min = CenaTheme.dimensions.managementRowHeight), horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s6),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(memberLabel, Modifier.weight(1f), color = CenaTheme.colors.managementMemberText, style = CenaTheme.typography.bold13)
+        Text(memberLabel, Modifier.weight(1f), color = CenaTheme.colors.managementMemberText, style = CenaTheme.typography.regular13)
         CenaCompactSelector(roleLabel, 122.dp, Res.drawable.chu27_member_chevron, 14.dp,
             CenaTheme.typography.regular12, CenaListColors.managementRole, onRoleClick, roleActionLabel, enabled,
             contentStart = CenaTheme.spacing.s9, contentEnd = CenaTheme.spacing.s3)

@@ -31,7 +31,8 @@ interface PositionRepository {
 
     /**
      * Creates or replaces a scheduling position by ID.
-     * Its team must exist (INVALID_REFERENCE); changing an existing position's owning team is CONFLICT.
+     * Its team and any default assignee's membership must exist (INVALID_REFERENCE).
+     * Changing an existing position's owning team is CONFLICT.
      * The operation is suspending and must not block the caller thread. Expected storage failures
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
      * propagates; it does not roll back a write already committed before cancellation.
