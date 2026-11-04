@@ -175,6 +175,9 @@ sessions, guarded routes/actions, independent tab stacks and saveable screen sta
 See [screen layout conventions](docs/design/screen-layout.md) for source gutters,
 scrolling, pinned bars and safe-area ownership.
 
+See [shared read states](docs/design/read-states.md) for loading, empty, error,
+and content slots that preserve successful data during refresh.
+
 ## Configuration and security
 
 Do not commit `local.properties`, signing files, provisioning profiles, credentials,
