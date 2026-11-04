@@ -23,8 +23,8 @@ data class MemberEventAssignment(
 data class MemberEventSnapshot(val event: Event?, val assignments: List<MemberEventAssignment> = emptyList())
 
 /**
- * Observes the selected published event and its assignment details. Removal or unpublishing
- * replaces the snapshot, and closing the holder cancels all nested observations.
+ * Observes the selected event and its assignment details while visible to the session.
+ * Removal or loss of visibility replaces the snapshot. Closing cancels all nested observations.
  * @param dependencies Local graph.
  * @param session Current member and team.
  * @param eventId Stable occurrence ID from the guarded route.
@@ -39,7 +39,7 @@ class MemberEventStateHolder(
             is RepositoryResult.Failure -> flowOf(result)
             is RepositoryResult.Success -> {
                 val event = result.value.firstOrNull {
-                    it.id == eventId && it.teamId == session.teamId && it.status == EventStatus.PUBLISHED
+                    it.id == eventId && session.canView(it)
                 }
                 if (event == null) flowOf(RepositoryResult.Success(MemberEventSnapshot(null)))
                 else observeMemberEventAssignments(dependencies, event)

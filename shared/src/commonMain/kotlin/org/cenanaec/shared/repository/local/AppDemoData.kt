@@ -19,9 +19,10 @@ import org.cenanaec.shared.platform.ClientEnvironment
 
 /**
  * Extends the fictional app-launch seed with three future assignments, without altering the
- * deterministic fixture used by repository tests. Dates are anchored once per app graph.
+ * deterministic fixture used by repository tests. Adds unassigned draft and past events for
+ * the Events list. Dates are anchored once per app graph.
  * @param environment Injected time and zone, sampled at graph creation.
- * @return A fresh seed containing the existing fake identities and three published preview events.
+ * @return A fresh seed with fake identities, assigned preview events and unassigned events.
  */
 internal fun appDemoData(environment: ClientEnvironment): LocalRepositoryData {
     val seed = DemoRepositoryData.create()
@@ -41,6 +42,8 @@ internal fun appDemoData(environment: ClientEnvironment): LocalRepositoryData {
         position.copy(id = "entrance-${index + 1}", name = name)
     }
     val firstEvent = events.first()
+    val draftStart = LocalDateTime(today.plus(4, DateTimeUnit.DAY), LocalTime(10, 0)).toInstant(zone)
+    val pastStart = LocalDateTime(today.plus(-7, DateTimeUnit.DAY), LocalTime(10, 0)).toInstant(zone)
     val additionalUsers = listOf(
         User("leader-2", "Sarah Mensah"), User("member-2", "Grace Boakye"),
         User("member-3", "Joseph Nkrumah"), User("member-4", "Kofi Adjei"),
@@ -53,7 +56,12 @@ internal fun appDemoData(environment: ClientEnvironment): LocalRepositoryData {
         memberships = seed.memberships + additionalUsers.map {
             TeamMembership(it.id, template.teamId, if (it.id == "leader-2") TeamRole.LEADER else TeamRole.MEMBER)
         },
-        events = events,
+        events = events + listOf(
+            firstEvent.copy(id = "draft-seminar", title = "Seminar", startsAt = draftStart,
+                endsAt = draftStart + 120.minutes, status = EventStatus.DRAFT),
+            firstEvent.copy(id = "past-service", title = "Evening Service", startsAt = pastStart,
+                endsAt = pastStart + 120.minutes),
+        ),
         positions = listOf(position) + detailPositions,
         availability = listOf(
             Availability("details-available-member", "member-1", firstEvent.teamId, firstEvent.startsAt, firstEvent.endsAt, AvailabilityStatus.AVAILABLE),
