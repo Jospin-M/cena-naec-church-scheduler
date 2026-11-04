@@ -8,6 +8,7 @@ import org.cenanaec.shared.repository.*
 import org.cenanaec.shared.repository.local.DemoRepositoryData
 import org.cenanaec.shared.repository.local.InMemoryRepositories
 import org.cenanaec.shared.repository.local.LocalRepositoryData
+import org.cenanaec.shared.repository.local.appDemoData
 import org.cenanaec.shared.state.*
 
 /**
@@ -171,5 +172,13 @@ class ClientDependencies(
          */
         fun demo(environment: ClientEnvironment = SystemClientEnvironment()): ClientDependencies =
             local(DemoRepositoryData.create(), environment)
+
+        /**
+         * Creates the app-launch fake graph with three upcoming Home assignments.
+         * @param environment Clock and zone sampled to seed fictional future dates once.
+         * @return Independent local graph; deterministic repository fixtures remain unchanged.
+         */
+        fun appDemo(environment: ClientEnvironment = SystemClientEnvironment()): ClientDependencies =
+            local(appDemoData(environment), environment)
     }
 }

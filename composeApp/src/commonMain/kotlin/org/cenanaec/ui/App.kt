@@ -1,46 +1,48 @@
 package org.cenanaec.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import org.cenanaec.shared.AppIdentity
 import org.cenanaec.shared.di.ClientDependencies
+import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.ui.home.CenaHome
+import org.cenanaec.ui.layout.*
 import org.cenanaec.ui.theme.CenaTheme
 import org.cenanaec.ui.navigation.CenaNavigationEntry
 import org.cenanaec.ui.navigation.CenaNavigationHost
 import org.cenanaec.ui.navigation.CenaNavigationLabels
 import org.cenanaec.ui.navigation.CenaNavigationState
+import org.cenanaec.ui.navigation.CenaDestination
+import org.cenanaec.ui.navigation.CenaRoute
+import org.cenanaec.ui.navigation.rememberCenaNavigationState
 
 /**
- * Provides one explicitly owned dependency graph and the approved light theme to the shared UI.
- *
+ * Launches the shared Home screen with the local demo member and guarded navigation.
+ * Unimplemented destinations render only their heading; their product screens are separate issues.
  * @param dependencies Platform-owned session bindings; recomposition never constructs or resets them.
- * This root does not create state holders or select an authenticated user. Screens own
- * holder scopes and may read the graph through LocalClientDependencies.
  */
 @Composable
 fun App(dependencies: ClientDependencies) {
-    CompositionLocalProvider(LocalClientDependencies provides dependencies) {
-        CenaTheme {
-            Surface(modifier = Modifier.fillMaxSize()) {
-                Column(
-                    modifier = Modifier.safeDrawingPadding().padding(CenaTheme.spacing.authGutter),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(AppIdentity.name, style = MaterialTheme.typography.headlineLarge)
-                    Text("Church scheduling", style = MaterialTheme.typography.bodyLarge)
+    val navigation = rememberCenaNavigationState(FakeNavigationSession("member-1", "worship"))
+    val labels = CenaNavigationLabels("Home", "Schedule", "Events", "Team", "Settings")
+    App(dependencies, navigation, labels) { entry ->
+        when (val route = entry.route) {
+            is CenaRoute.Root -> if (route.destination == CenaDestination.Home) {
+                CenaHome(dependencies, navigation.session, { navigation.openEvent(it) },
+                    { navigation.selectTab(CenaDestination.Schedule) })
+            } else {
+                CenaScreen(contentPadding = CenaScreenPadding.Home) {
+                    Text(route.destination.name, style = CenaTheme.typography.homeGreeting)
                 }
             }
+            is CenaRoute.EventDetails -> CenaScreen(
+                contentPadding = CenaScreenPadding.EventDetails,
+                topBar = { CenaBackAppBar(CenaBarAction("Back", { navigation.back() }), CenaBackBarStyle.EventDetails) },
+            ) { Text(route.event.title, style = CenaTheme.typography.eventHeading) }
+            else -> Unit // No Home action can enter other nested routes.
         }
     }
 }
