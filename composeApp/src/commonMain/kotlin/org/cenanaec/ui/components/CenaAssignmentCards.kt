@@ -69,7 +69,11 @@ fun CenaNextAssignmentCard(
             CenaSourceArtwork(Res.drawable.chu27_card_location, 14.dp, 18.dp)
             Text(locationLabel, color = CenaListColors.cardLocation, style = CenaTheme.typography.regular12)
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 17.dp), horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s6)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 17.dp),
+            horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s6),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             if (confirmed) CenaSourceArtwork(Res.drawable.chu27_card_confirmed, 8.dp)
             Text(confirmationLabel, color = CenaTheme.colors.screen, style = CenaTheme.typography.medium12)
         }
