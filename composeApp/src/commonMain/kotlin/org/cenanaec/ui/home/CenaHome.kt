@@ -14,7 +14,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toLocalDateTime
 import org.cenanaec.shared.di.ClientDependencies
@@ -135,18 +134,11 @@ private fun HomeReadMessage(message: String, onRetry: (() -> Unit)? = null) {
     }
 }
 
-/** Delays the inline indicator so fast reads simply fill Home. Leaving the pending slot cancels the delay. */
+/** Centers the shared delayed indicator in Home's pending slot. */
 @Composable
 private fun HomePendingRead() {
-    var showIndicator by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(200)
-        showIndicator = true
-    }
-    if (showIndicator) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            CenaLoadingSpinner(Modifier.semantics { contentDescription = "Loading assignments" })
-        }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        CenaLoadingSpinner(Modifier.semantics { contentDescription = "Loading assignments" })
     }
 }
 
@@ -175,5 +167,5 @@ private fun homeTime(date: LocalDateTime): String =
  * @param event Event whose timestamps and zone are used.
  * @return Source-style time range.
  */
-private fun homeTimeRange(event: Event): String =
+internal fun homeTimeRange(event: Event): String =
     "${homeTime(event.startsAt.toLocalDateTime(event.timeZone))} – ${homeTime(event.endsAt.toLocalDateTime(event.timeZone))}"

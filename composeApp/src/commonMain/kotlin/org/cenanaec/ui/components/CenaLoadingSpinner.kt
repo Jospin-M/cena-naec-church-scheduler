@@ -8,6 +8,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -20,11 +26,18 @@ import org.cenanaec.ui.layout.cenaReadStatus
 import org.cenanaec.ui.theme.CenaTheme
 
 /**
- * Draws a rotating, fading ring with a transparent center and surround. Animation ends when removed.
+ * Draws a rotating, fading ring with a transparent center and surround after a brief delay.
+ * Removing the indicator cancels the delay or animation.
  * @param modifier Layout and an optional screen-specific accessibility label.
  */
 @Composable
 fun CenaLoadingSpinner(modifier: Modifier = Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(200)
+        visible = true
+    }
+    if (!visible) return
     val ink = CenaTheme.colors.homeText
     val rotation = rememberInfiniteTransition(label = "Read spinner").animateFloat(
         initialValue = 0f,

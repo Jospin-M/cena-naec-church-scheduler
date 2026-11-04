@@ -137,11 +137,15 @@ fun CenaUpcomingAssignmentRow(
  * @param onStatusClick Requests the caller's availability UI without selecting any value itself.
  * @param modifier Row layout; source width is 393dp.
  * @param statusActionLabel Localized contextual accessibility action description.
+ * @param onDetails Optional separate activation on the event details column.
+ * @param statusEnabled Whether the availability selector accepts input.
+ * @param statusMenu Optional popup anchored to the selector.
  */
 @Composable
 fun CenaScheduleAssignmentRow(
     date: CenaDateLabels, title: String, timeLabel: String, locationLabel: String,
     statusLabel: String, onStatusClick: () -> Unit, modifier: Modifier = Modifier, statusActionLabel: String? = null,
+    onDetails: (() -> Unit)? = null, statusEnabled: Boolean = true, statusMenu: @Composable () -> Unit = {},
 ) {
     Row(modifier.heightIn(min = CenaTheme.dimensions.rowScheduleHeight).padding(start = CenaTheme.spacing.s24, end = CenaTheme.spacing.s22, top = CenaTheme.spacing.s30, bottom = CenaTheme.spacing.s30),
         horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s12), verticalAlignment = Alignment.CenterVertically) {
@@ -151,16 +155,20 @@ fun CenaScheduleAssignmentRow(
             Text(date.day, color = CenaTheme.colors.text, style = CenaTheme.typography.largeDate)
             Text(date.weekday, color = CenaListColors.scheduleWeekday, style = CenaTheme.typography.regular11)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s2)) {
+        Column(Modifier.weight(1f).cenaRowClick(onDetails, null), verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s2)) {
             Text(title, color = CenaTheme.colors.text, style = CenaTheme.typography.bold15)
             Text(timeLabel, color = CenaListColors.scheduleDetail, style = CenaTheme.typography.regular12)
             Text(locationLabel, color = CenaListColors.scheduleDetail, style = CenaTheme.typography.regular10)
         }
-        Row(Modifier.clip(CenaTheme.shapes.r4).border(1.dp, CenaTheme.colors.scheduleBorder, CenaTheme.shapes.r4)
-            .cenaRowClick(onStatusClick, statusActionLabel).padding(start = CenaTheme.spacing.s10, end = CenaTheme.spacing.s8, top = CenaTheme.spacing.s6, bottom = CenaTheme.spacing.s6),
-            horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s4), verticalAlignment = Alignment.CenterVertically) {
-            Text(statusLabel, color = CenaTheme.colors.text, style = CenaTheme.typography.medium12)
-            CenaSourceArtwork(Res.drawable.chu27_schedule_chevron, 10.dp)
+        Box {
+            Row(Modifier.clip(CenaTheme.shapes.r4).border(1.dp, CenaTheme.colors.scheduleBorder, CenaTheme.shapes.r4)
+                .clickable(enabled = statusEnabled, onClickLabel = statusActionLabel, role = Role.Button, onClick = onStatusClick)
+                .padding(start = CenaTheme.spacing.s10, end = CenaTheme.spacing.s8, top = CenaTheme.spacing.s6, bottom = CenaTheme.spacing.s6),
+                horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s4), verticalAlignment = Alignment.CenterVertically) {
+                Text(statusLabel, color = CenaTheme.colors.text, style = CenaTheme.typography.medium12)
+                CenaSourceArtwork(Res.drawable.chu27_schedule_chevron, 10.dp)
+            }
+            statusMenu()
         }
     }
 }
