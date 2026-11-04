@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.ui.home.CenaHome
+import org.cenanaec.ui.schedule.CenaSchedule
 import org.cenanaec.ui.layout.*
 import org.cenanaec.ui.theme.CenaTheme
 import org.cenanaec.ui.navigation.CenaNavigationEntry
@@ -33,6 +34,8 @@ fun App(dependencies: ClientDependencies) {
             is CenaRoute.Root -> if (route.destination == CenaDestination.Home) {
                 CenaHome(dependencies, navigation.session, { navigation.openEvent(it) },
                     { navigation.selectTab(CenaDestination.Schedule) })
+            } else if (route.destination == CenaDestination.Schedule) {
+                CenaSchedule(dependencies, navigation.session) { navigation.openEvent(it) }
             } else {
                 CenaScreen(contentPadding = CenaScreenPadding.Home) {
                     Text(route.destination.name, style = CenaTheme.typography.homeGreeting)

@@ -23,9 +23,10 @@ than 200 ms shows a small transparent ring. Refresh keeps the existing content
 visible without an indicator. Errors use the existing retry button.
 
 “View all” selects Schedule. “View Details” and upcoming rows open the guarded
-Event Details route with the selected event and can return to Home. The other
-tabs and the details route show only a heading until their own product screens
-are implemented. The read holder is closed when Home leaves composition.
+Event Details route with the selected event and can return to Home. [My Schedule](schedule.md)
+shows the member's assigned events. The remaining tabs and details route show a
+heading until their product screens are implemented. The read holder closes when
+Home leaves composition.
 
 The Android tests exercise the app launch, both event entry points and the
 Schedule link. Shared tests exercise filtering, ordering, deduplication, empty
