@@ -10,7 +10,7 @@ import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.ui.home.CenaHome
 import org.cenanaec.ui.events.CenaEvents
-import org.cenanaec.ui.events.CenaMemberEventDetails
+import org.cenanaec.ui.events.CenaEventDetails
 import org.cenanaec.ui.schedule.CenaSchedule
 import org.cenanaec.ui.team.CenaTeamRoster
 import org.cenanaec.ui.layout.*
@@ -66,14 +66,20 @@ fun App(
                     Text(route.destination.name, style = CenaTheme.typography.homeGreeting)
                 }
             }
-            is CenaRoute.EventDetails -> CenaMemberEventDetails(dependencies, navigation.session, route.event.id) {
-                navigation.back()
-            }
+            is CenaRoute.EventDetails -> CenaEventDetails(
+                dependencies, navigation.session, route.event.id,
+                onEdit = {
+                    if (navigation.currentEntry.id == entry.id) {
+                        navigation.open(CenaLeaderAction.EditEvent)
+                    }
+                },
+                onBack = { navigation.back() },
+            )
             is CenaRoute.EventEditor -> CenaScreen(topBar = {
                 CenaBackAppBar(
                     CenaBarAction("Back", { navigation.cancelEdit() }),
                     CenaBackBarStyle.EventDetails,
-                    title = "New Event",
+                    title = if (route.event == null) "New Event" else "Edit Event",
                 )
             }) {}
             else -> Unit

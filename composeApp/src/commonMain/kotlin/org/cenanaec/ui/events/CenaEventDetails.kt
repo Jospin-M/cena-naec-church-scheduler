@@ -30,16 +30,21 @@ import org.cenanaec.ui.theme.CenaTheme
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Shows the current member Event Details design. The existing route owns Back behavior.
+ * Shows the selected occurrence and its assignments to members and leaders.
  * The observer is closed on disposal and rechecks session visibility on every event update.
  * @param dependencies Local repository graph.
  * @param session Active user and team.
  * @param eventId Occurrence identity selected from Home, Schedule, or Events.
+ * @param onEdit Optional guarded editor navigation supplied by the host.
  * @param onBack Returns to the originating tab.
  */
 @Composable
-fun CenaMemberEventDetails(
-    dependencies: ClientDependencies, session: FakeNavigationSession, eventId: String, onBack: () -> Unit,
+fun CenaEventDetails(
+    dependencies: ClientDependencies,
+    session: FakeNavigationSession,
+    eventId: String,
+    onEdit: (() -> Unit)? = null,
+    onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val holder = remember(dependencies, session, eventId, scope) {
@@ -47,10 +52,19 @@ fun CenaMemberEventDetails(
     }
     DisposableEffect(holder) { onDispose { holder.close() } }
     val state by holder.state.collectAsState()
-    CenaScreen(topBar = { CenaBackAppBar(CenaBarAction("Back", onBack), CenaBackBarStyle.EventDetails) }) {
+    val presentation = state.toReadPresentation()
+    CenaScreen(topBar = {
+        val event = if (presentation is ReadPresentation.Content) presentation.data.event else null
+        val edit = if (onEdit != null && event != null && session.canManage(event.teamId)) {
+            CenaBarAction("Edit", onEdit)
+        } else {
+            null
+        }
+        CenaBackAppBar(CenaBarAction("Back", onBack), CenaBackBarStyle.EventDetails, trailingAction = edit)
+    }) {
         Spacer(Modifier.height(1.dp))
         CenaReadContent(
-            state.toReadPresentation(),
+            presentation,
             loading = {
                 Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
                     CenaLoadingSpinner(Modifier.semantics { contentDescription = "Loading event details" })
@@ -62,7 +76,7 @@ fun CenaMemberEventDetails(
                 if (event == null) {
                     EventReadMessage("This event is no longer available")
                 } else {
-                    MemberEventHeader(event)
+                    EventHeader(event)
                     if (status is SnapshotStatus.Failed) EventReadMessage("Could not refresh event details") { holder.refresh() }
                     Text("Assignments", Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)
                         .semantics { heading() }, color = CenaTheme.colors.rosterText, style = CenaTheme.typography.bold16)
@@ -92,10 +106,10 @@ fun CenaMemberEventDetails(
 
 /**
  * Renders the occurrence's title, local date, time range and optional location.
- * @param event Published event snapshot with its display zone.
+ * @param event Visible event snapshot with its display zone.
  */
 @Composable
-private fun MemberEventHeader(event: Event) {
+private fun EventHeader(event: Event) {
     val detail = Color(0xFF4A4A4A)
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {

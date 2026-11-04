@@ -19,14 +19,14 @@ data class MemberEventAssignment(
     val availability: AvailabilityStatus?,
 )
 
-/** A null event means the selected occurrence is no longer visible to this member. */
+/** A null event means the selected occurrence is no longer visible to the current viewer. */
 data class MemberEventSnapshot(val event: Event?, val assignments: List<MemberEventAssignment> = emptyList())
 
 /**
  * Observes the selected event and its assignment details while visible to the session.
  * Removal or loss of visibility replaces the snapshot. Closing cancels all nested observations.
  * @param dependencies Local graph.
- * @param session Current member and team.
+ * @param session Current viewer, role and team.
  * @param eventId Stable occurrence ID from the guarded route.
  * @param scope Screen scope with a Job.
  */
