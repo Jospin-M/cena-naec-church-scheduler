@@ -152,7 +152,8 @@ internal fun CenaManageTeamMembers(dependencies: ClientDependencies, session: Fa
                     TeamRole.entries.forEach { role ->
                         TextButton(enabled = role != person.role, onClick = {
                             editRole = null
-                            perform({ dependencies.teams.saveMembership(TeamMembership(person.profile.id, teamId, role)) }) {}
+                            val current = TeamMembership(person.profile.id, teamId, person.role)
+                            perform({ dependencies.teams.changeMembershipRole(current, current.copy(role = role)) }) {}
                         }) { Text(if (role == TeamRole.LEADER) "Team Leader" else "Team Member") }
                     }
                 }
