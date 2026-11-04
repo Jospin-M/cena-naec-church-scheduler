@@ -33,10 +33,10 @@ class CenaHomeLoadingTest {
             state.value = UiState(HomeSnapshot(User("member-1", "Daniel"), null, emptyList()), isLoading = false)
         }
         compose.onNodeWithContentDescription("Loading assignments").assertDoesNotExist()
-        compose.onNodeWithText("Good morning, Daniel!").assertIsDisplayed()
+        compose.onNodeWithText("No upcoming assignments").assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(isLoading = true) }
         compose.mainClock.advanceTimeBy(300)
-        compose.onNodeWithText("Good morning, Daniel!").assertIsDisplayed()
+        compose.onNodeWithText("No upcoming assignments").assertIsDisplayed()
         compose.onNodeWithText("Refreshing assignments").assertDoesNotExist()
         compose.onNodeWithContentDescription("Loading assignments").assertDoesNotExist()
     }

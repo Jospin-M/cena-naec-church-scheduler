@@ -13,16 +13,19 @@ package org.cenanaec.shared.model
  * @property teamId Owning team, validated by repositories. Uses a non-blank String key.
  * @property name Non-blank label shown in scheduling forms.
  * @property description Optional explanation of the responsibility.
+ * @property defaultUserId Optional team member preselected for new events.
  */
 data class Position(
     val id: String,
     val teamId: String,
     val name: String,
     val description: String? = null,
+    val defaultUserId: String? = null,
 ) {
     init {
         requireNonBlankIdentifier(id, "Position")
         requireNonBlankIdentifier(teamId, "Team")
         require(name.isNotBlank()) { "Position name must not be blank" }
+        defaultUserId?.let { requireNonBlankIdentifier(it, "Default assignee") }
     }
 }

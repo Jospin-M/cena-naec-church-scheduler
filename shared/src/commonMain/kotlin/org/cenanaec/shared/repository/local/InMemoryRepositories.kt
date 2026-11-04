@@ -237,7 +237,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
             if (availability.values.any { it.teamId == teamId && it.userId == userId } ||
                 assignments.values.any { it.userId == userId && events[it.eventId]?.teamId == teamId }
             ) return@write failed(CONFLICT)
-            saved(Unit, copy(memberships = memberships - key))
+            val updatedPositions = positions.mapValues { (_, position) ->
+                if (position.teamId == teamId && position.defaultUserId == userId) {
+                    position.copy(defaultUserId = null)
+                } else position
+            }
+            saved(Unit, copy(memberships = memberships - key, positions = updatedPositions))
         }
     }
 
@@ -453,6 +458,9 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          */
         override suspend fun savePosition(position: Position) = store.write {
             if (position.teamId !in teams) return@write failed(INVALID_REFERENCE)
+            if (position.defaultUserId?.let { !hasMembership(position.teamId, it) } == true) {
+                return@write failed(INVALID_REFERENCE)
+            }
             if (positions[position.id]?.let { it.teamId != position.teamId } == true) return@write failed(CONFLICT)
             saved(position, copy(positions = positions + (position.id to position)))
         }

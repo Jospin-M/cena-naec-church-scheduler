@@ -51,6 +51,37 @@ class CenaLeaderNavigationFlowTest {
         compose.onNodeWithText("Past").assertIsSelected()
     }
 
+    /** Role defaults prefill creation, and a cleared assignment affects only the current event. */
+    @Test
+    fun roleDefaultCanBeClearedForOneEvent() {
+        val dependencies = ClientDependencies.appDemo()
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        compose.setContent { App(dependencies, leader) }
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Manage Team").performClick()
+        compose.onNodeWithText("Roles").performClick()
+        compose.onNodeWithText("Front Entrance").performClick()
+        compose.onNode(hasText("Unassigned") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNodeWithText("Daniel Agyemang").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        compose.onNodeWithText("Daniel Agyemang").performScrollTo().performClick()
+        compose.onNodeWithText("Unassigned").performClick()
+        compose.onNodeWithText("Daniel Agyemang").assertDoesNotExist()
+        compose.onNodeWithText("Church Service").performClick()
+        compose.onNodeWithContentDescription("Event title").performTextReplacement("No defaults for this event")
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("No defaults for this event").performClick()
+        compose.onNodeWithText("No assignments").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        compose.onNodeWithText("Daniel Agyemang").assertIsDisplayed()
+    }
+
     /** The member Settings tab cannot open the leader-only Manage Team route. */
     @Test
     fun memberSettingsHideTeamManagement() {

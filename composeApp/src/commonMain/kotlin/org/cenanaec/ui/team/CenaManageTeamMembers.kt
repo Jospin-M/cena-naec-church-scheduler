@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -109,13 +111,32 @@ internal fun CenaManageTeamMembers(dependencies: ClientDependencies, session: Fa
         Spacer(Modifier.height(4.dp))
         if (members.isEmpty()) Text("No team members", style = CenaTheme.typography.regular13)
         members.forEach { person ->
-            val label = person.profile.email ?: person.profile.displayName
-            CenaTeamMemberRow(
-                label, if (person.role == TeamRole.LEADER) "Team Leader" else "Team Member",
-                onRoleClick = { editRole = person }, onMoreClick = { removeMember = person },
-                roleActionLabel = "Change role for $label", moreActionLabel = "Manage $label",
-                modifier = Modifier.fillMaxWidth(), enabled = enabled && person.profile.id != session.userId,
-            )
+            val label = person.profile.displayName
+            Box(Modifier.fillMaxWidth()) {
+                CenaTeamMemberRow(
+                    label, if (person.role == TeamRole.LEADER) "Team Leader" else "Team Member",
+                    onRoleClick = { editRole = person }, onMoreClick = { removeMember = person },
+                    roleActionLabel = "Change role for $label", moreActionLabel = "Manage $label",
+                    modifier = Modifier.fillMaxWidth(), enabled = enabled && person.profile.id != session.userId,
+                )
+                Box(Modifier.align(Alignment.BottomEnd)) {
+                    DropdownMenu(
+                        expanded = editRole?.profile?.id == person.profile.id,
+                        onDismissRequest = { editRole = null },
+                    ) {
+                        listOf(TeamRole.LEADER to "Team Leader", TeamRole.MEMBER to "Team Member").forEach { (role, title) ->
+                            DropdownMenuItem(text = { Text(title) }, enabled = role != editRole?.role, onClick = {
+                                val selected = editRole
+                                editRole = null
+                                if (selected != null) {
+                                    val current = TeamMembership(selected.profile.id, teamId, selected.role)
+                                    perform({ dependencies.teams.changeMembershipRole(current, current.copy(role = role)) }) {}
+                                }
+                            })
+                        }
+                    }
+                }
+            }
             HorizontalDivider(color = MemberDivider)
             Spacer(Modifier.height(1.dp))
         }
@@ -132,8 +153,10 @@ internal fun CenaManageTeamMembers(dependencies: ClientDependencies, session: Fa
             Text("APPROVED EMAILS (${result.value.size})", color = MemberText, style = CenaTheme.typography.bold11)
             result.value.forEach { address ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(address, Modifier.weight(1f), style = CenaTheme.typography.bold13)
-                    TextButton(onClick = { revokeEmail = address }, enabled = enabled) { Text("Revoke") }
+                    Text(address, Modifier.weight(1f), style = CenaTheme.typography.regular13)
+                    TextButton(onClick = { revokeEmail = address }, enabled = enabled) {
+                        Text("Revoke", style = CenaTheme.typography.regular12)
+                    }
                 }
                 HorizontalDivider(color = MemberDivider)
             }
@@ -143,26 +166,8 @@ internal fun CenaManageTeamMembers(dependencies: ClientDependencies, session: Fa
         null -> Unit
     }
 
-    editRole?.let { person ->
-        AlertDialog(
-            onDismissRequest = { editRole = null },
-            title = { Text("Change team role") },
-            text = {
-                Column {
-                    TeamRole.entries.forEach { role ->
-                        TextButton(enabled = role != person.role, onClick = {
-                            editRole = null
-                            val current = TeamMembership(person.profile.id, teamId, person.role)
-                            perform({ dependencies.teams.changeMembershipRole(current, current.copy(role = role)) }) {}
-                        }) { Text(if (role == TeamRole.LEADER) "Team Leader" else "Team Member") }
-                    }
-                }
-            },
-            confirmButton = { TextButton({ editRole = null }) { Text("Cancel") } },
-        )
-    }
     removeMember?.let { person ->
-        ConfirmMemberAction("Remove team member?", person.profile.email ?: person.profile.displayName,
+        ConfirmMemberAction("Remove team member?", person.profile.displayName,
             "Remove", onDismiss = { removeMember = null }) {
             removeMember = null
             perform({ dependencies.teams.removeMembership(teamId, person.profile.id) }) {}
@@ -194,6 +199,6 @@ private fun ConfirmMemberAction(title: String, label: String, action: String, on
         title = { Text(title) },
         text = { Text(label) },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
-        confirmButton = { TextButton(onConfirm) { Text(action) } },
+        confirmButton = { TextButton(onConfirm) { Text(action, style = CenaTheme.typography.regular12) } },
     )
 }
