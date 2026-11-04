@@ -2,7 +2,7 @@
 
 CHU-30
 provides shared Compose screen shells and app bars based on the CENA/NAEC Figma draft.
-Use these components in later product screens; the existing launch placeholder is unchanged.
+Use these components in product screens such as [Home](home.md).
 
 Use `CenaScreen` for forms and short content. Use `CenaLazyScreen` for long lists and
 give items stable keys. Each shell provides a single vertical scroller between optional
