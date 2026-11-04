@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
@@ -41,7 +43,8 @@ fun rememberCenaNavigationState(session: FakeNavigationSession): CenaNavigationS
  * @param state Explicit UI-thread-owned navigation state.
  * @param labels Caller-localized tab names.
  * @param modifier Complete host layout; normally fills the application content area.
- * @param windowInsets Bottom bar safe areas; product screens own their top/content insets.
+ * @param windowInsets Bottom bar safe areas. At a root, the bar reserves the bottom inset and the
+ * screen slot consumes that same inset without adding padding. Nested screens own all their insets.
  * @param content Product screen for the current typed entry; route changes never run mutation callbacks.
  */
 @Composable
@@ -57,12 +60,15 @@ fun CenaNavigationHost(
         val previousIds = remember { mutableSetOf<Long>() }
         val liveIds = state.entries.map { it.id }.toSet()
         val entry = state.currentEntry
+        val showBottomBar = entry.route is CenaRoute.Root
         Column(modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) {
+            val body = Modifier.weight(1f).fillMaxWidth()
+            Box(if (showBottomBar) body.consumeWindowInsets(windowInsets.only(WindowInsetsSides.Bottom)) else body) {
                 holder.SaveableStateProvider(entry.id) { content(entry) }
             }
-            if (entry.route is CenaRoute.Root) {
-                CenaBottomNavigation(state.activeDestination, labels, state::selectTab, windowInsets = windowInsets)
+            if (showBottomBar) {
+                CenaBottomNavigation(state.activeDestination, labels, state::selectTab,
+                    windowInsets = windowInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
             }
         }
         SideEffect {

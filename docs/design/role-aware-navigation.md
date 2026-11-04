@@ -54,8 +54,9 @@ callback exceptions propagate rather than being swallowed.
 `CenaNavigationHost` composes the current typed entry using a caller-supplied screen
 slot. The `App(dependencies, navigation, labels, content)` overload installs this
 host inside the existing dependency provider and theme. The five tabs appear at
-roots; nested source screens omit the bar. Product screens handle their own top
-insets; the existing bar consumes horizontal/bottom safe areas. Platform hosts
+roots; nested source screens omit the bar. The bar reserves bottom safe space at
+roots, and the host marks it consumed for the screen body. Use the shared
+[screen shells](screen-layout.md) for the remaining safe areas. Platform hosts
 should send Back to `navigation.back()` and handle root exit when it returns false.
 
 Use `rememberSaveable` (or `rememberScrollState`) inside screen slots. The host
