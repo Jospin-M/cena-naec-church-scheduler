@@ -17,6 +17,22 @@ import org.cenanaec.shared.repository.RepositoryResult.Success
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class InMemoryRepositoriesTest {
+
+    /** Normalizes approved addresses without creating memberships, and revokes only that team's approval. */
+    @Test
+    fun teamEmailAllowlistIsSeparateFromMembership() = runTest {
+        val repositories = repositories()
+        val members = repositories.teams.observeMembers(team.id).first()
+        assertEquals(failure(INVALID_INPUT), repositories.teams.allowEmail(team.id, "invalid-address"))
+        assertEquals(failure(CONFLICT), repositories.teams.allowEmail(team.id, " ALEX@example.com "))
+        assertEquals(Success("new@example.com"), repositories.teams.allowEmail(team.id, " New@Example.COM "))
+        assertEquals(failure(CONFLICT), repositories.teams.allowEmail(team.id, "new@example.com"))
+        assertEquals(Success(listOf("new@example.com")), repositories.teams.observeAllowedEmails(team.id).first())
+        assertEquals(members, repositories.teams.observeMembers(team.id).first())
+        assertEquals(Success(Unit), repositories.teams.removeAllowedEmail(team.id, "NEW@example.com"))
+        assertEquals(Success(emptyList<String>()), repositories.teams.observeAllowedEmails(team.id).first())
+    }
+
     /**
      * Passes blank plain-string keys through every repository read/observe/write path
      * that accepts IDs directly. These inputs must produce INVALID_INPUT, leave stored
