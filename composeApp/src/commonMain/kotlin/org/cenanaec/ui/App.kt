@@ -1,16 +1,19 @@
 package org.cenanaec.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.navigation.FakeNavigationSession
-import org.cenanaec.ui.components.CenaSettingsNavigationRow
 import org.cenanaec.ui.home.CenaHome
 import org.cenanaec.ui.events.CenaEvents
 import org.cenanaec.ui.events.CenaEventDetails
@@ -19,10 +22,15 @@ import org.cenanaec.ui.schedule.CenaSchedule
 import org.cenanaec.ui.team.CenaTeamRoster
 import org.cenanaec.ui.team.CenaManageTeam
 import org.cenanaec.ui.team.CenaManageTeamRoles
-import org.cenanaec.ui.resources.Res
-import org.cenanaec.ui.resources.chu46_settings_manage_team
-import org.jetbrains.compose.resources.painterResource
 import org.cenanaec.ui.layout.*
+import org.cenanaec.ui.settings.CenaAccountSettings
+import org.cenanaec.ui.settings.CenaContactSupportScreen
+import org.cenanaec.ui.settings.CenaLanguageSettings
+import org.cenanaec.ui.settings.CenaNotificationPreferences
+import org.cenanaec.ui.settings.CenaNotificationsSettings
+import org.cenanaec.ui.settings.CenaSettings
+import org.cenanaec.ui.settings.CenaSettingsHeader
+import org.cenanaec.ui.settings.CenaSettingsStore
 import org.cenanaec.ui.theme.CenaTheme
 import org.cenanaec.ui.navigation.CenaNavigationEntry
 import org.cenanaec.ui.navigation.CenaNavigationHost
@@ -31,13 +39,15 @@ import org.cenanaec.ui.navigation.CenaNavigationState
 import org.cenanaec.ui.navigation.CenaDestination
 import org.cenanaec.ui.navigation.CenaLeaderAction
 import org.cenanaec.ui.navigation.CenaRoute
+import org.cenanaec.ui.navigation.CenaSettingsDestination
 import org.cenanaec.ui.navigation.rememberCenaNavigationState
 
 /**
  * Launches the shared Home screen with the supplied local session and guarded navigation.
- * Unimplemented destinations render only their heading; their product screens are separate issues.
  * @param dependencies Platform-owned session bindings; recomposition never constructs or resets them.
  * @param session Active fake user and team, defaulting to the demo member.
+ * @param settingsStore Optional device-local persistence, owned by the platform host.
+ * @param sendSupport Optional support handoff. Returns whether it accepted the message.
  * @param systemBack Optional platform handler. It receives whether the current tab has a nested
  * entry and a callback to pop that entry. At tab roots the platform handles Back normally.
  */
@@ -45,9 +55,18 @@ import org.cenanaec.ui.navigation.rememberCenaNavigationState
 fun App(
     dependencies: ClientDependencies,
     session: FakeNavigationSession = FakeNavigationSession("member-1", "worship"),
+    settingsStore: CenaSettingsStore? = null,
+    sendSupport: (String, String) -> Boolean = { _, _ -> false },
     systemBack: @Composable (enabled: Boolean, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val navigation = rememberCenaNavigationState(session)
+    val languageKey = "language:${session.userId}"
+    val notificationsKey = "notifications:${session.userId}"
+    var language by rememberSaveable(languageKey) { mutableStateOf(settingsStore?.read(languageKey) ?: "en") }
+    var notificationFlags by rememberSaveable(notificationsKey) {
+        mutableStateOf(settingsStore?.read(notificationsKey)?.toIntOrNull() ?: 15)
+    }
+    var showSignOutUnavailable by rememberSaveable(session.userId) { mutableStateOf(false) }
     systemBack(navigation.canGoBack) { navigation.back() }
     val labels = CenaNavigationLabels("Home", "Schedule", "Events", "Team", "Settings")
     App(dependencies, navigation, labels) { entry ->
@@ -71,22 +90,59 @@ fun App(
             } else if (route.destination == CenaDestination.Team) {
                 CenaTeamRoster(dependencies, navigation.session.teamId)
             } else {
-                if (navigation.isAvailable(CenaLeaderAction.ManageTeam)) {
-                    CenaScreen {
-                        CenaSettingsNavigationRow(
-                            "Manage Team",
-                            painterResource(Res.drawable.chu46_settings_manage_team),
-                            onClick = {
-                                if (navigation.currentEntry.id == entry.id) navigation.open(CenaLeaderAction.ManageTeam)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        HorizontalDivider(color = CenaTheme.colors.divider)
+                val manageTeam: (() -> Unit)? = if (navigation.isAvailable(CenaLeaderAction.ManageTeam)) {
+                    { if (navigation.currentEntry.id == entry.id) navigation.open(CenaLeaderAction.ManageTeam) }
+                } else null
+                CenaSettings(
+                    language = if (language == "fr") "Français" else "English",
+                    onOpen = { if (navigation.currentEntry.id == entry.id) navigation.openSettings(it) },
+                    onManageTeam = manageTeam,
+                    onSignOut = { showSignOutUnavailable = true },
+                )
+                if (showSignOutUnavailable) {
+                    AlertDialog(
+                        onDismissRequest = { showSignOutUnavailable = false },
+                        title = { Text("Sign Out") },
+                        text = { Text("This demo uses a local session. Sign out is unavailable.") },
+                        confirmButton = {
+                            TextButton(onClick = { showSignOutUnavailable = false }) { Text("OK") }
+                        },
+                    )
+                }
+            }
+            is CenaRoute.Settings -> {
+                val onBack: () -> Unit = { if (navigation.currentEntry.id == entry.id) navigation.back() }
+                when (route.destination) {
+                    CenaSettingsDestination.Account -> CenaAccountSettings(dependencies.users, session.userId, onBack)
+                    CenaSettingsDestination.Calendars -> CenaScreen(
+                        contentPadding = CenaScreenPadding.Home,
+                        topBar = { CenaSettingsHeader("Connected Calendars", onBack) },
+                    ) {
+                        Text("Calendar connections are unavailable in this build.", style = CenaTheme.typography.regular15)
                     }
-                } else {
-                    CenaScreen(contentPadding = CenaScreenPadding.Home) {
-                        Text(route.destination.name, style = CenaTheme.typography.homeGreeting)
-                    }
+                    CenaSettingsDestination.Notifications -> CenaNotificationsSettings(
+                        CenaNotificationPreferences(
+                            scheduleReminders = notificationFlags and 1 != 0,
+                            assignmentChanges = notificationFlags and 2 != 0,
+                            eventUpdates = notificationFlags and 4 != 0,
+                            teamInvitations = notificationFlags and 8 != 0,
+                        ),
+                        onPreferencesChange = { preferences ->
+                            notificationFlags = listOf(
+                                preferences.scheduleReminders, preferences.assignmentChanges,
+                                preferences.eventUpdates, preferences.teamInvitations,
+                            ).foldIndexed(0) { index, flags, enabled ->
+                                if (enabled) flags or (1 shl index) else flags
+                            }
+                            settingsStore?.write(notificationsKey, notificationFlags.toString())
+                        },
+                        onBack = onBack,
+                    )
+                    CenaSettingsDestination.Language -> CenaLanguageSettings(language, {
+                        language = it
+                        settingsStore?.write(languageKey, it)
+                    }, onBack)
+                    CenaSettingsDestination.Support -> CenaContactSupportScreen(onBack, sendSupport)
                 }
             }
             is CenaRoute.EventDetails -> CenaEventDetails(
@@ -114,7 +170,6 @@ fun App(
             ) {
                 CenaManageTeamRoles(dependencies, navigation.session)
             }
-            else -> Unit
         }
     }
 }
