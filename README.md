@@ -172,6 +172,9 @@ typed selection, localized labels, safe-area behavior and Android verification.
 See [role-aware navigation](docs/design/role-aware-navigation.md) for fake member/leader
 sessions, guarded routes/actions, independent tab stacks and saveable screen state.
 
+See [screen layout conventions](docs/design/screen-layout.md) for source gutters,
+scrolling, pinned bars and safe-area ownership.
+
 ## Configuration and security
 
 Do not commit `local.properties`, signing files, provisioning profiles, credentials,
