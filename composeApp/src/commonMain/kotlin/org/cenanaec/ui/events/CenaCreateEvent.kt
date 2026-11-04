@@ -1,0 +1,255 @@
+package org.cenanaec.ui.events
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.launch
+import kotlinx.datetime.*
+import org.cenanaec.shared.di.ClientDependencies
+import org.cenanaec.shared.model.Event
+import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.repository.RepositoryResult
+import org.cenanaec.ui.components.CenaTextField
+import org.cenanaec.ui.home.homeDate
+import org.cenanaec.ui.home.homeTime
+import org.cenanaec.ui.layout.*
+import org.cenanaec.ui.resources.*
+import org.cenanaec.ui.theme.CenaTheme
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.painterResource
+
+/** Fields edited in a dialog, with their input format shown independently of the summary. */
+private enum class EventInput(val label: String, val hint: String, val invalid: String) {
+    Title("Event Type", "Event title", "Enter an event title"),
+    Date("Date", "YYYY-MM-DD", "Enter a date in YYYY-MM-DD format"),
+    Start("Start Time", "HH:mm", "Enter a time in 24-hour HH:mm format"),
+    End("End Time", "HH:mm", "Enter a time in 24-hour HH:mm format"),
+}
+
+/**
+ * Collects a new event in the device's captured display zone and saves it as a draft.
+ * Dialog changes stay local until confirmed. A failed save retains the form and its ID for retry.
+ * The screen scope cancels pending work when the route is disposed.
+ * @param dependencies Local event repository and clock.
+ * @param session Active viewer and owning team. Only team leaders can save.
+ * @param onClose Pops the current editor after cancellation or a successful save.
+ */
+@OptIn(ExperimentalUuidApi::class)
+@Composable
+internal fun CenaCreateEvent(
+    dependencies: ClientDependencies,
+    session: FakeNavigationSession,
+    onClose: () -> Unit,
+) {
+    val environment = dependencies.environment
+    val zoneId = rememberSaveable { environment.currentTimeZone().id }
+    val zone = remember(zoneId) { TimeZone.of(zoneId) }
+    val id = rememberSaveable { Uuid.random().toString() }
+    var title by rememberSaveable { mutableStateOf("Church Service") }
+    var dateText by rememberSaveable {
+        mutableStateOf(environment.now().toLocalDateTime(zone).date.plus(1, DateTimeUnit.DAY).toString())
+    }
+    var startText by rememberSaveable { mutableStateOf("10:00") }
+    var endText by rememberSaveable { mutableStateOf("12:00") }
+    var location by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var input by remember { mutableStateOf<EventInput?>(null) }
+    var failure by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val date = LocalDate.parse(dateText)
+    val start = LocalDateTime(date, LocalTime.parse(startText))
+    val end = LocalDateTime(date, LocalTime.parse(endText))
+    val startsAt = start.toInstant(zone)
+    val endsAt = end.toInstant(zone)
+    val editable = session.canManage() && !saving
+
+    CenaScreen(
+        contentPadding = CenaScreenPadding.EventEditor,
+        topBar = {
+            CenaEditorAppBar(
+                "Create Event",
+                CenaBarAction("Cancel", onClose, enabled = !saving),
+                CenaBarAction("Save", enabled = editable, onClick = {
+                    if (session.canManage() && !saving) {
+                        failure = when {
+                            start >= end || startsAt >= endsAt -> "End time must be after start time"
+                            startsAt.toLocalDateTime(zone) != start || endsAt.toLocalDateTime(zone) != end ->
+                                "Choose times that exist on this date in your time zone"
+                            else -> null
+                        }
+                        if (failure == null) {
+                            val event = Event(
+                                id, session.teamId, title, startsAt, endsAt, zone,
+                                description = notes.trim().takeIf { it.isNotEmpty() },
+                                location = location.trim().takeIf { it.isNotEmpty() },
+                            )
+                            saving = true
+                            scope.launch {
+                                try {
+                                    when (dependencies.events.saveEvent(event)) {
+                                        is RepositoryResult.Success -> onClose()
+                                        is RepositoryResult.Failure -> failure = "Could not save event. Try again."
+                                    }
+                                } finally {
+                                    saving = false
+                                }
+                            }
+                        }
+                    }
+                }),
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            EventFormSelection(EventInput.Title.label, title, Res.drawable.chu39_chevron, editable,
+                { input = EventInput.Title }, Modifier.fillMaxWidth(), iconWidth = 18, textSize = 15)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EventFormSelection(EventInput.Date.label, homeDate(start, long = false),
+                    Res.drawable.chu39_calendar, editable, { input = EventInput.Date }, Modifier.weight(139f))
+                EventFormSelection(EventInput.Start.label, homeTime(start),
+                    Res.drawable.chu39_clock, editable, { input = EventInput.Start }, Modifier.weight(103f))
+                EventFormSelection(EventInput.End.label, homeTime(end),
+                    Res.drawable.chu39_clock, editable, { input = EventInput.End }, Modifier.weight(103f))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                EventFormCaption("Location")
+                CenaTextField(location, { location = it }, "Location", Modifier.fillMaxWidth(),
+                    placeholder = "Search for an address", enabled = editable, minHeight = 36.dp,
+                    leadingIcon = {
+                        Image(painterResource(Res.drawable.chu39_pin), null, Modifier.size(14.dp, 16.dp))
+                    })
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                EventFormCaption("Notes (optional)")
+                CenaTextField(notes, { notes = it }, "Notes", Modifier.fillMaxWidth(),
+                    placeholder = "Add any additional details...", enabled = editable, singleLine = false,
+                    minHeight = 44.dp)
+            }
+            failure?.let { Text(it, Modifier.cenaReadStatus(), style = CenaTheme.typography.regular14) }
+        }
+    }
+
+    input?.let { field ->
+        val value = when (field) {
+            EventInput.Title -> title
+            EventInput.Date -> dateText
+            EventInput.Start -> startText
+            EventInput.End -> endText
+        }
+        EventInputDialog(field, value, onDismiss = { input = null }) {
+            when (field) {
+                EventInput.Title -> title = it
+                EventInput.Date -> dateText = it
+                EventInput.Start -> startText = it
+                EventInput.End -> endText = it
+            }
+            failure = null
+            input = null
+        }
+    }
+}
+
+/**
+ * Renders a compact source selector with its visible caption and decorative artwork.
+ * @param label Field caption.
+ * @param value Current formatted selection.
+ * @param icon Source drawable shown beside the value.
+ * @param enabled Whether the selector can open.
+ * @param onClick Opens the field editor.
+ * @param modifier Controls the field width within its parent.
+ * @param iconWidth Source square icon size in dp.
+ * @param textSize Source text size in sp.
+ */
+@Composable
+private fun EventFormSelection(
+    label: String,
+    value: String,
+    icon: DrawableResource,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    iconWidth: Int = 16,
+    textSize: Int = 14,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        EventFormCaption(label)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 36.dp)
+                .border(1.dp, CenaTheme.colors.divider, CenaTheme.shapes.r5)
+                .clickable(enabled = enabled, onClickLabel = label, role = Role.Button, onClick = onClick)
+                .padding(horizontal = if (textSize == 15) 12.dp else 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(value, Modifier.weight(1f), color = CenaTheme.colors.inputText, maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = if (textSize == 15) CenaTheme.typography.medium15 else CenaTheme.typography.medium14)
+            Image(painterResource(icon), null, Modifier.size(iconWidth.dp))
+        }
+    }
+}
+
+/**
+ * Displays the source caption above an editor control.
+ * @param label Visible field name.
+ */
+@Composable
+private fun EventFormCaption(label: String) {
+    Text(label, color = CenaTheme.colors.inputText, style = CenaTheme.typography.medium13)
+}
+
+/**
+ * Edits one field without changing the form until a valid value is confirmed.
+ * @param field Selects the label, input format, and validation rule.
+ * @param initial Previously confirmed value.
+ * @param onDismiss Closes the dialog and discards unconfirmed edits.
+ * @param onConfirm Receives the trimmed, validated field value.
+ */
+@Composable
+private fun EventInputDialog(
+    field: EventInput,
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var value by rememberSaveable { mutableStateOf(initial) }
+    var invalid by rememberSaveable { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(field.label) },
+        text = {
+            CenaTextField(value, {
+                value = it
+                invalid = false
+            }, field.hint,
+                modifier = Modifier.fillMaxWidth(), errorText = field.invalid.takeIf { invalid })
+        },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        confirmButton = {
+            TextButton({
+                val trimmed = value.trim()
+                val valid = when (field) {
+                    EventInput.Title -> trimmed.isNotEmpty()
+                    EventInput.Date -> runCatching { LocalDate.parse(trimmed).year in 1..9999 }.getOrDefault(false)
+                    EventInput.Start, EventInput.End ->
+                        trimmed.length == 5 && runCatching { LocalTime.parse(trimmed) }.isSuccess
+                }
+                if (valid) onConfirm(trimmed) else invalid = true
+            }) { Text("Done") }
+        },
+    )
+}

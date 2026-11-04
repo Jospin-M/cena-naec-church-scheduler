@@ -56,9 +56,41 @@ class CenaEventsTest {
         compose.onNodeWithText("Seminar").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("+ New Event").performClick()
-        compose.onNodeWithText("New Event").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Create Event").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Upcoming").assertIsSelected()
+    }
+
+    /** Rejects a reversed interval, then saves the corrected event and its details as a draft. */
+    @Test
+    fun leaderCreatesDraftAfterCorrectingEventTimes() {
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        val dependencies = ClientDependencies.appDemo()
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "chu-39-create-event.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Church Service").performClick()
+        compose.onNodeWithContentDescription("Event title").performTextReplacement("Choir rehearsal")
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("12:00 PM").performClick()
+        compose.onNodeWithContentDescription("HH:mm").performTextReplacement("09:00")
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("End time must be after start time").assertIsDisplayed()
+        compose.onNodeWithText("9:00 AM").performClick()
+        compose.onNodeWithContentDescription("HH:mm").performTextReplacement("11:30")
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithContentDescription("Location").performTextInput("Choir room")
+        compose.onNodeWithContentDescription("Notes").performTextInput("Bring sheet music")
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Choir rehearsal").performClick()
+        compose.onNodeWithText("Choir room").assertIsDisplayed()
+        compose.onNodeWithText("Bring sheet music").assertIsDisplayed()
+        compose.onNodeWithText("10:00 AM – 11:30 AM").assertIsDisplayed()
     }
 
     /** Shows the leader a published occurrence's notes, assigned members and open positions. */
