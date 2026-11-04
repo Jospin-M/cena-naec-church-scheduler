@@ -10,6 +10,9 @@ import kotlinx.datetime.toLocalDateTime
 import org.cenanaec.shared.model.Assignment
 import org.cenanaec.shared.model.AssignmentResponse
 import org.cenanaec.shared.model.EventStatus
+import org.cenanaec.shared.model.TeamMembership
+import org.cenanaec.shared.model.TeamRole
+import org.cenanaec.shared.model.User
 import org.cenanaec.shared.platform.ClientEnvironment
 
 /**
@@ -31,8 +34,18 @@ internal fun appDemoData(environment: ClientEnvironment): LocalRepositoryData {
             location = "11815 118 Ave NW, Edmonton")
     }
     val position = seed.positions.first().copy(name = "Front Entrance")
+    val additionalUsers = listOf(
+        User("leader-2", "Sarah Mensah"), User("member-2", "Grace Boakye"),
+        User("member-3", "Joseph Nkrumah"), User("member-4", "Kofi Adjei"),
+        User("member-5", "Linda Owusu"), User("member-6", "Emmanuel Addo"),
+    )
     return seed.copy(
-        users = seed.users.map { if (it.id == "member-1") it.copy(displayName = "Daniel Agyemang") else it },
+        users = seed.users.map {
+            it.copy(displayName = if (it.id == "member-1") "Daniel Agyemang" else "Michael Osei")
+        } + additionalUsers,
+        memberships = seed.memberships + additionalUsers.map {
+            TeamMembership(it.id, template.teamId, if (it.id == "leader-2") TeamRole.LEADER else TeamRole.MEMBER)
+        },
         events = events,
         positions = listOf(position),
         assignments = events.mapIndexed { index, event ->
