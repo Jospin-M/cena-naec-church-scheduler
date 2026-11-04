@@ -169,6 +169,9 @@ Home, Schedule, Events, roster, management, assignment and Settings components.
 See [bottom navigation](docs/design/bottom-navigation.md) for the five Figma variants,
 typed selection, localized labels, safe-area behavior and Android verification.
 
+See [role-aware navigation](docs/design/role-aware-navigation.md) for fake member/leader
+sessions, guarded routes/actions, independent tab stacks and saveable screen state.
+
 ## Configuration and security
 
 Do not commit `local.properties`, signing files, provisioning profiles, credentials,
