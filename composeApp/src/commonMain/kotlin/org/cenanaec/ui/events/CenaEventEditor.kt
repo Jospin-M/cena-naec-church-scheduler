@@ -148,7 +148,7 @@ internal fun CenaEventEditor(
                                 try {
                                     val result = when {
                                         selections.isNotEmpty() ->
-                                            dependencies.events.saveEventWithAssignments(original, event, selections)
+                                            dependencies.events.saveEventWithAssignments(original, event, selections, session.userId)
                                         original == null -> dependencies.events.saveEvent(event)
                                         else -> dependencies.events.updateEvent(original, event)
                                     }

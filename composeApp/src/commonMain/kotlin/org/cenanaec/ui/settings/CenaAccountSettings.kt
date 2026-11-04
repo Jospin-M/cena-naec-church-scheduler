@@ -2,6 +2,7 @@ package org.cenanaec.ui.settings
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -11,7 +12,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.cenanaec.shared.model.User
@@ -21,7 +26,6 @@ import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.layout.CenaScreen
 import org.cenanaec.ui.resources.Res
 import org.cenanaec.ui.resources.chu48_avatar
-import org.cenanaec.ui.resources.chu48_canada
 import org.cenanaec.ui.resources.chu48_chevron
 import org.cenanaec.ui.theme.CenaTheme
 import org.jetbrains.compose.resources.painterResource
@@ -59,7 +63,12 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
     var firstName by rememberSaveable(profile.id) { mutableStateOf(profile.displayName.substringBefore(' ')) }
     var lastName by rememberSaveable(profile.id) { mutableStateOf(profile.displayName.substringAfter(' ', "")) }
     var email by rememberSaveable(profile.id) { mutableStateOf(profile.email.orEmpty()) }
-    var phone by rememberSaveable(profile.id) { mutableStateOf(profile.phoneNumber.orEmpty()) }
+    val initialDigits = profile.phoneNumber.orEmpty().filter(Char::isDigit)
+    var phone by rememberSaveable(profile.id) { mutableStateOf(initialDigits) }
+    var regionId by rememberSaveable(profile.id) { mutableStateOf(profile.phoneRegion ?: "CA") }
+    var showCountryPicker by rememberSaveable(profile.id) { mutableStateOf(false) }
+    val region = cenaDialingRegions.firstOrNull { it.id == regionId }
+        ?: cenaDialingRegions.first { it.id == "CA" }
     var feedback by rememberSaveable(profile.id) { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -79,7 +88,8 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
                                 val updated = profile.copy(
                                     displayName = name,
                                     email = address.ifEmpty { null },
-                                    phoneNumber = phone.trim().ifEmpty { null },
+                                    phoneNumber = if (phone == initialDigits) profile.phoneNumber else phone.ifEmpty { null },
+                                    phoneRegion = regionId,
                                 )
                                 feedback = when (users.saveUser(updated)) {
                                     is RepositoryResult.Success -> "Changes saved."
@@ -127,20 +137,29 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
             AccountRow("Phone Number") {
                 Row(
                     Modifier.width(88.dp).heightIn(min = 38.dp)
-                        .border(1.dp, CenaTheme.colors.authBorder, CenaTheme.shapes.r5),
+                        .border(1.dp, CenaTheme.colors.authBorder, CenaTheme.shapes.r5)
+                        .clickable(enabled = !saving, role = Role.Button) { showCountryPicker = true }
+                        .semantics { contentDescription = "Country code: ${region.name} ${region.callingCode}" },
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Image(painterResource(Res.drawable.chu48_canada), "Canada", Modifier.size(24.dp, 16.dp))
-                    Text("+1", style = CenaTheme.typography.regular11Line17)
+                    CenaCountryFlag(region)
+                    Text(region.callingCode, style = CenaTheme.typography.regular11Line17)
                     Image(painterResource(Res.drawable.chu48_chevron), null, Modifier.size(8.dp, 5.dp))
                 }
                 CenaTextField(
-                    phone, { phone = it }, "Phone number", Modifier.weight(1f), minHeight = 38.dp,
+                    phone, { phone = it.filter(Char::isDigit) }, "Phone number", Modifier.weight(1f), minHeight = 38.dp,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), enabled = !saving,
+                    visualTransformation = if (region.callingCode == "+1") CenaNorthAmericanPhoneFormat else VisualTransformation.None,
                 )
             }
             feedback?.let { Text(it, style = CenaTheme.typography.regular15) }
+        }
+    }
+    if (showCountryPicker) {
+        CenaPhoneCountryPicker(onDismiss = { showCountryPicker = false }) {
+            regionId = it.id
+            showCountryPicker = false
         }
     }
 }

@@ -11,8 +11,8 @@ role-picker screen is added: Figma explicitly labels its launcher as review cont
 
 | Capability | Member | Leader in active team |
 | --- | --- | --- |
-| Home, Schedule, Events, Team, Settings tabs | All five | All five |
-| Event list/details | Published events only | Published and draft events |
+| Home, Schedule, Team, Settings tabs | All four | All four |
+| Schedule | Personal assignments for published events | Team events, including drafts |
 | Event information, assignments and notes | Read-only details | Details and management controls |
 | New, Edit, Publish, Unpublish, Delete event | Hidden and rejected | Available at approved source routes |
 | Account, calendars, notifications, language, support | Available | Available |
@@ -32,9 +32,9 @@ replace server authorization. Leadership never grants access to another team's
 events. The default role is member, and blank IDs are rejected.
 
 `CenaNavigationState` belongs to the UI thread. Create it with
-`rememberCenaNavigationState(session)` or retain an explicit owner. All five tabs
+`rememberCenaNavigationState(session)` or retain an explicit owner. All four tabs
 have independent stacks. Selecting the active tab changes nothing. Event details
-can open from Home, Schedule or Events, and `back()` returns to that origin.
+can open from Home or Schedule, and `back()` returns to that origin.
 `cancelEdit()` pops an editor without saving and the host evicts its local state.
 Mutation/save results and validation remain owned by the screen/repository.
 
@@ -53,7 +53,7 @@ callback exceptions propagate rather than being swallowed.
 
 `CenaNavigationHost` composes the current typed entry using a caller-supplied screen
 slot. The `App(dependencies, navigation, labels, content)` overload installs this
-host inside the existing dependency provider and theme. The five tabs appear at
+host inside the existing dependency provider and theme. The four tabs appear at
 roots; nested source screens omit the bar. The bar reserves bottom safe space at
 roots, and the host marks it consumed for the screen body. Use the shared
 [screen shells](screen-layout.md) for the remaining safe areas. On Android, system

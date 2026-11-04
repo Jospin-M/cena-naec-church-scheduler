@@ -13,17 +13,22 @@ package org.cenanaec.shared.model
  * @property displayName Non-blank presentation name, preserved without normalization.
  * @property email Optional non-blank contact address; null means no address is recorded.
  * @property phoneNumber Optional non-blank contact number; null means no number is recorded.
+ * @property phoneRegion Optional two-letter dialing region for the national number.
  */
 data class User(
     val id: String,
     val displayName: String,
     val email: String? = null,
     val phoneNumber: String? = null,
+    val phoneRegion: String? = null,
 ) {
     init {
         requireNonBlankIdentifier(id, "User")
         require(displayName.isNotBlank()) { "User display name must not be blank" }
         require(email == null || email.isNotBlank()) { "Email must be absent or non-blank" }
         require(phoneNumber == null || phoneNumber.isNotBlank()) { "Phone number must be absent or non-blank" }
+        require(phoneRegion == null || (phoneRegion.length == 2 && phoneRegion.all { it in 'A'..'Z' })) {
+            "Phone region must be a two-letter uppercase region code"
+        }
     }
 }

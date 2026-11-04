@@ -9,32 +9,49 @@ import java.io.File
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.repository.local.DemoRepositoryData
 import org.cenanaec.ui.App
 import org.junit.Rule
 import org.junit.Test
 
-/** Exercises the Events tab through the shared application navigation. */
+/** Exercises the role-specific Schedule tab through the shared application navigation. */
 class CenaEventsTest {
     @get:Rule val compose = createComposeRule()
 
-    /** Members can open a past published event and retain Past on return, with drafts hidden. */
+    /** Members see assignments and the Past empty state without leader controls or a second calendar tab. */
     @Test
-    fun memberSeesPublishedEventsAndReturnsToPast() {
+    fun memberSeesAssignmentsAndPastEmptyState() {
         val dependencies = ClientDependencies.appDemo()
         compose.setContent { App(dependencies) }
-        compose.onNodeWithText("Events").performClick().assertIsSelected()
+        compose.onNodeWithText("Schedule").performClick().assertIsSelected()
+        compose.onNodeWithText("Events").assertDoesNotExist()
         compose.onNodeWithText("Upcoming").assertIsSelected()
         compose.onNodeWithText("Prayer Service").assertIsDisplayed()
         compose.onNodeWithText("Seminar").assertDoesNotExist()
         compose.onNodeWithText("+ New Event").assertDoesNotExist()
         compose.onNodeWithText("Past").performClick().assertIsSelected()
         compose.onNodeWithText("Prayer Service").assertDoesNotExist()
-        compose.onNodeWithText("Evening Service").performClick()
-        compose.onNodeWithText("Publish").assertDoesNotExist()
-        compose.onNodeWithText("Unpublish").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Past").assertIsSelected()
-        compose.onNodeWithText("Evening Service").assertIsDisplayed()
+        compose.onNodeWithText("No past assignments").assertIsDisplayed()
+        compose.onNodeWithText("Your previous assignments will appear here.").assertIsDisplayed()
+    }
+
+    /** Gives both periods distinct guidance when a member has no assignments. */
+    @Test
+    fun memberScheduleExplainsBothEmptyPeriods() {
+        val dependencies = ClientDependencies.local(DemoRepositoryData.create().copy(assignments = emptyList()))
+        compose.setContent { App(dependencies) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("No upcoming assignments").assertIsDisplayed()
+        compose.onNodeWithText("When you’re scheduled for an event, it will appear here.").assertIsDisplayed()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "schedule-empty-upcoming.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Past").performClick()
+        compose.onNodeWithText("No past assignments").assertIsDisplayed()
+        File(context.getExternalFilesDir(null), "schedule-empty-past.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
     }
 
     /** Publishes a draft and returns it to draft, updating the available action and event list. */
@@ -43,13 +60,16 @@ class CenaEventsTest {
         val dependencies = ClientDependencies.appDemo()
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
         compose.setContent { App(dependencies, session = leader) }
-        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("Schedule").performClick()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "schedule-leader.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
         compose.onNodeWithText("Seminar").performClick()
         compose.onNodeWithText("Unpublish").assertIsNotEnabled()
         compose.onNodeWithText("Publish").performScrollTo().performClick()
         compose.onNodeWithText("Publish").assertIsNotEnabled()
         compose.onNodeWithText("Unpublish").assertIsEnabled()
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.getExternalFilesDir(null), "chu-43-event-publication.png").outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
@@ -68,7 +88,7 @@ class CenaEventsTest {
         val dependencies = ClientDependencies.appDemo()
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
         compose.setContent { App(dependencies, session = leader) }
-        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("Schedule").performClick()
         compose.onNodeWithText("Draft").assertIsDisplayed()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.getExternalFilesDir(null), "chu-37-events.png").outputStream().use {
@@ -94,7 +114,7 @@ class CenaEventsTest {
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
         val dependencies = ClientDependencies.appDemo()
         compose.setContent { App(dependencies, session = leader) }
-        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("Schedule").performClick()
         compose.onAllNodesWithText("Church Service").onFirst().performClick()
         compose.onNodeWithText("Edit").performClick()
         compose.onNodeWithText("Church Service").assertIsDisplayed()
@@ -118,16 +138,18 @@ class CenaEventsTest {
         compose.onNodeWithText("Daniel Agyemang").assertIsDisplayed()
     }
 
-    /** Rejects a reversed interval, then saves the corrected draft and its selected member together. */
+    /** Rejects a reversed interval and confirms the leader's self-assignment when saving the corrected draft. */
     @Test
     fun leaderCreatesDraftAfterCorrectingEventTimes() {
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
         val dependencies = ClientDependencies.appDemo()
         compose.setContent { App(dependencies, session = leader) }
-        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("Schedule").performClick()
         compose.onNodeWithText("+ New Event").performClick()
         compose.onAllNodesWithText("Select member").onFirst().performScrollTo().performClick()
-        compose.onNodeWithText("Daniel Agyemang").performClick()
+        compose.onNode(hasScrollToNodeAction() and hasAnyAncestor(isDialog()))
+            .performScrollToNode(hasText("Michael Osei"))
+        compose.onNodeWithText("Michael Osei").performClick()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.getExternalFilesDir(null), "chu-41-assign-members.png").outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
@@ -151,7 +173,9 @@ class CenaEventsTest {
         compose.onNodeWithText("Bring sheet music").assertIsDisplayed()
         compose.onNodeWithText("10:00 AM – 11:30 AM").assertIsDisplayed()
         compose.onNodeWithText("Front Entrance").assertIsDisplayed()
-        compose.onNodeWithText("Daniel Agyemang").assertIsDisplayed()
+        compose.onNodeWithText("Michael Osei").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Confirmed").assertIsDisplayed()
+        compose.onNodeWithText("Pending").assertDoesNotExist()
     }
 
     /** Shows the leader a published occurrence's notes, assigned members and open positions. */
@@ -160,7 +184,7 @@ class CenaEventsTest {
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
         val dependencies = ClientDependencies.appDemo()
         compose.setContent { App(dependencies, session = leader) }
-        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("Schedule").performClick()
         compose.onAllNodesWithText("Church Service").onFirst().performClick()
         compose.onNodeWithText("11815 118 Ave NW, Edmonton").assertIsDisplayed()
         compose.onNodeWithText("Assignments").assertIsDisplayed()

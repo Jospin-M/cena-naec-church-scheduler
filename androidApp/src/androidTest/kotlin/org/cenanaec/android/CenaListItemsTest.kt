@@ -62,7 +62,7 @@ class CenaListItemsTest {
         compose.onNodeWithTag("upcoming").assertHeightIsEqualTo(96.dp)
     }
 
-    /** Captures all three observed Schedule statuses, each retaining the independent 140dp baseline. */
+    /** Captures all three observed Schedule statuses, each retaining the independent 96dp baseline. */
     @Test
     fun captureScheduleGallery() {
         capture("schedule") {
@@ -75,7 +75,7 @@ class CenaListItemsTest {
                 }
             }
         }
-        repeat(3) { compose.onNodeWithTag("schedule-$it").assertHeightIsEqualTo(140.dp) }
+        repeat(3) { compose.onNodeWithTag("schedule-$it").assertHeightIsEqualTo(96.dp) }
     }
 
     /** Captures Published and Draft with their different typography and Draft-only chevron. */
@@ -90,8 +90,8 @@ class CenaListItemsTest {
                     "11815 118 Ave NW, Edmonton", CenaEventPublication.Draft, "Draft", {}, Modifier.testTag("draft"))
             }
         }
-        compose.onNodeWithTag("published").assertHeightIsEqualTo(104.dp)
-        compose.onNodeWithTag("draft").assertHeightIsEqualTo(104.dp)
+        compose.onNodeWithTag("published").assertHeightIsEqualTo(88.dp)
+        compose.onNodeWithTag("draft").assertHeightIsEqualTo(88.dp)
     }
 
     /** Captures roster, management, role, picker and read-only summary variants with original portraits. */
@@ -205,7 +205,7 @@ class CenaListItemsTest {
         compose.onNodeWithTag("unassigned").assertHasNoClickAction()
     }
 
-    /** Verifies long localized event content at double font scale grows instead of retaining a clipped 104dp box. */
+    /** Verifies long localized event content at double font scale grows instead of retaining a clipped 88dp box. */
     @Test
     fun largeEventTextCanGrowBeyondSourceBaseline() {
         compose.setContent {

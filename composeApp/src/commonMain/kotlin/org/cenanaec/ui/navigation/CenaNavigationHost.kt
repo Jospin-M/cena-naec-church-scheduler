@@ -34,7 +34,7 @@ fun rememberCenaNavigationState(session: FakeNavigationSession): CenaNavigationS
 /**
  * Hosts caller-supplied product screens with guarded navigation and per-entry saveable UI state.
  *
- * Both roles see all five source tabs at roots. Details/edit/preferences screens omit the bottom
+ * Both roles see four tabs at roots. Details/edit/preferences screens omit the bottom
  * bar as in Figma. Screens use rememberSaveable/rememberScrollState to retain local state across
  * tab switches and nested routes. Popped/cancelled entries and replaced sessions are evicted.
  * Callers handle Back with state.back(), root exit, persistence and product-screen composition.

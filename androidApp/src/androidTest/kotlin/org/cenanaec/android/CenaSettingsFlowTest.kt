@@ -6,9 +6,11 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.ui.App
 import org.cenanaec.ui.settings.CenaSettingsStore
 import org.junit.Assert.assertEquals
@@ -92,14 +94,43 @@ class CenaSettingsFlowTest {
         capture("chu-47-settings-leader")
     }
 
+    /** Formats the area code as it is entered and saves the chosen country with the profile. */
+    @Test
+    fun accountFormatsAreaCodeAndSavesCountrySelection() {
+        val dependencies = ClientDependencies.appDemo()
+        compose.setContent { App(dependencies) }
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Account Settings").performClick()
+        val phone = compose.onNodeWithContentDescription("Phone number")
+        phone.performTextReplacement("780")
+        phone.assertTextContains("(780)")
+        phone.performTextReplacement("7805550196")
+        phone.assertTextContains("(780) 555-0196")
+        compose.onNodeWithContentDescription("Country code: Canada +1").performClick()
+        capture("account-country-picker", compose.onNode(isDialog()))
+        compose.onNodeWithContentDescription("Search countries or codes").performTextInput("Franc")
+        compose.onNodeWithText("France").assertIsDisplayed()
+        compose.onNodeWithText("+33").assertIsDisplayed()
+        compose.onNodeWithText("France").performClick()
+        compose.onNodeWithContentDescription("Country code: France +33").assertIsDisplayed()
+        compose.onNodeWithText("Save Changes").performClick()
+        compose.onNodeWithText("Changes saved.").assertIsDisplayed()
+        val saved = runBlocking { dependencies.users.getUser("member-1") } as RepositoryResult.Success
+        assertEquals("FR", saved.value.phoneRegion)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Account Settings").performClick()
+        compose.onNodeWithContentDescription("Country code: France +33").assertIsDisplayed()
+    }
+
     /**
      * Saves the currently rendered app screen for visual review.
      * @param name File basename in the instrumented app's external files directory.
+     * @param node Screen or dialog node to capture.
      */
-    private fun capture(name: String) {
+    private fun capture(name: String, node: SemanticsNodeInteraction = compose.onRoot()) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.getExternalFilesDir(null), "$name.png").outputStream().use {
-            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+            node.captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
 }
