@@ -10,9 +10,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toLocalDateTime
 import org.cenanaec.shared.di.ClientDependencies
@@ -21,6 +23,7 @@ import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.state.*
 import org.cenanaec.ui.components.CenaNextAssignmentCard
+import org.cenanaec.ui.components.CenaLoadingSpinner
 import org.cenanaec.ui.components.CenaSecondaryButton
 import org.cenanaec.ui.components.CenaUpcomingAssignmentRow
 import org.cenanaec.ui.layout.*
@@ -72,15 +75,14 @@ fun CenaHomeContent(
             }
             CenaReadContent(
                 state.toReadPresentation(),
-                loading = { HomeReadMessage("Loading assignments", loading = true) },
+                loading = { HomePendingRead() },
                 error = { HomeReadMessage("Could not load assignments", onRetry = onRetry) },
                 content = { snapshot, status ->
                     val firstName = snapshot.user.displayName.trim().substringBefore(' ')
                     Text("Good morning, $firstName!", Modifier.semantics { heading() },
                         color = CenaTheme.colors.homeText, style = CenaTheme.typography.homeGreeting)
                     when (status) {
-                        SnapshotStatus.Current -> Unit
-                        SnapshotStatus.Refreshing -> HomeReadMessage("Refreshing assignments", loading = true)
+                        SnapshotStatus.Current, SnapshotStatus.Refreshing -> Unit
                         is SnapshotStatus.Failed -> HomeReadMessage("Could not refresh assignments", onRetry = onRetry)
                     }
                     val next = snapshot.next
@@ -122,15 +124,29 @@ fun CenaHomeContent(
 /**
  * Shows neutral read-state copy with optional screen-owned Retry.
  * @param message English Home status text.
- * @param loading Whether to expose indeterminate progress semantics.
  * @param onRetry Optional action to retry the read.
  */
 @Composable
-private fun HomeReadMessage(message: String, loading: Boolean = false, onRetry: (() -> Unit)? = null) {
+private fun HomeReadMessage(message: String, onRetry: (() -> Unit)? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s8)) {
-        Text(message, Modifier.cenaReadStatus(loading), color = CenaTheme.colors.homeText,
+        Text(message, Modifier.cenaReadStatus(), color = CenaTheme.colors.homeText,
             style = CenaTheme.typography.semiBold14)
         if (onRetry != null) CenaSecondaryButton("Retry", onRetry)
+    }
+}
+
+/** Delays the inline indicator so fast reads simply fill Home. Leaving the pending slot cancels the delay. */
+@Composable
+private fun HomePendingRead() {
+    var showIndicator by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(200)
+        showIndicator = true
+    }
+    if (showIndicator) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            CenaLoadingSpinner(Modifier.semantics { contentDescription = "Loading assignments" })
+        }
     }
 }
 

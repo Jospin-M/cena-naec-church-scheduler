@@ -18,8 +18,9 @@ repository emits and when Home is reopened or refreshed.
 The app launches with a fake member and three fictional future assignments. The
 app-only seed is anchored to its launch date; the deterministic repository test
 fixtures are unchanged. Home uses shared loading, error and retained-data patterns.
-The draft does not specify missing-state visuals, so those messages use neutral
-English copy and the existing retry button.
+Home opens immediately and observes data in place. A first read that lasts more
+than 200 ms shows a small transparent ring. Refresh keeps the existing content
+visible without an indicator. Errors use the existing retry button.
 
 “View all” selects Schedule. “View Details” and upcoming rows open the guarded
 Event Details route with the selected event and can return to Home. The other
