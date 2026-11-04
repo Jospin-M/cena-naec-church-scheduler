@@ -52,13 +52,40 @@ class CenaEventsTest {
         compose.onNodeWithText("No assignments").assertIsDisplayed()
         compose.onNodeWithText("Edit").performClick()
         compose.onNodeWithText("Edit Event").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Seminar").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("+ New Event").performClick()
         compose.onNodeWithText("Create Event").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Upcoming").assertIsSelected()
+    }
+
+    /** Saves edits to a published event, keeps its assignments, and prefills the latest data on reopening. */
+    @Test
+    fun leaderEditsPublishedEventAndCanCancelFurtherChanges() {
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        val dependencies = ClientDependencies.appDemo()
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Events").performClick()
+        compose.onAllNodesWithText("Church Service").onFirst().performClick()
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithText("Church Service").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Location").assertTextEquals("Example Community Hall")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "chu-40-edit-event.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithContentDescription("Location").performTextReplacement("Main hall")
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Main hall").assertIsDisplayed()
+        compose.onNodeWithText("Sam Member").assertIsDisplayed()
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithContentDescription("Location").assertTextEquals("Main hall")
+        compose.onNodeWithContentDescription("Location").performTextReplacement("Side hall")
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Main hall").assertIsDisplayed()
+        compose.onNodeWithText("Side hall").assertDoesNotExist()
     }
 
     /** Rejects a reversed interval, then saves the corrected event and its details as a draft. */

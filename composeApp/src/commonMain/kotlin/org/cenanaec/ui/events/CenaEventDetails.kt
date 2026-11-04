@@ -35,7 +35,7 @@ import org.jetbrains.compose.resources.painterResource
  * @param dependencies Local repository graph.
  * @param session Active user and team.
  * @param eventId Occurrence identity selected from Home, Schedule, or Events.
- * @param onEdit Optional guarded editor navigation supplied by the host.
+ * @param onEdit Optional guarded editor navigation receiving the currently displayed event.
  * @param onBack Returns to the originating tab.
  */
 @Composable
@@ -43,7 +43,7 @@ fun CenaEventDetails(
     dependencies: ClientDependencies,
     session: FakeNavigationSession,
     eventId: String,
-    onEdit: (() -> Unit)? = null,
+    onEdit: ((Event) -> Unit)? = null,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -56,7 +56,7 @@ fun CenaEventDetails(
     CenaScreen(topBar = {
         val event = if (presentation is ReadPresentation.Content) presentation.data.event else null
         val edit = if (onEdit != null && event != null && session.canManage(event.teamId)) {
-            CenaBarAction("Edit", onEdit)
+            CenaBarAction("Edit", { onEdit(event) })
         } else {
             null
         }
