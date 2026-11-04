@@ -11,6 +11,7 @@ import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.ui.home.CenaHome
 import org.cenanaec.ui.events.CenaEvents
 import org.cenanaec.ui.events.CenaEventDetails
+import org.cenanaec.ui.events.CenaCreateEvent
 import org.cenanaec.ui.schedule.CenaSchedule
 import org.cenanaec.ui.team.CenaTeamRoster
 import org.cenanaec.ui.layout.*
@@ -75,13 +76,19 @@ fun App(
                 },
                 onBack = { navigation.back() },
             )
-            is CenaRoute.EventEditor -> CenaScreen(topBar = {
-                CenaBackAppBar(
-                    CenaBarAction("Back", { navigation.cancelEdit() }),
-                    CenaBackBarStyle.EventDetails,
-                    title = if (route.event == null) "New Event" else "Edit Event",
-                )
-            }) {}
+            is CenaRoute.EventEditor -> if (route.event == null) {
+                CenaCreateEvent(dependencies, navigation.session) {
+                    if (navigation.currentEntry.id == entry.id) navigation.cancelEdit()
+                }
+            } else {
+                CenaScreen(topBar = {
+                    CenaBackAppBar(
+                        CenaBarAction("Back", { navigation.cancelEdit() }),
+                        CenaBackBarStyle.EventDetails,
+                        title = "Edit Event",
+                    )
+                }) {}
+            }
             else -> Unit
         }
     }
