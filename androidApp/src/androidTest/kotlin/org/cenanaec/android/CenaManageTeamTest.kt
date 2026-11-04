@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.cenanaec.shared.di.ClientDependencies
@@ -36,10 +37,12 @@ class CenaManageTeamTest {
         compose.onNodeWithText("sam@example.com").assertDoesNotExist()
         compose.onNodeWithContentDescription("Email address").performTextInput("New.Person@Example.COM")
         compose.onNodeWithText("Add").performClick()
+        closeSoftKeyboard()
         compose.onNodeWithText("new.person@example.com").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithContentDescription("Email address").performTextInput("new.person@example.com")
+        compose.onNodeWithContentDescription("Email address").performScrollTo().performTextInput("new.person@example.com")
         compose.onNodeWithText("Add").performClick()
         compose.onNodeWithText("This change conflicts with an existing approval or membership.").assertIsDisplayed()
+        closeSoftKeyboard()
         compose.onNodeWithText("Roles").performClick().assertIsSelected()
         compose.onNodeWithText("Roles content").assertIsDisplayed()
         compose.onNodeWithText("Team Members").performClick().assertIsSelected()

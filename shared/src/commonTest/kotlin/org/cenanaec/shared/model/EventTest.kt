@@ -21,12 +21,12 @@ class EventTest {
      * @throws IllegalArgumentException for an empty or reversed interval.
      *
      * @param startsAt Start instant; defaults to the first repeated autumn local hour.
-     * @param endsAt End instant; defaults to 2026-11-01T08:30:00Z independently of a supplied startsAt.
+     * @param endsAt End instant; defaults to 2025-11-02T08:30:00Z independently of a supplied startsAt.
      * @return An event with the fixture team/identity and the supplied positive interval.
      */
     private fun event(
-        startsAt: Instant = Instant.parse("2026-11-01T07:30:00Z"),
-        endsAt: Instant = Instant.parse("2026-11-01T08:30:00Z"),
+        startsAt: Instant = Instant.parse("2025-11-02T07:30:00Z"),
+        endsAt: Instant = Instant.parse("2025-11-02T08:30:00Z"),
     ) = Event(
         id = "service-1",
         teamId = "worship",
@@ -41,7 +41,7 @@ class EventTest {
      */
     @Test
     fun equalOrReversedEventBoundariesAreRejected() {
-        val start = Instant.parse("2026-11-01T07:30:00Z")
+        val start = Instant.parse("2025-11-02T07:30:00Z")
         assertFailsWith<IllegalArgumentException> { event(start, start) }
         assertFailsWith<IllegalArgumentException> { event(start, start - 1.hours) }
     }
@@ -58,7 +58,8 @@ class EventTest {
     }
 
     /**
-     * Uses the repeated Edmonton local hour during the autumn daylight-saving transition. Equal local wall times must still describe distinct instants one elapsed hour apart.
+     * Uses the historical November 2025 Edmonton transition so later time-zone rules do not
+     * change the fixture. Equal wall times must still describe distinct instants one hour apart.
      */
     @Test
     fun repeatedLocalTimesDuringFallBackStillHaveAPositiveElapsedDuration() {
@@ -77,11 +78,11 @@ class EventTest {
     @Test
     fun eventsCanCrossMidnightWithoutChangingTheOwningTeamOrDisplayZone() {
         val overnight = event(
-            startsAt = Instant.parse("2026-11-03T06:30:00Z"),
-            endsAt = Instant.parse("2026-11-03T08:30:00Z"),
+            startsAt = Instant.parse("2025-11-04T06:30:00Z"),
+            endsAt = Instant.parse("2025-11-04T08:30:00Z"),
         )
-        assertEquals("2026-11-02", overnight.startsAt.toLocalDateTime(overnight.timeZone).date.toString())
-        assertEquals("2026-11-03", overnight.endsAt.toLocalDateTime(overnight.timeZone).date.toString())
+        assertEquals("2025-11-03", overnight.startsAt.toLocalDateTime(overnight.timeZone).date.toString())
+        assertEquals("2025-11-04", overnight.endsAt.toLocalDateTime(overnight.timeZone).date.toString())
         assertEquals(2.hours, overnight.duration)
     }
 
