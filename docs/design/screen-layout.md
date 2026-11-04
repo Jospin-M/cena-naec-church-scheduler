@@ -2,7 +2,7 @@
 
 [CHU-30](https://linear.app/jospin-muhanuzi/issue/CHU-30/implement-screen-layout-conventions)
 provides shared Compose screen shells and app bars based on the [CENA/NAEC Figma draft](https://www.figma.com/design/kRYj6Vwvf1PWp9oblWo56g).
-Use these components in later product screens; the existing launch placeholder is unchanged.
+Use these components in product screens such as [Home](home.md).
 
 Use `CenaScreen` for forms and short content. Use `CenaLazyScreen` for long lists and
 give items stable keys. Each shell provides a single vertical scroller between optional

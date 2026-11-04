@@ -12,6 +12,6 @@ import org.cenanaec.shared.di.ClientDependencies
  *
  * @return A controller hosting App with its own graph; screens own their holder scopes.
  */
-fun MainViewController() = ClientDependencies.demo().let { dependencies ->
+fun MainViewController() = ClientDependencies.appDemo().let { dependencies ->
     ComposeUIViewController { App(dependencies) }
 }
