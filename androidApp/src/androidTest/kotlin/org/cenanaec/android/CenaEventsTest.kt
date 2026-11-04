@@ -30,9 +30,36 @@ class CenaEventsTest {
         compose.onNodeWithText("Past").performClick().assertIsSelected()
         compose.onNodeWithText("Prayer Service").assertDoesNotExist()
         compose.onNodeWithText("Evening Service").performClick()
+        compose.onNodeWithText("Publish").assertDoesNotExist()
+        compose.onNodeWithText("Unpublish").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Past").assertIsSelected()
         compose.onNodeWithText("Evening Service").assertIsDisplayed()
+    }
+
+    /** Publishes a draft and returns it to draft, updating the available action and event list. */
+    @Test
+    fun leaderCanPublishAndUnpublishAnEvent() {
+        val dependencies = ClientDependencies.appDemo()
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("Seminar").performClick()
+        compose.onNodeWithText("Unpublish").assertIsNotEnabled()
+        compose.onNodeWithText("Publish").performScrollTo().performClick()
+        compose.onNodeWithText("Publish").assertIsNotEnabled()
+        compose.onNodeWithText("Unpublish").assertIsEnabled()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "chu-43-event-publication.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Draft").assertDoesNotExist()
+        compose.onNodeWithText("Seminar").performClick()
+        compose.onNodeWithText("Unpublish").performScrollTo().performClick()
+        compose.onNodeWithText("Publish").assertIsEnabled()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Draft").assertIsDisplayed()
     }
 
     /** Leaders can open drafts and reach the guarded editor route from the list. */
