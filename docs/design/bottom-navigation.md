@@ -4,7 +4,8 @@ CHU-28 implements the reusable shared `CenaBottomNavigation` component from
 [CENA/NAEC - Mobile App UI](https://www.figma.com/design/kRYj6Vwvf1PWp9oblWo56g),
 Design System page. The source and its Developer Handoff specify the same five tabs
 for members and leaders: Home, Schedule, Events, Team, Settings. Role permissions
-belong to destination screens; routing and role-aware actions follow in CHU-29.
+belong to destination screens; the [CHU-29 navigation foundation](role-aware-navigation.md)
+provides guarded routes and role-aware actions for their integration.
 
 ## Source variants
 
@@ -47,7 +48,8 @@ no callback. No router, authentication state, or coroutine scope is created here
 
 The application router owns the selected tab, per-tab stacks and scroll restoration,
 and permissions inside screens. CHU-28 adds a shared component without inventing
-placeholder destination screens. CHU-29 wires application routing.
+placeholder destination screens. CHU-29 provides the shared host and guarded route APIs;
+the product-screen issues supply the completed screens.
 
 The default consumes safe drawing horizontal and bottom insets outside the source
 baseline. Compose's inset consumption avoids adding ancestor-consumed insets twice.
