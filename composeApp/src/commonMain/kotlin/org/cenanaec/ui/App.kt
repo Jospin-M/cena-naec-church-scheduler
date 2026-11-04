@@ -26,10 +26,16 @@ import org.cenanaec.ui.navigation.rememberCenaNavigationState
  * Launches the shared Home screen with the local demo member and guarded navigation.
  * Unimplemented destinations render only their heading; their product screens are separate issues.
  * @param dependencies Platform-owned session bindings; recomposition never constructs or resets them.
+ * @param systemBack Optional platform handler. It receives whether the current tab has a nested
+ * entry and a callback to pop that entry. At tab roots the platform handles Back normally.
  */
 @Composable
-fun App(dependencies: ClientDependencies) {
+fun App(
+    dependencies: ClientDependencies,
+    systemBack: @Composable (enabled: Boolean, onBack: () -> Unit) -> Unit = { _, _ -> },
+) {
     val navigation = rememberCenaNavigationState(FakeNavigationSession("member-1", "worship"))
+    systemBack(navigation.canGoBack) { navigation.back() }
     val labels = CenaNavigationLabels("Home", "Schedule", "Events", "Team", "Settings")
     App(dependencies, navigation, labels) { entry ->
         when (val route = entry.route) {
