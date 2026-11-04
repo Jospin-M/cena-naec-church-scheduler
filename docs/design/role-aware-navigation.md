@@ -3,8 +3,8 @@
 CHU-29
 adds fake-session policy, guarded typed routes and a shared Compose host. It follows
 the approved role and interaction notes in the Figma Developer Handoff (`36:114`,
-`36:138`) and Navigation & Flows. Product screens remain in CHU-32–51; the original
-platform launch placeholder remains until those screens are wired. No application
+`36:138`) and Navigation & Flows. [Home](home.md) is wired at launch; the other
+product screens are tracked separately. No application
 role-picker screen is added: Figma explicitly labels its launcher as review controls.
 
 ## Approved role behavior
