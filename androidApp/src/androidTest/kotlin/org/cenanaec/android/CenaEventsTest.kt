@@ -61,7 +61,7 @@ class CenaEventsTest {
         compose.onNodeWithText("Upcoming").assertIsSelected()
     }
 
-    /** Saves edits to a published event, keeps its assignments, and prefills the latest data on reopening. */
+    /** Saves edits to a published event and discards pending details and assignment changes on Cancel. */
     @Test
     fun leaderEditsPublishedEventAndCanCancelFurtherChanges() {
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
@@ -82,13 +82,16 @@ class CenaEventsTest {
         compose.onNodeWithText("Daniel Agyemang").assertIsDisplayed()
         compose.onNodeWithText("Edit").performClick()
         compose.onNodeWithContentDescription("Location").assertTextEquals("Main hall")
+        compose.onNodeWithText("Daniel Agyemang").performScrollTo().performClick()
+        compose.onNodeWithText("Unassigned").performClick()
         compose.onNodeWithContentDescription("Location").performTextReplacement("Side hall")
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Main hall").assertIsDisplayed()
         compose.onNodeWithText("Side hall").assertDoesNotExist()
+        compose.onNodeWithText("Daniel Agyemang").assertIsDisplayed()
     }
 
-    /** Rejects a reversed interval, then saves the corrected event and its details as a draft. */
+    /** Rejects a reversed interval, then saves the corrected draft and its selected member together. */
     @Test
     fun leaderCreatesDraftAfterCorrectingEventTimes() {
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
@@ -96,8 +99,10 @@ class CenaEventsTest {
         compose.setContent { App(dependencies, session = leader) }
         compose.onNodeWithText("Events").performClick()
         compose.onNodeWithText("+ New Event").performClick()
+        compose.onAllNodesWithText("Select member").onFirst().performScrollTo().performClick()
+        compose.onNodeWithText("Daniel Agyemang").performClick()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        File(context.getExternalFilesDir(null), "chu-39-create-event.png").outputStream().use {
+        File(context.getExternalFilesDir(null), "chu-41-assign-members.png").outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         compose.onNodeWithText("Church Service").performClick()
@@ -118,6 +123,8 @@ class CenaEventsTest {
         compose.onNodeWithText("Choir room").assertIsDisplayed()
         compose.onNodeWithText("Bring sheet music").assertIsDisplayed()
         compose.onNodeWithText("10:00 AM – 11:30 AM").assertIsDisplayed()
+        compose.onNodeWithText("Front Entrance").assertIsDisplayed()
+        compose.onNodeWithText("Daniel Agyemang").assertIsDisplayed()
     }
 
     /** Shows the leader a published occurrence's notes, assigned members and open positions. */

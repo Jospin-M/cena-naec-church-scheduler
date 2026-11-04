@@ -249,13 +249,59 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * @return Updated event, INVALID_INPUT for forbidden changes, NOT_FOUND for a removed
          * event, or CONFLICT when the baseline is stale.
          */
-        override suspend fun updateEvent(expected: Event, event: Event) = store.write {
-            if (event.id != expected.id || event.teamId != expected.teamId || event.status != expected.status) {
+        override suspend fun updateEvent(expected: Event, event: Event) =
+            saveEventWithAssignments(expected, event, emptyList())
+
+        /**
+         * Validates the event and every changed slot under the same store lock before publishing
+         * one replacement snapshot. Unchanged slots retain their responses and identities.
+         * Cancellation propagates without undoing a committed transaction.
+         * @param expected Event baseline, or null for a new event.
+         * @param event Event details to save.
+         * @param selections Slot changes with their previous assignee IDs.
+         * @return The stored event or a typed failure with no partial writes.
+         */
+        override suspend fun saveEventWithAssignments(
+            expected: Event?, event: Event, selections: List<EventAssignmentSelection>,
+        ) = store.write {
+            val current = events[event.id]
+            if (expected == null) {
+                if (current != null) return@write failed(CONFLICT)
+                if (event.teamId !in teams) return@write failed(INVALID_REFERENCE)
+            } else {
+                if (event.id != expected.id || event.teamId != expected.teamId || event.status != expected.status) {
+                    return@write failed(INVALID_INPUT)
+                }
+                if (current == null) return@write failed(NOT_FOUND)
+                if (current != expected) return@write failed(CONFLICT)
+            }
+            if (selections.distinctBy { it.positionId to it.slotId }.size != selections.size) {
                 return@write failed(INVALID_INPUT)
             }
-            val current = events[event.id] ?: return@write failed(NOT_FOUND)
-            if (current != expected) return@write failed(CONFLICT)
-            saved(event, copy(events = events + (event.id to event)))
+            if (selections.isEmpty()) return@write saved(event, copy(events = events + (event.id to event)))
+            val updated = assignments.toMutableMap()
+            for (selection in selections) {
+                if (positions[selection.positionId]?.teamId != event.teamId ||
+                    (selection.userId != null && !hasMembership(event.teamId, selection.userId))
+                ) return@write failed(INVALID_REFERENCE)
+                val slotId = selection.slotId
+                if (slotId == null) {
+                    if (selection.previousUserId != null || selection.userId == null) return@write failed(INVALID_INPUT)
+                    val id = "event-slot:${event.id.length}:${event.id}:${selection.positionId}"
+                    if (id in updated || updated.values.any {
+                            it.eventId == event.id && it.positionId == selection.positionId
+                        }
+                    ) return@write failed(CONFLICT)
+                    updated[id] = Assignment(id, event.id, selection.positionId, selection.userId)
+                } else {
+                    val slot = updated[slotId] ?: return@write failed(CONFLICT)
+                    if (slot.eventId != event.id || slot.positionId != selection.positionId ||
+                        slot.userId != selection.previousUserId
+                    ) return@write failed(CONFLICT)
+                    if (slot.userId != selection.userId) updated[slotId] = slot.assignTo(selection.userId)
+                }
+            }
+            saved(event, copy(events = events + (event.id to event), assignments = updated))
         }
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.
