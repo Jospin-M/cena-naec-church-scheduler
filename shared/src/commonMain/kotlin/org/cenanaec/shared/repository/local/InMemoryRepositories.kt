@@ -239,6 +239,24 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
             if (events[event.id]?.let { it.teamId != event.teamId } == true) return@write failed(CONFLICT)
             saved(event, copy(events = events + (event.id to event)))
         }
+
+        /**
+         * Updates details atomically against the editor's baseline without recreating deleted events.
+         * Assignments are retained. Invalid identity, ownership, or status changes fail before writing.
+         * Cancellation propagates and does not undo a committed update.
+         * @param expected Original snapshot used to detect concurrent writes.
+         * @param event Validated replacement for the same event and publication state.
+         * @return Updated event, INVALID_INPUT for forbidden changes, NOT_FOUND for a removed
+         * event, or CONFLICT when the baseline is stale.
+         */
+        override suspend fun updateEvent(expected: Event, event: Event) = store.write {
+            if (event.id != expected.id || event.teamId != expected.teamId || event.status != expected.status) {
+                return@write failed(INVALID_INPUT)
+            }
+            val current = events[event.id] ?: return@write failed(NOT_FOUND)
+            if (current != expected) return@write failed(CONFLICT)
+            saved(event, copy(events = events + (event.id to event)))
+        }
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.
          *

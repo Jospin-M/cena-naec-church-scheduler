@@ -96,13 +96,18 @@ class CenaNavigationState(initialSession: FakeNavigationSession) {
     /**
      * Opens a guarded leader route from its approved source; event mutations remain screen-owned.
      * @param action Route-producing action; publication/deletion actions have no route and return false.
+     * @param event Latest details snapshot for Edit Event, when supplied. It must match the active occurrence.
      * @return True when an authorized route was pushed, otherwise false without side effects.
      */
-    fun open(action: CenaLeaderAction): Boolean {
+    fun open(action: CenaLeaderAction, event: Event? = null): Boolean {
         if (!isAvailable(action)) return false
         val route = when (action) {
             CenaLeaderAction.NewEvent -> CenaRoute.EventEditor()
-            CenaLeaderAction.EditEvent -> CenaRoute.EventEditor((currentEntry.route as CenaRoute.EventDetails).event)
+            CenaLeaderAction.EditEvent -> {
+                val selected = (currentEntry.route as CenaRoute.EventDetails).event
+                if (event != null && (event.id != selected.id || event.teamId != selected.teamId)) return false
+                CenaRoute.EventEditor(event ?: selected)
+            }
             CenaLeaderAction.ManageTeam -> CenaRoute.ManageTeam
             CenaLeaderAction.ManageRoles -> CenaRoute.ManageRoles
             else -> return false

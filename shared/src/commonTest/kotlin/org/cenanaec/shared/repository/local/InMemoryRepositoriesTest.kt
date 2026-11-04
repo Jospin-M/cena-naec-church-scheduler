@@ -217,6 +217,20 @@ class InMemoryRepositoriesTest {
         assertEquals(2, results.size)
     }
 
+    /** Stale editors cannot overwrite publication changes or recreate an event after deletion. */
+    @Test
+    fun eventUpdateRequiresCurrentExistingSnapshot() = runTest {
+        val repositories = repositories()
+        val draft = seed.events.last()
+        val published = repositories.events.publishEvent(draft.id).value()
+        assertEquals(failure(CONFLICT), repositories.events.updateEvent(draft, draft.copy(title = "Stale edit")))
+        val edited = published.copy(title = "Updated event")
+        assertEquals(edited, repositories.events.updateEvent(published, edited).value())
+        assertEquals(edited, repositories.events.getEvent(draft.id).value())
+        repositories.events.removeEvent(draft.id).value()
+        assertEquals(failure(NOT_FOUND), repositories.events.updateEvent(edited, edited.copy(title = "Removed")))
+    }
+
     /**
      * Attempts parent deletion while dependent slots/declarations exist, then removes them explicitly. Conflicts must prevent cascades, and repeated deletion must report NOT_FOUND.
      */
