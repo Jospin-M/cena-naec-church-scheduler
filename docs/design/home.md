@@ -24,8 +24,8 @@ visible without an indicator. Errors use the existing retry button.
 
 “View all” selects Schedule. “View Details” and upcoming rows open the guarded
 Event Details route with the selected event and can return to Home. [My Schedule](schedule.md)
-shows the member's assigned events. The remaining tabs and details route show a
-heading until their product screens are implemented. The read holder closes when
+shows the member's assigned events, and [Event Details](member-event-details.md)
+shows the selected event and its assignments. The read holder closes when
 Home leaves composition.
 
 The Android tests exercise the app launch, both event entry points and the
