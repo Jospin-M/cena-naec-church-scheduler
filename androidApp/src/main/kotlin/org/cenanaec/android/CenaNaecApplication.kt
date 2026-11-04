@@ -12,5 +12,5 @@ import org.cenanaec.shared.di.ClientDependencies
  */
 class CenaNaecApplication : Application() {
     /** Session bindings shared by activities in this application process. */
-    val dependencies: ClientDependencies by lazy { ClientDependencies.demo() }
+    val dependencies: ClientDependencies by lazy { ClientDependencies.appDemo() }
 }

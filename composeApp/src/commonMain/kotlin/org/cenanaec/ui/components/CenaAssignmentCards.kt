@@ -45,12 +45,13 @@ data class CenaDateLabels(val month: String, val day: String, val weekday: Strin
  * @param detailsLabel Localized action text and accessible button name.
  * @param onDetails Enabled action callback; screen owns navigation and lifecycle.
  * @param modifier Card layout; source width is 361dp within the Home gutter.
+ * @param confirmed Whether the response is accepted; false omits the source confirmation dot.
  */
 @Composable
 fun CenaNextAssignmentCard(
     heading: String, dateLabel: String, positionLabel: String, timeLabel: String,
     locationLabel: String, confirmationLabel: String, detailsLabel: String,
-    onDetails: () -> Unit, modifier: Modifier = Modifier,
+    onDetails: () -> Unit, modifier: Modifier = Modifier, confirmed: Boolean = true,
 ) {
     Column(
         modifier.clip(CenaTheme.shapes.r8).background(CenaListColors.card)
@@ -68,8 +69,12 @@ fun CenaNextAssignmentCard(
             CenaSourceArtwork(Res.drawable.chu27_card_location, 14.dp, 18.dp)
             Text(locationLabel, color = CenaListColors.cardLocation, style = CenaTheme.typography.regular12)
         }
-        Row(Modifier.fillMaxWidth().heightIn(min = 17.dp), horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s6)) {
-            CenaSourceArtwork(Res.drawable.chu27_card_confirmed, 8.dp)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 17.dp),
+            horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s6),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (confirmed) CenaSourceArtwork(Res.drawable.chu27_card_confirmed, 8.dp)
             Text(confirmationLabel, color = CenaTheme.colors.screen, style = CenaTheme.typography.medium12)
         }
         Box(

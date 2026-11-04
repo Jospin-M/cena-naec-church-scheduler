@@ -178,6 +178,9 @@ scrolling, pinned bars and safe-area ownership.
 See [shared read states](docs/design/read-states.md) for loading, empty, error,
 and content slots that preserve successful data during refresh.
 
+See [Home](docs/design/home.md) for the launch screen, demo assignment selection,
+and guarded navigation to Schedule and event details.
+
 ## Configuration and security
 
 Do not commit `local.properties`, signing files, provisioning profiles, credentials,
