@@ -148,7 +148,7 @@ private fun HomePendingRead() {
  * @param long Whether to include the full month and weekday.
  * @return Source-style full or abbreviated date label.
  */
-private fun homeDate(date: LocalDateTime, long: Boolean): String {
+internal fun homeDate(date: LocalDateTime, long: Boolean): String {
     val month = date.month.name.lowercase().replaceFirstChar { it.uppercaseChar() }
     val weekday = date.dayOfWeek.name.lowercase().replaceFirstChar { it.uppercaseChar() }
     return if (long) "$weekday, $month ${date.day}, ${date.year}" else "${month.take(3)} ${date.day}, ${date.year}"
