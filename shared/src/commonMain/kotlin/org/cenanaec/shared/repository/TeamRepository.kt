@@ -46,6 +46,30 @@ interface TeamRepository {
     fun observeMembers(teamId: String): Flow<RepositoryResult<List<TeamMembership>>>
 
     /**
+     * Observes the team's sorted email allowlist until collection is cancelled.
+     * @param teamId Team owning the allowlist.
+     * @return Current normalized addresses or an expected failure.
+     */
+    fun observeAllowedEmails(teamId: String): Flow<RepositoryResult<List<String>>>
+
+    /**
+     * Records local approval for a trimmed, case-normalized email address.
+     * Invalid addresses, existing members, and duplicate approvals leave the allowlist intact.
+     * @param teamId Team owning the allowlist.
+     * @param email Address entered by the leader.
+     * @return The normalized address or an expected failure. Cancellation propagates.
+     */
+    suspend fun allowEmail(teamId: String, email: String): RepositoryResult<String>
+
+    /**
+     * Revokes a pending approval independently of membership.
+     * @param teamId Team owning the allowlist.
+     * @param email Address to normalize and remove.
+     * @return Success after removal or an expected failure. Cancellation propagates.
+     */
+    suspend fun removeAllowedEmail(teamId: String, email: String): RepositoryResult<Unit>
+
+    /**
      * Reads one team snapshot without establishing an observation.
      * A missing ID produces NOT_FOUND and a temporary storage failure produces
      * UNAVAILABLE. The suspending read is non-blocking and propagates cancellation.
