@@ -4,6 +4,20 @@ import kotlinx.coroutines.flow.Flow
 import org.cenanaec.shared.model.Event
 
 /**
+ * One pending change to the assignee of an event position.
+ * @property positionId Position within the event's team.
+ * @property slotId Existing assignment ID, or null when filling a position without a slot.
+ * @property previousUserId Assignee observed when editing began, or null for an empty position.
+ * @property userId New assignee, or null to clear the existing slot.
+ */
+data class EventAssignmentSelection(
+    val positionId: String,
+    val slotId: String?,
+    val previousUserId: String?,
+    val userId: String?,
+)
+
+/**
  * Team-event storage boundary, including explicit publication and non-cascading deletion.
  *
  * Implementations return domain models and typed expected failures, not transport DTOs.
@@ -64,6 +78,20 @@ interface EventRepository {
      * @return The updated event or an expected failure.
      */
     suspend fun updateEvent(expected: Event, event: Event): RepositoryResult<Event>
+
+    /**
+     * Saves event details and the selected assignment changes in one transaction.
+     * Validates team membership and position ownership. Rejects stale events and assignees,
+     * and leaves both event and assignments intact on failure. Changed assignees start pending.
+     * Cancellation propagates and does not roll back an already committed save.
+     * @param expected Existing editor baseline, or null when creating a new event.
+     * @param event Event details to store.
+     * @param selections Only the positions or slots whose assignee changed.
+     * @return The stored event or a typed failure.
+     */
+    suspend fun saveEventWithAssignments(
+        expected: Event?, event: Event, selections: List<EventAssignmentSelection>,
+    ): RepositoryResult<Event>
 
     /**
      * Atomically marks an existing event PUBLISHED without sending notifications.
