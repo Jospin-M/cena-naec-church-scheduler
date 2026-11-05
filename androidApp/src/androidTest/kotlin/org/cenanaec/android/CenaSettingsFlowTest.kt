@@ -104,10 +104,11 @@ class CenaSettingsFlowTest {
         val phone = compose.onNodeWithContentDescription("Phone number")
         phone.performTextReplacement("780")
         phone.assertTextContains("(780)")
-        phone.performTextReplacement("7805550196")
+        phone.performTextReplacement("780555019612")
         phone.assertTextContains("(780) 555-0196")
         compose.onNodeWithContentDescription("Country code: Canada +1").performClick()
-        capture("account-country-picker", compose.onNode(isDialog()))
+        compose.onNode(isDialog()).assertDoesNotExist()
+        capture("account-country-picker")
         compose.onNodeWithContentDescription("Search countries or codes").performTextInput("Franc")
         compose.onNodeWithText("France").assertIsDisplayed()
         compose.onNodeWithText("+33").assertIsDisplayed()
@@ -117,6 +118,7 @@ class CenaSettingsFlowTest {
         compose.onNodeWithText("Changes saved.").assertIsDisplayed()
         val saved = runBlocking { dependencies.users.getUser("member-1") } as RepositoryResult.Success
         assertEquals("FR", saved.value.phoneRegion)
+        assertEquals("7805550196", saved.value.phoneNumber?.filter(Char::isDigit))
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithText("Account Settings").performClick()
         compose.onNodeWithContentDescription("Country code: France +33").assertIsDisplayed()
@@ -125,12 +127,11 @@ class CenaSettingsFlowTest {
     /**
      * Saves the currently rendered app screen for visual review.
      * @param name File basename in the instrumented app's external files directory.
-     * @param node Screen or dialog node to capture.
      */
-    private fun capture(name: String, node: SemanticsNodeInteraction = compose.onRoot()) {
+    private fun capture(name: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.getExternalFilesDir(null), "$name.png").outputStream().use {
-            node.captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
     }
 }

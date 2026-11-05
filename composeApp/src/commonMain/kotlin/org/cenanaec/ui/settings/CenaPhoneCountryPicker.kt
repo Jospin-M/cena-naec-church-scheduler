@@ -1,16 +1,19 @@
 package org.cenanaec.ui.settings
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
@@ -24,12 +27,12 @@ import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.theme.CenaTheme
 
 /**
- * Shows the offline geographic dialing list, filterable by country name or calling code.
- * @param onDismiss Closes the picker without a change.
+ * Expands the offline dialing list under the phone field, with the current region highlighted.
+ * @param selected Selected region, used to position the initial scroll and mark its row.
  * @param onSelect Receives the selected geographic region, including regions sharing a code.
  */
 @Composable
-internal fun CenaPhoneCountryPicker(onDismiss: () -> Unit, onSelect: (CenaDialingRegion) -> Unit) {
+internal fun CenaPhoneCountryPicker(selected: CenaDialingRegion, onSelect: (CenaDialingRegion) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val filter = query.trim()
     val regions = remember(filter) {
@@ -39,34 +42,36 @@ internal fun CenaPhoneCountryPicker(onDismiss: () -> Unit, onSelect: (CenaDialin
                 it.callingCode.startsWith(dialingPrefix)
         }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Country code") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CenaTextField(query, { query = it }, "Search countries or codes")
-                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+    Surface(Modifier.fillMaxWidth(), shape = CenaTheme.shapes.r5, shadowElevation = 4.dp,
+        color = CenaTheme.colors.screen) {
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            CenaTextField(query, { query = it }, "Search countries or codes", minHeight = 38.dp)
+            key(filter) {
+                val start = if (filter.isEmpty()) (regions.indexOf(selected) - 2).coerceAtLeast(0) else 0
+                val scroll = rememberLazyListState(initialFirstVisibleItemIndex = start)
+                LazyColumn(Modifier.heightIn(max = 192.dp).selectableGroup(), state = scroll) {
                     if (regions.isEmpty()) {
                         item { Text("No matching countries", Modifier.padding(vertical = 12.dp)) }
                     }
                     items(regions, key = CenaDialingRegion::id) { region ->
+                        val active = region.id == selected.id
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .clickable(role = Role.Button) { onSelect(region) }
-                                .padding(vertical = 8.dp),
+                                .background(if (active) Color(0xFFE0ECFA) else Color.Transparent)
+                                .selectable(selected = active, role = Role.RadioButton) { onSelect(region) }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CenaCountryFlag(region)
-                            Text(region.name, Modifier.weight(1f), style = CenaTheme.typography.regular14)
                             Text(region.callingCode, style = CenaTheme.typography.semiBold15)
+                            Text(region.name, Modifier.weight(1f), style = CenaTheme.typography.regular14)
                         }
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+        }
+    }
 }
 
 /**

@@ -19,7 +19,7 @@ class CenaHomeTest {
         compose.onNodeWithText("Good morning, Daniel!").assertDoesNotExist()
         compose.onNodeWithText("NEXT ASSIGNMENT").assertIsDisplayed()
         compose.onNodeWithText("Front Entrance").assertIsDisplayed()
-        compose.onNodeWithText("Confirmed").assertIsDisplayed()
+        compose.onNodeWithText("Pending").assertIsDisplayed()
         compose.onNodeWithText("Church Service").assertIsDisplayed()
         compose.onNodeWithText("Prayer Service").assertIsDisplayed()
         compose.onNodeWithText("Home").assertIsSelected()

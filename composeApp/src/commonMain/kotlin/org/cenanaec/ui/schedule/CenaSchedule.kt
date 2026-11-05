@@ -23,10 +23,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.toLocalDateTime
-import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.AvailabilityStatus
 import org.cenanaec.shared.model.Event
-import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.state.*
 import org.cenanaec.ui.components.*
 import org.cenanaec.ui.home.homeTimeRange
@@ -38,16 +36,12 @@ import org.jetbrains.compose.resources.painterResource
 
 /**
  * Renders the member's Schedule with independent scroll positions for Upcoming and Past.
- * The observer and pending writes belong to this screen and are cancelled on disposal.
- * @param dependencies Local graph supplying assigned events and declarations.
- * @param session Active user and team.
+ * The app retains the observation and submitted writes across navigation and closes it on session exit.
+ * @param holder Session-owned assignment and declaration state.
  * @param onDetails Opens the selected event through the navigation guard.
  */
 @Composable
-fun CenaSchedule(dependencies: ClientDependencies, session: FakeNavigationSession, onDetails: (Event) -> Unit) {
-    val scope = rememberCoroutineScope()
-    val holder = remember(dependencies, session, scope) { ScheduleStateHolder(dependencies, session, scope) }
-    DisposableEffect(holder) { onDispose { holder.close() } }
+internal fun CenaSchedule(holder: ScheduleStateHolder, onDetails: (Event) -> Unit) {
     val read by holder.state.collectAsState()
     val write by holder.mutation.collectAsState()
     var past by rememberSaveable { mutableStateOf(false) }

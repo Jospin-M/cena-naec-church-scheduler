@@ -22,6 +22,7 @@ import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.model.EventStatus
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.state.SnapshotStatus
+import org.cenanaec.shared.state.EventsStateHolder
 import org.cenanaec.shared.state.toReadPresentation
 import org.cenanaec.ui.components.*
 import org.cenanaec.ui.home.homeTimeRange
@@ -31,23 +32,22 @@ import org.cenanaec.ui.schedule.ScheduleTabs
 import org.cenanaec.ui.theme.CenaTheme
 
 /**
- * Observes the active team's event list until this screen is disposed. Each time tab retains its
+ * Displays the active team's retained event list. Each time tab retains its
  * own scroll position. Events starting at the current instant belong to Upcoming.
  * @param dependencies Team event repository bindings and clock.
  * @param session Active viewer whose role determines draft visibility.
+ * @param holder Session-owned event observation, closed when the app changes session.
  * @param onDetails Opens a visible event through the caller's navigation guard.
  * @param newEvent Optional guarded editor action supplied by a host with an editor destination.
  */
 @Composable
-fun CenaEvents(
+internal fun CenaEvents(
     dependencies: ClientDependencies,
     session: FakeNavigationSession,
+    holder: EventsStateHolder,
     onDetails: (Event) -> Unit,
     newEvent: (() -> Unit)? = null,
 ) {
-    val scope = rememberCoroutineScope()
-    val holder = remember(dependencies, session, scope) { dependencies.events(session.teamId, scope) }
-    DisposableEffect(holder) { onDispose { holder.close() } }
     val read by holder.state.collectAsState()
     var past by rememberSaveable { mutableStateOf(false) }
     val upcomingScroll = rememberLazyListState()
