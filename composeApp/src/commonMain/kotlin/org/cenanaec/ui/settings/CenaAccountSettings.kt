@@ -1,7 +1,6 @@
 package org.cenanaec.ui.settings
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,7 +63,7 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
     var firstName by rememberSaveable(profile.id) { mutableStateOf(profile.displayName.substringBefore(' ')) }
     var lastName by rememberSaveable(profile.id) { mutableStateOf(profile.displayName.substringAfter(' ', "")) }
     var email by rememberSaveable(profile.id) { mutableStateOf(profile.email.orEmpty()) }
-    val initialDigits = profile.phoneNumber.orEmpty().filter(Char::isDigit)
+    val initialDigits = profile.phoneNumber.orEmpty().filter(Char::isDigit).take(10)
     var phone by rememberSaveable(profile.id) { mutableStateOf(initialDigits) }
     var regionId by rememberSaveable(profile.id) { mutableStateOf(profile.phoneRegion ?: "CA") }
     var showCountryPicker by rememberSaveable(profile.id) { mutableStateOf(false) }
@@ -72,6 +72,7 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
     var feedback by rememberSaveable(profile.id) { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
     CenaScreen(
         topBar = { CenaSettingsHeader("Account Settings", onBack, 48.dp) },
         footer = {
@@ -134,32 +135,37 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), enabled = !saving,
                 )
             }
-            AccountRow("Phone Number") {
-                Row(
-                    Modifier.width(88.dp).heightIn(min = 38.dp)
-                        .border(1.dp, CenaTheme.colors.authBorder, CenaTheme.shapes.r5)
-                        .clickable(enabled = !saving, role = Role.Button) { showCountryPicker = true }
-                        .semantics { contentDescription = "Country code: ${region.name} ${region.callingCode}" },
-                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CenaCountryFlag(region)
-                    Text(region.callingCode, style = CenaTheme.typography.regular11Line17)
-                    Image(painterResource(Res.drawable.chu48_chevron), null, Modifier.size(8.dp, 5.dp))
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Phone number", style = CenaTheme.typography.regular11Line17)
                 CenaTextField(
-                    phone, { phone = it.filter(Char::isDigit) }, "Phone number", Modifier.weight(1f), minHeight = 38.dp,
+                    phone, { phone = it.filter(Char::isDigit).take(10) }, "Phone number", Modifier.fillMaxWidth(),
+                    minHeight = 44.dp,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), enabled = !saving,
                     visualTransformation = if (region.callingCode == "+1") CenaNorthAmericanPhoneFormat else VisualTransformation.None,
+                    leadingIcon = {
+                        Row(
+                            Modifier.heightIn(min = 44.dp).clickable(enabled = !saving, role = Role.Button) {
+                                focusManager.clearFocus()
+                                showCountryPicker = !showCountryPicker
+                            }.semantics { contentDescription = "Country code: ${region.name} ${region.callingCode}" },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CenaCountryFlag(region)
+                            Image(painterResource(Res.drawable.chu48_chevron), null, Modifier.size(8.dp, 5.dp))
+                            Text(region.callingCode, style = CenaTheme.typography.semiBold15)
+                        }
+                    },
                 )
+                if (showCountryPicker) {
+                    CenaPhoneCountryPicker(region) {
+                        focusManager.clearFocus()
+                        regionId = it.id
+                        showCountryPicker = false
+                    }
+                }
             }
             feedback?.let { Text(it, style = CenaTheme.typography.regular15) }
-        }
-    }
-    if (showCountryPicker) {
-        CenaPhoneCountryPicker(onDismiss = { showCountryPicker = false }) {
-            regionId = it.id
-            showCountryPicker = false
         }
     }
 }

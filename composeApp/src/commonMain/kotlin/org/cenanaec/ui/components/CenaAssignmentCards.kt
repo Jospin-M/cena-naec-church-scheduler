@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.cenanaec.ui.resources.*
@@ -41,17 +42,17 @@ data class CenaDateLabels(val month: String, val day: String, val weekday: Strin
  * @param positionLabel Assigned role/position.
  * @param timeLabel Formatted time range.
  * @param locationLabel Address shown beside the original location artwork.
- * @param confirmationLabel Localized confirmation text; the green dot represents this observed state only.
+ * @param confirmationLabel Localized availability text.
  * @param detailsLabel Localized action text and accessible button name.
  * @param onDetails Enabled action callback; screen owns navigation and lifecycle.
  * @param modifier Card layout; source width is 361dp within the Home gutter.
- * @param confirmed Whether the response is accepted; false omits the source confirmation dot.
+ * @param statusColor Color of the dot for the current availability state.
  */
 @Composable
 fun CenaNextAssignmentCard(
     heading: String, dateLabel: String, positionLabel: String, timeLabel: String,
     locationLabel: String, confirmationLabel: String, detailsLabel: String,
-    onDetails: () -> Unit, modifier: Modifier = Modifier, confirmed: Boolean = true,
+    onDetails: () -> Unit, modifier: Modifier = Modifier, statusColor: Color = Color(0xFF44B77C),
 ) {
     Column(
         modifier.clip(CenaTheme.shapes.r8).background(CenaListColors.card)
@@ -59,7 +60,7 @@ fun CenaNextAssignmentCard(
         verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s17),
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 17.dp), horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s7)) {
-            CenaSourceArtwork(Res.drawable.chu27_card_calendar, 16.dp)
+            CenaSourceArtwork(Res.drawable.chu28_settings_calendar, 16.dp, tint = CenaTheme.colors.screen)
             Text(heading, color = CenaTheme.colors.screen, style = CenaTheme.typography.semiBold11)
         }
         Text(dateLabel, color = CenaTheme.colors.screen, style = CenaTheme.typography.regular17)
@@ -74,7 +75,7 @@ fun CenaNextAssignmentCard(
             horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s6),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (confirmed) CenaSourceArtwork(Res.drawable.chu27_card_confirmed, 8.dp)
+            CenaSourceArtwork(Res.drawable.chu27_card_confirmed, 8.dp, tint = statusColor)
             Text(confirmationLabel, color = CenaTheme.colors.screen, style = CenaTheme.typography.medium12)
         }
         Box(

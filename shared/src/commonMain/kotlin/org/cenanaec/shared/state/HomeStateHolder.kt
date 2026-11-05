@@ -9,14 +9,20 @@ import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.RepositoryResult
 
 /** One of the active user's upcoming assignments, joined with its event and position. */
-data class HomeAssignment(val event: Event, val position: Position, val response: AssignmentResponse)
+data class HomeAssignment(
+    val event: Event,
+    val position: Position,
+    val response: AssignmentResponse,
+    val availability: AvailabilityStatus? = null,
+    val selfConfirmed: Boolean = false,
+)
 
 /** Home's last successful profile and ordered assignment preview. */
 data class HomeSnapshot(val user: User, val next: HomeAssignment?, val upcoming: List<HomeAssignment>)
 
 /**
- * Observes the profile, events, positions and assignments for one Home screen.
- * Refresh preserves the previous snapshot; closing or parent cancellation stops all four reads.
+ * Observes the profile, events, positions, assignments and Schedule choices for one session.
+ * Refresh preserves the previous snapshot; closing or parent cancellation stops the reads.
  * @param dependencies Existing session graph and injected clock.
  * @param session Explicit fake user/team context; only the active user's published assignments are shown.
  * @param scope Screen-owned UI coroutine scope, which must have a Job.
@@ -28,8 +34,10 @@ class HomeStateHolder(dependencies: ClientDependencies, session: FakeNavigationS
             dependencies.events.observeEvents(session.teamId),
             dependencies.positions.observePositions(session.teamId),
             dependencies.assignments.observeAssignmentsForUser(session.userId),
-        ) { user, events, positions, assignments ->
-            val failure = listOf(user, events, positions, assignments).filterIsInstance<RepositoryResult.Failure>().firstOrNull()
+            dependencies.availability.observeAvailability(session.teamId, session.userId),
+        ) { user, events, positions, assignments, availability ->
+            val failure = listOf(user, events, positions, assignments, availability)
+                .filterIsInstance<RepositoryResult.Failure>().firstOrNull()
             failure ?: RepositoryResult.Success(
                 selectHomeAssignments(
                     (user as RepositoryResult.Success).value,
@@ -38,6 +46,7 @@ class HomeStateHolder(dependencies: ClientDependencies, session: FakeNavigationS
                     (positions as RepositoryResult.Success).value,
                     (assignments as RepositoryResult.Success).value,
                     dependencies.environment.now(),
+                    (availability as RepositoryResult.Success).value,
                 ),
             )
         }
@@ -53,6 +62,7 @@ class HomeStateHolder(dependencies: ClientDependencies, session: FakeNavigationS
  * @param positions Candidate position snapshots.
  * @param assignments Candidate slots, possibly unsorted or missing related records.
  * @param now Injected cutoff; events starting exactly now are included.
+ * @param availability The current user's declarations for matching event intervals.
  * @return A profile with the next assignment and up to two additional upcoming rows.
  */
 internal fun selectHomeAssignments(
@@ -62,7 +72,9 @@ internal fun selectHomeAssignments(
     positions: List<Position>,
     assignments: List<Assignment>,
     now: Instant,
+    availability: List<Availability> = emptyList(),
 ): HomeSnapshot {
+    val declarations = availability.associateBy(Availability::id)
     val eventIndex = events.filter {
         it.teamId == session.teamId && it.status == EventStatus.PUBLISHED && it.startsAt >= now
     }.associateBy(Event::id)
@@ -72,7 +84,10 @@ internal fun selectHomeAssignments(
         .mapNotNull { slot ->
             val event = eventIndex[slot.eventId] ?: return@mapNotNull null
             val position = positionIndex[slot.positionId] ?: return@mapNotNull null
-            slot.id to HomeAssignment(event, position, slot.response)
+            val choice = declarations[scheduleAvailabilityId(session, event.id)]?.takeIf {
+                it.startsAt == event.startsAt && it.endsAt == event.endsAt
+            }
+            slot.id to HomeAssignment(event, position, slot.response, choice?.status, slot.selfConfirmed)
         }
         .sortedWith(compareBy({ it.second.event.startsAt }, { it.second.event.id },
             { it.second.response != AssignmentResponse.ACCEPTED }, { it.first }))
