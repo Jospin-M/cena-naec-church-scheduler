@@ -14,7 +14,7 @@ enum class CenaLeaderAction { NewEvent, EditEvent, PublishEvent, UnpublishEvent,
 
 /** Typed routes; event details keep their originating tab rather than creating an Assignment Details route. */
 sealed interface CenaRoute {
-    /** Top-level screen belonging to one of the five visible tabs. */
+    /** Top-level screen belonging to one of the four visible tabs. */
     data class Root(val destination: CenaDestination) : CenaRoute
     /** Read-only for members; management controls are available only through current-session guards. */
     data class EventDetails(val event: Event) : CenaRoute
@@ -32,7 +32,7 @@ sealed interface CenaRoute {
 data class CenaNavigationEntry(val id: Long, val route: CenaRoute)
 
 /**
- * Main-thread-owned, observable fake-session navigation with independent stacks for all five tabs.
+ * Main-thread-owned, observable fake-session navigation with independent stacks for all four tabs.
  *
  * No repository writes, authentication, coroutine scopes or platform APIs are created here.
  * Route entry guards complement hidden controls and recheck the live session on every activation.
@@ -59,7 +59,7 @@ class CenaNavigationState(initialSession: FakeNavigationSession) {
 
     /**
      * Switches tabs without resetting any stack or screen state; active-tab reselection is a no-op.
-     * @param destination One of the five tabs available to both roles.
+     * @param destination One of the four tabs available to both roles.
      */
     fun selectTab(destination: CenaDestination) { activeDestination = destination }
 
@@ -87,7 +87,7 @@ class CenaNavigationState(initialSession: FakeNavigationSession) {
      * @return True if a details entry was pushed; false leaves all navigation unchanged.
      */
     fun openEvent(event: Event): Boolean {
-        if (activeDestination !in listOf(CenaDestination.Home, CenaDestination.Schedule, CenaDestination.Events) ||
+        if (activeDestination !in listOf(CenaDestination.Home, CenaDestination.Schedule) ||
             currentEntry.route !is CenaRoute.Root || !session.canView(event)) return false
         push(CenaRoute.EventDetails(event))
         return true
@@ -136,7 +136,7 @@ class CenaNavigationState(initialSession: FakeNavigationSession) {
         if (!session.canManage()) return false
         val route = currentEntry.route
         return when (action) {
-            CenaLeaderAction.NewEvent -> route == CenaRoute.Root(CenaDestination.Events)
+            CenaLeaderAction.NewEvent -> route == CenaRoute.Root(CenaDestination.Schedule)
             CenaLeaderAction.ManageTeam -> route == CenaRoute.Root(CenaDestination.Settings)
             CenaLeaderAction.ManageRoles -> route == CenaRoute.ManageTeam
             else -> route is CenaRoute.EventDetails && session.canManage(route.event.teamId)

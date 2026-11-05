@@ -29,12 +29,13 @@ import org.cenanaec.ui.theme.CenaTheme
  * Draws a rotating, fading ring with a transparent center and surround after a brief delay.
  * Removing the indicator cancels the delay or animation.
  * @param modifier Layout and an optional screen-specific accessibility label.
+ * @param delayMillis Time before rendering the ring. Use zero when loading feedback must be immediate.
  */
 @Composable
-fun CenaLoadingSpinner(modifier: Modifier = Modifier) {
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(200)
+fun CenaLoadingSpinner(modifier: Modifier = Modifier, delayMillis: Long = 200) {
+    var visible by remember(delayMillis) { mutableStateOf(delayMillis == 0L) }
+    LaunchedEffect(delayMillis) {
+        delay(delayMillis)
         visible = true
     }
     if (!visible) return

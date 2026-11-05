@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import org.cenanaec.ui.resources.*
@@ -41,17 +42,17 @@ data class CenaDateLabels(val month: String, val day: String, val weekday: Strin
  * @param positionLabel Assigned role/position.
  * @param timeLabel Formatted time range.
  * @param locationLabel Address shown beside the original location artwork.
- * @param confirmationLabel Localized confirmation text; the green dot represents this observed state only.
+ * @param confirmationLabel Localized availability text.
  * @param detailsLabel Localized action text and accessible button name.
  * @param onDetails Enabled action callback; screen owns navigation and lifecycle.
  * @param modifier Card layout; source width is 361dp within the Home gutter.
- * @param confirmed Whether the response is accepted; false omits the source confirmation dot.
+ * @param statusColor Color of the dot for the current availability state.
  */
 @Composable
 fun CenaNextAssignmentCard(
     heading: String, dateLabel: String, positionLabel: String, timeLabel: String,
     locationLabel: String, confirmationLabel: String, detailsLabel: String,
-    onDetails: () -> Unit, modifier: Modifier = Modifier, confirmed: Boolean = true,
+    onDetails: () -> Unit, modifier: Modifier = Modifier, statusColor: Color = Color(0xFF44B77C),
 ) {
     Column(
         modifier.clip(CenaTheme.shapes.r8).background(CenaListColors.card)
@@ -59,7 +60,7 @@ fun CenaNextAssignmentCard(
         verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s17),
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 17.dp), horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s7)) {
-            CenaSourceArtwork(Res.drawable.chu27_card_calendar, 16.dp)
+            CenaSourceArtwork(Res.drawable.chu28_settings_calendar, 16.dp, tint = CenaTheme.colors.screen)
             Text(heading, color = CenaTheme.colors.screen, style = CenaTheme.typography.semiBold11)
         }
         Text(dateLabel, color = CenaTheme.colors.screen, style = CenaTheme.typography.regular17)
@@ -74,7 +75,7 @@ fun CenaNextAssignmentCard(
             horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s6),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (confirmed) CenaSourceArtwork(Res.drawable.chu27_card_confirmed, 8.dp)
+            CenaSourceArtwork(Res.drawable.chu27_card_confirmed, 8.dp, tint = statusColor)
             Text(confirmationLabel, color = CenaTheme.colors.screen, style = CenaTheme.typography.medium12)
         }
         Box(
@@ -123,7 +124,7 @@ fun CenaUpcomingAssignmentRow(
 }
 
 /**
- * Renders a 140dp Schedule assignment row with an independent availability-selector action.
+ * Renders a compact Schedule assignment row with an independent availability-selector action.
  *
  * Available, Pending and Unavailable share the observed neutral selector styling. The row never
  * cycles states or creates a menu: callers own its contents, validation, permissions and updates.
@@ -147,9 +148,9 @@ fun CenaScheduleAssignmentRow(
     statusLabel: String, onStatusClick: () -> Unit, modifier: Modifier = Modifier, statusActionLabel: String? = null,
     onDetails: (() -> Unit)? = null, statusEnabled: Boolean = true, statusMenu: @Composable () -> Unit = {},
 ) {
-    Row(modifier.heightIn(min = CenaTheme.dimensions.rowScheduleHeight).padding(start = CenaTheme.spacing.s24, end = CenaTheme.spacing.s22, top = CenaTheme.spacing.s30, bottom = CenaTheme.spacing.s30),
+    Row(modifier.heightIn(min = CenaTheme.dimensions.rowScheduleHeight).padding(start = CenaTheme.spacing.s24, end = CenaTheme.spacing.s22, top = 12.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s12), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.width(44.dp).heightIn(min = 70.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        Column(Modifier.width(44.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s2)) {
             Text(date.month, color = CenaTheme.colors.scheduleActive, style = CenaTheme.typography.bold11Tracking0p5)
             Text(date.day, color = CenaTheme.colors.text, style = CenaTheme.typography.largeDate)
@@ -179,7 +180,7 @@ enum class CenaEventPublication { Published, Draft }
 /**
  * Renders the source Events list item, with Published text or Draft text plus its original chevron.
  *
- * Source baseline is 104dp with a separate 40dp date column; no rounded Material card is added.
+ * Uses a compact baseline with a separate 40dp date column.
  * Callers filter draft visibility for members and supply already-localized labels and callbacks.
  *
  * @param date Calendar labels; formatting and timezone decisions belong to the caller.
@@ -199,7 +200,7 @@ fun CenaEventListItem(
     modifier: Modifier = Modifier, actionLabel: String? = null,
 ) {
     Row(modifier.cenaRowClick(onClick, actionLabel).heightIn(min = CenaTheme.dimensions.rowEventHeight)
-        .padding(horizontal = CenaTheme.spacing.s16, vertical = CenaTheme.spacing.s18), horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s12),
+        .padding(horizontal = CenaTheme.spacing.s16, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s12),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(40.dp), verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s3)) {
             Text(date.month, color = CenaTheme.colors.eventMonth, style = CenaTheme.typography.bold11Uppercase)

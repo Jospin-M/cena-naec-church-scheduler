@@ -267,6 +267,24 @@ class InMemoryRepositoriesTest {
         assertEquals(failure(CONFLICT), repositories.events.saveEventWithAssignments(edited, edited, listOf(stale)))
     }
 
+    /** Only the editing leader's own selection is confirmed, and changing assignees resets it. */
+    @Test
+    fun leaderSelfAssignmentConfirmsOnlyTheirOwnSlot() = runTest {
+        val repositories = repositories()
+        val toLeader = EventAssignmentSelection(position.id, slot.id, member.id, leader.id)
+        repositories.events.saveEventWithAssignments(event, event, listOf(toLeader), leader.id).value()
+        val confirmed = repositories.assignments.observeAssignments(event.id).first().value().first { it.id == slot.id }
+        assertEquals(AssignmentResponse.ACCEPTED, confirmed.response)
+        assertTrue(confirmed.selfConfirmed)
+        assertEquals(failure(CONFLICT), repositories.assignments.respond(slot.id, leader.id, AssignmentResponse.DECLINED))
+
+        val toMember = toLeader.copy(previousUserId = leader.id, userId = member.id)
+        repositories.events.saveEventWithAssignments(event, event, listOf(toMember), leader.id).value()
+        val pending = repositories.assignments.observeAssignments(event.id).first().value().first { it.id == slot.id }
+        assertEquals(AssignmentResponse.PENDING, pending.response)
+        assertFalse(pending.selfConfirmed)
+    }
+
     /**
      * Attempts parent deletion while dependent slots/declarations exist, then removes them explicitly. Conflicts must prevent cascades, and repeated deletion must report NOT_FOUND.
      */

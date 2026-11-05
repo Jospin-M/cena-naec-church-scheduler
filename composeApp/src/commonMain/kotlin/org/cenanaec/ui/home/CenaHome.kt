@@ -16,10 +16,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.toLocalDateTime
-import org.cenanaec.shared.di.ClientDependencies
-import org.cenanaec.shared.model.AssignmentResponse
+import org.cenanaec.shared.model.AvailabilityStatus
 import org.cenanaec.shared.model.Event
-import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.state.*
 import org.cenanaec.ui.components.CenaNextAssignmentCard
 import org.cenanaec.ui.components.CenaLoadingSpinner
@@ -32,17 +30,13 @@ import org.cenanaec.ui.theme.CenaTheme
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Owns the Home observation for the current fake user/team and closes it on disposal.
- * @param dependencies Existing platform-owned repository graph.
- * @param session Explicit local user/team used to filter the preview.
+ * Shows the session's retained Home snapshot without restarting its reads after navigation.
+ * @param holder Session-owned observation, closed by the app when the session changes.
  * @param onDetails Guarded navigation callback for the selected event.
  * @param onViewAll Opens the Schedule tab.
  */
 @Composable
-fun CenaHome(dependencies: ClientDependencies, session: FakeNavigationSession, onDetails: (Event) -> Unit, onViewAll: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val holder = remember(dependencies, session, scope) { HomeStateHolder(dependencies, session, scope) }
-    DisposableEffect(holder) { onDispose { holder.close() } }
+internal fun CenaHome(holder: HomeStateHolder, onDetails: (Event) -> Unit, onViewAll: () -> Unit) {
     val state by holder.state.collectAsState()
     CenaHomeContent(state, { holder.refresh() }, onDetails, onViewAll)
 }
@@ -87,10 +81,14 @@ fun CenaHomeContent(
                     } else {
                         val event = next.event
                         val start = event.startsAt.toLocalDateTime(event.timeZone)
-                        val accepted = next.response == AssignmentResponse.ACCEPTED
+                        val (label, color) = when {
+                            next.selfConfirmed || next.availability == AvailabilityStatus.AVAILABLE -> "Confirmed" to Color(0xFF44B77C)
+                            next.availability == AvailabilityStatus.UNAVAILABLE -> "Unavailable" to Color(0xFFFF7676)
+                            else -> "Pending" to Color(0xFFFFC75A)
+                        }
                         CenaNextAssignmentCard("NEXT ASSIGNMENT", homeDate(start, long = true), next.position.name,
-                            homeTimeRange(event), event.location.orEmpty(), if (accepted) "Confirmed" else "Pending",
-                            "View Details", { onDetails(event) }, Modifier.fillMaxWidth(), confirmed = accepted)
+                            homeTimeRange(event), event.location.orEmpty(), label,
+                            "View Details", { onDetails(event) }, Modifier.fillMaxWidth(), statusColor = color)
                     }
                     Column {
                         Row(Modifier.fillMaxWidth().heightIn(min = 42.dp), horizontalArrangement = Arrangement.SpaceBetween,

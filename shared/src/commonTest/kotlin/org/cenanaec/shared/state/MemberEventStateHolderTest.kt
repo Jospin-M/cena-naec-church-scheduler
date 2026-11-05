@@ -16,7 +16,7 @@ import org.cenanaec.shared.platform.FixedClientEnvironment
 /** Checks live details, explicit availability and publication boundaries. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MemberEventStateHolderTest {
-    /** An event-specific choice overrides general availability without changing assignment response. */
+    /** Details only mark an event-specific choice and clearing it leaves the response intact. */
     @Test
     fun detailsUseLiveAvailabilityAndClearWhenUnpublished() = runTest {
         val graph = ClientDependencies.appDemo(FixedClientEnvironment(
@@ -30,13 +30,16 @@ class MemberEventStateHolderTest {
         assertEquals(4, snapshot.assignments.size)
         val ownRow = snapshot.assignments.first()
         assertEquals("Sam Member", ownRow.member?.displayName)
-        assertEquals(AvailabilityStatus.AVAILABLE, ownRow.availability)
+        assertNull(ownRow.availability)
         assertEquals(AssignmentResponse.ACCEPTED, ownRow.assignment.response)
         schedule.setAvailability("service-1", AvailabilityStatus.UNAVAILABLE)
         runCurrent()
         val changed = requireNotNull(details.state.value.data).assignments.first()
         assertEquals(AvailabilityStatus.UNAVAILABLE, changed.availability)
         assertEquals(AssignmentResponse.ACCEPTED, changed.assignment.response)
+        schedule.setAvailability("service-1", null)
+        runCurrent()
+        assertNull(requireNotNull(details.state.value.data).assignments.first().availability)
         graph.events.saveEvent(requireNotNull(snapshot.event).copy(status = EventStatus.DRAFT))
         runCurrent()
         assertEquals(MemberEventSnapshot(null), details.state.value.data)

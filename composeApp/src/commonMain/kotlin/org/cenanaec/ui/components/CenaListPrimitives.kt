@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -28,16 +29,19 @@ internal object CenaListColors {
 }
 
 /**
- * Renders original Figma artwork at its observed logical size without recoloring it.
+ * Renders local source artwork at a caller-specified logical size.
  *
  * @param resource Local lossless PNG exported from the source node at 3x resolution.
  * @param width Source logical width, independent of PNG pixel density.
  * @param height Source logical height; defaults to width for square artwork.
  * @param description Optional localized accessibility name; null marks decorative artwork.
+ * @param tint Optional color for monochrome artwork.
  */
 @Composable
-internal fun CenaSourceArtwork(resource: DrawableResource, width: Dp, height: Dp = width, description: String? = null) {
-    Image(painterResource(resource), description, Modifier.size(width, height))
+internal fun CenaSourceArtwork(
+    resource: DrawableResource, width: Dp, height: Dp = width, description: String? = null, tint: Color? = null,
+) {
+    Image(painterResource(resource), description, Modifier.size(width, height), colorFilter = tint?.let { ColorFilter.tint(it) })
 }
 
 /**

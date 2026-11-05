@@ -18,7 +18,7 @@ import org.junit.Test
 class CenaLeaderNavigationFlowTest {
     @get:Rule val compose = createComposeRule()
 
-    /** Opens both Manage Team tabs and returns to Settings while retaining the Events tab selection. */
+    /** Opens both Manage Team tabs and returns to Settings while retaining the Schedule tab selection. */
     @Test
     fun leaderNavigatesBetweenTeamManagementAndEvents() {
         val dependencies = ClientDependencies.appDemo()
@@ -29,7 +29,7 @@ class CenaLeaderNavigationFlowTest {
                 SideEffect { systemBack = back.takeIf { enabled } }
             }
         }
-        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("Schedule").performClick()
         compose.onNodeWithText("Past").performClick().assertIsSelected()
         compose.onNodeWithText("Settings").performClick()
         compose.onNodeWithText("Manage Team").performClick()
@@ -47,7 +47,7 @@ class CenaLeaderNavigationFlowTest {
         compose.onNodeWithText("Team Members").assertIsSelected()
         compose.runOnIdle { checkNotNull(systemBack).invoke() }
         compose.onNodeWithText("Manage Team").assertIsDisplayed()
-        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("Schedule").performClick()
         compose.onNodeWithText("Past").assertIsSelected()
     }
 
@@ -66,7 +66,7 @@ class CenaLeaderNavigationFlowTest {
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("Events").performClick()
+        compose.onNodeWithText("Schedule").performClick()
         compose.onNodeWithText("+ New Event").performClick()
         compose.onNodeWithText("Sam Member").performScrollTo().performClick()
         compose.onNodeWithText("Unassigned").performClick()

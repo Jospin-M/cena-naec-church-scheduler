@@ -63,9 +63,9 @@ object CenaDimensions {
     /** Figma VariableID:32:589. */
     val rowUpcomingHeight = 96.dp
     /** Figma VariableID:32:590. */
-    val rowScheduleHeight = 140.dp
+    val rowScheduleHeight = 96.dp
     /** Figma VariableID:32:591. */
-    val rowEventHeight = 104.dp
+    val rowEventHeight = 88.dp
     /** Figma VariableID:32:592. */
     val rowRosterMemberHeight = 54.dp
     /** Figma VariableID:32:593. */

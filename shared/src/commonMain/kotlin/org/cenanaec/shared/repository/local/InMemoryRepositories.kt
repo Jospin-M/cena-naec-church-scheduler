@@ -320,10 +320,11 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * @param expected Event baseline, or null for a new event.
          * @param event Event details to save.
          * @param selections Slot changes with their previous assignee IDs.
+         * @param editorUserId Optional editor checked against the current team leadership.
          * @return The stored event or a typed failure with no partial writes.
          */
         override suspend fun saveEventWithAssignments(
-            expected: Event?, event: Event, selections: List<EventAssignmentSelection>,
+            expected: Event?, event: Event, selections: List<EventAssignmentSelection>, editorUserId: String?,
         ) = store.write {
             val current = events[event.id]
             if (expected == null) {
@@ -340,12 +341,15 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
                 return@write failed(INVALID_INPUT)
             }
             if (selections.isEmpty()) return@write saved(event, copy(events = events + (event.id to event)))
+            val editorIsLeader = editorUserId != null && memberships[event.teamId to editorUserId]?.role == TeamRole.LEADER
             val updated = assignments.toMutableMap()
             for (selection in selections) {
                 if (positions[selection.positionId]?.teamId != event.teamId ||
                     (selection.userId != null && !hasMembership(event.teamId, selection.userId))
                 ) return@write failed(INVALID_REFERENCE)
                 val slotId = selection.slotId
+                val selfConfirmed = editorIsLeader && selection.userId == editorUserId
+                val response = if (selfConfirmed) AssignmentResponse.ACCEPTED else AssignmentResponse.PENDING
                 if (slotId == null) {
                     if (selection.previousUserId != null || selection.userId == null) return@write failed(INVALID_INPUT)
                     val id = "event-slot:${event.id.length}:${event.id}:${selection.positionId}"
@@ -353,13 +357,15 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
                             it.eventId == event.id && it.positionId == selection.positionId
                         }
                     ) return@write failed(CONFLICT)
-                    updated[id] = Assignment(id, event.id, selection.positionId, selection.userId)
+                    updated[id] = Assignment(id, event.id, selection.positionId, selection.userId, response, selfConfirmed)
                 } else {
                     val slot = updated[slotId] ?: return@write failed(CONFLICT)
                     if (slot.eventId != event.id || slot.positionId != selection.positionId ||
                         slot.userId != selection.previousUserId
                     ) return@write failed(CONFLICT)
-                    if (slot.userId != selection.userId) updated[slotId] = slot.assignTo(selection.userId)
+                    if (slot.userId != selection.userId) {
+                        updated[slotId] = slot.copy(userId = selection.userId, response = response, selfConfirmed = selfConfirmed)
+                    }
                 }
             }
             saved(event, copy(events = events + (event.id to event), assignments = updated))
@@ -623,11 +629,14 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
                 return@write failed(CONFLICT)
             }
             if (old == null && assignment.response != AssignmentResponse.PENDING) return@write failed(INVALID_INPUT)
+            if (old != null && old.userId == assignment.userId && old.selfConfirmed != assignment.selfConfirmed) {
+                return@write failed(INVALID_INPUT)
+            }
             if (old != null && old.userId == assignment.userId && assignment.response != old.response &&
                 assignment.response != AssignmentResponse.PENDING
             ) return@write failed(INVALID_INPUT)
             val stored = if (old != null && old.userId != assignment.userId) {
-                assignment.copy(response = AssignmentResponse.PENDING)
+                assignment.assignTo(assignment.userId)
             } else assignment
             saved(stored, copy(assignments = assignments + (stored.id to stored)))
         }
@@ -636,7 +645,8 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          *
          * Atomically records ACCEPTED or DECLINED for the current assignee.
          * PENDING is INVALID_INPUT; an absent or different assignee is CONFLICT, and a missing slot
-         * is NOT_FOUND. Repeating the same response succeeds unchanged. userId identifies the
+         * is NOT_FOUND. Self-confirmed assignments reject a conflicting response. Repeating the
+         * same response succeeds unchanged. userId identifies the
          * responding member for consistency checking; it is not an authentication credential.
          * The operation is suspending and must not block the caller thread. Expected storage failures
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
@@ -653,6 +663,7 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
             val old = assignments[id] ?: return@write failed(NOT_FOUND)
             if (response == AssignmentResponse.PENDING) return@write failed(INVALID_INPUT)
             if (old.userId != userId) return@write failed(CONFLICT)
+            if (old.selfConfirmed && response != old.response) return@write failed(CONFLICT)
             val updated = old.copy(response = response)
             saved(updated, copy(assignments = assignments + (id to updated)))
         }

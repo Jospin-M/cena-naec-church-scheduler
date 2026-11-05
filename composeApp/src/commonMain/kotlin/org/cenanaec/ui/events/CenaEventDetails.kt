@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.toLocalDateTime
 import org.cenanaec.shared.di.ClientDependencies
-import org.cenanaec.shared.model.AssignmentResponse
 import org.cenanaec.shared.model.AvailabilityStatus
 import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.navigation.FakeNavigationSession
@@ -35,7 +34,7 @@ import org.jetbrains.compose.resources.painterResource
  * The observer is closed on disposal and rechecks session visibility on every event update.
  * @param dependencies Local repository graph.
  * @param session Active user and team.
- * @param eventId Occurrence identity selected from Home, Schedule, or Events.
+ * @param eventId Occurrence identity selected from Home or Schedule.
  * @param onEdit Optional guarded editor navigation receiving the currently displayed event.
  * @param onBack Returns to the originating tab.
  */
@@ -83,22 +82,16 @@ fun CenaEventDetails(
                         .semantics { heading() }, color = CenaTheme.colors.rosterText, style = CenaTheme.typography.bold16)
                     if (snapshot.assignments.isEmpty()) EventReadMessage("No assignments")
                     snapshot.assignments.forEach { row ->
-                        val showResponse = session.canManage(event.teamId)
-                        val availability = if (showResponse) null else when (row.availability) {
+                        val availability = if (row.assignment.selfConfirmed) {
+                            CenaAssignmentAvailability.Available
+                        } else when (row.availability) {
                             AvailabilityStatus.AVAILABLE -> CenaAssignmentAvailability.Available
                             AvailabilityStatus.UNAVAILABLE -> CenaAssignmentAvailability.Unavailable
                             null -> null
                         }
-                        val response = row.assignment.response.takeIf { showResponse && row.member != null }
                         CenaAssignmentSummaryRow(
                             row.position.name, row.member?.displayName, "Unassigned", Modifier.fillMaxWidth(),
-                            availability, availability?.name,
-                            responseLabel = when (response) {
-                                AssignmentResponse.ACCEPTED -> "Accepted"
-                                AssignmentResponse.DECLINED -> "Declined"
-                                AssignmentResponse.PENDING, null -> null
-                            },
-                            responseAccepted = response == AssignmentResponse.ACCEPTED,
+                            availability, if (row.assignment.selfConfirmed) "Confirmed" else availability?.name,
                         )
                     }
                     event.description?.takeIf { it.isNotBlank() }?.let { notes ->
