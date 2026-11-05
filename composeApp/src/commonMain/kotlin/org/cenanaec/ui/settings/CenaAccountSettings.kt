@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,7 +24,9 @@ import org.cenanaec.shared.model.User
 import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.repository.UserRepository
 import org.cenanaec.ui.components.CenaTextField
+import org.cenanaec.ui.components.CenaLoadingSpinner
 import org.cenanaec.ui.layout.CenaScreen
+import org.cenanaec.ui.layout.CenaLazyScreen
 import org.cenanaec.ui.resources.Res
 import org.cenanaec.ui.resources.chu48_avatar
 import org.cenanaec.ui.resources.chu48_chevron
@@ -42,11 +45,18 @@ internal fun CenaAccountSettings(users: UserRepository, userId: String, onBack: 
     val result by observation.collectAsState(initial = null)
     when (val profile = result) {
         is RepositoryResult.Success -> AccountForm(users, profile.value, onBack)
+        null -> CenaLazyScreen(topBar = { CenaSettingsHeader("Account Settings", onBack, 48.dp) }) {
+            item {
+                Box(Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
+                    CenaLoadingSpinner(
+                        Modifier.semantics { contentDescription = "Loading account information" },
+                        delayMillis = 0,
+                    )
+                }
+            }
+        }
         else -> CenaScreen(topBar = { CenaSettingsHeader("Account Settings", onBack, 48.dp) }) {
-            Text(
-                if (profile == null) "Loading profile…" else "Unable to load your profile.",
-                Modifier.padding(18.dp),
-            )
+            Text("Unable to load your profile.", Modifier.padding(18.dp))
         }
     }
 }
@@ -83,6 +93,7 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
                     if (name.isEmpty() || (address.isNotEmpty() && !address.matches(Regex("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")))) {
                         feedback = "Enter a name and a valid email address."
                     } else if (!saving) {
+                        feedback = null
                         saving = true
                         scope.launch {
                             try {
@@ -93,7 +104,7 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
                                     phoneRegion = regionId,
                                 )
                                 feedback = when (users.saveUser(updated)) {
-                                    is RepositoryResult.Success -> "Changes saved."
+                                    is RepositoryResult.Success -> null
                                     is RepositoryResult.Failure -> "Unable to save changes. Try again."
                                 }
                             } finally {
@@ -104,11 +115,19 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
                 },
                 enabled = !saving,
                 modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 40.dp)
-                    .heightIn(min = 52.dp),
+                    .heightIn(min = 52.dp)
+                    .semantics { if (saving) contentDescription = "Saving changes" },
                 shape = CenaTheme.shapes.r5,
-                colors = ButtonDefaults.buttonColors(containerColor = CenaTheme.colors.settingsActive),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = CenaTheme.colors.settingsActive,
+                    disabledContainerColor = CenaTheme.colors.settingsActive.copy(alpha = 0.65f),
+                ),
             ) {
-                Text("Save Changes", style = CenaTheme.typography.semiBold16)
+                if (saving) {
+                    CircularProgressIndicator(Modifier.size(20.dp), color = CenaTheme.colors.screen, strokeWidth = 2.dp)
+                } else {
+                    Text("Save Changes", style = CenaTheme.typography.semiBold16)
+                }
             }
         },
     ) {
@@ -153,7 +172,7 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
                         ) {
                             CenaCountryFlag(region)
                             Image(painterResource(Res.drawable.chu48_chevron), null, Modifier.size(8.dp, 5.dp))
-                            Text(region.callingCode, style = CenaTheme.typography.semiBold15)
+                            Text(region.callingCode, style = CenaTheme.typography.authInput)
                         }
                     },
                 )

@@ -64,7 +64,7 @@ internal fun CenaPhoneCountryPicker(selected: CenaDialingRegion, onSelect: (Cena
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CenaCountryFlag(region)
-                            Text(region.callingCode, style = CenaTheme.typography.semiBold15)
+                            Text(region.callingCode, style = CenaTheme.typography.authInput)
                             Text(region.name, Modifier.weight(1f), style = CenaTheme.typography.regular14)
                         }
                     }
