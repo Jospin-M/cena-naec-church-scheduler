@@ -8,24 +8,23 @@ Schedule shows personal assignments for members and team events for leaders. Rol
 belong to destination screens; the [CHU-29 navigation foundation](role-aware-navigation.md)
 provides guarded routes and role-aware actions for their integration.
 
-## Source variants
+## Layout and color
 
-The selected destination chooses the observed selected label color and bar layout.
+The bar uses the Settings reference's 73dp baseline and 11sp Inter labels across all tabs.
 Every inactive icon and label uses the reference's neutral dark gray `#4A4A4A`.
 Per the user's stroke reference, all states use the Settings variant's Home,
 Schedule, Team and Settings artwork at 22dp with 1.5dp strokes. Selection changes color
 without changing any icon's shape, size or stroke weight.
 
-| Selected tab | Figma node | Baseline height | Labels | Selected / inactive label color |
-| --- | --- | --- | --- | --- |
-| Home | `7:1371` | 68dp | 12sp | `#FF1919` / `#4A4A4A` |
-| Schedule | `7:1393` | 68dp | 12sp | `#E5190A` / `#4A4A4A` |
-| Team | `7:1415` | 68dp | 12sp | `#E53935` / `#4A4A4A` |
-| Settings | `7:1460` | 73dp | 11sp | `#FF0000` / `#4A4A4A` |
+| Selected tab | Figma node | Selected color |
+| --- | --- | --- |
+| Home | `7:1371` | `#FF1919` |
+| Schedule | `7:1393` | `#E5190A` |
+| Team | `7:1415` | `#E53935` |
+| Settings | `7:1460` | `#FF0000` |
 
-All use bundled Inter, semibold selected labels, regular inactive labels, a white
-surface, and the source-specific one-pixel top divider. Icons use the same
-inactive/selected colors as their labels.
+All use regular labels, a white surface, and the same top divider. Icons use the
+same inactive and selected colors as their labels.
 The 23 original SVGs and their 3x PNG exports
 are retained in [the asset manifest](figma-navigation-assets.json) for provenance;
 the differing per-state icon assets are superseded by these corrections.

@@ -2,6 +2,7 @@ package org.cenanaec.ui.navigation
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,8 +37,8 @@ import org.jetbrains.compose.resources.painterResource
 /**
  * Renders the shared four-tab bottom bar with a caller-owned selected destination.
  *
- * Members and leaders share Home, Schedule, Team and Settings. Each selected destination
- * uses its source label metrics, border and 68dp or 73dp baseline.
+ * Members and leaders share Home, Schedule, Team and Settings. The bar uses a single
+ * 73dp baseline, and selection changes color without changing icon or label geometry.
  * Every inactive icon and label uses the reference's neutral gray, independent of selection.
  * Icons use the Settings reference's 22dp artwork and 1.5dp strokes in every selection state.
  * Source column proportions adapt to available width and labels can wrap or grow with font scaling.
@@ -63,24 +64,6 @@ fun CenaBottomNavigation(
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
 ) {
-    val settings = activeDestination == CenaDestination.Settings
-    val team = activeDestination == CenaDestination.Team
-    val smallLabels = settings
-    val topPadding = when {
-        settings -> 0.dp
-        team -> CenaTheme.spacing.s8
-        else -> CenaTheme.spacing.s10
-    }
-    val bottomPadding = if (settings) 0.dp else CenaTheme.spacing.s10
-    val baseline = when {
-        settings -> CenaTheme.dimensions.navigationSettingsHeight
-        else -> CenaTheme.dimensions.navigationDefaultHeight
-    }
-    val gapWeight = when {
-        settings -> 8.25f
-        team -> 0.75f
-        else -> 0f
-    }
     val inactiveColor = Color(0xFF4A4A4A)
     val activeColor = when (activeDestination) {
         CenaDestination.Home -> CenaTheme.colors.homeActive
@@ -88,61 +71,40 @@ fun CenaBottomNavigation(
         CenaDestination.Team -> CenaTheme.colors.teamActive
         CenaDestination.Settings -> CenaTheme.colors.settingsActive
     }
-    val borderColor = when (activeDestination) {
-        CenaDestination.Home, CenaDestination.Schedule -> Color(0xFFE5E5E5)
-        CenaDestination.Team -> CenaTheme.colors.divider
-        CenaDestination.Settings -> Color(0xFFECEDEF)
-    }
     val artwork = navigationArtwork()
     Box(modifier.fillMaxWidth().background(CenaTheme.colors.screen).windowInsetsPadding(windowInsets)) {
         Box {
             Row(
-                Modifier.fillMaxWidth().selectableGroup().heightIn(min = baseline)
-                    .padding(start = if (settings) CenaTheme.spacing.s10 else 0.dp,
-                        end = if (settings) CenaTheme.spacing.s10 else 0.dp, top = topPadding, bottom = bottomPadding),
-                verticalAlignment = if (settings) Alignment.CenterVertically else Alignment.Top,
+                Modifier.fillMaxWidth().selectableGroup().heightIn(min = CenaTheme.dimensions.navigationSettingsHeight)
+                    .padding(horizontal = CenaTheme.spacing.s10, vertical = CenaTheme.spacing.s8),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 CenaDestination.entries.forEachIndexed { index, destination ->
                     key(destination) {
-                        if (index > 0 && gapWeight > 0f) Spacer(Modifier.weight(gapWeight))
                         val selected = destination == activeDestination
                         Column(
-                            Modifier.weight(if (settings) 68f else 79f).selectable(selected = selected, role = Role.Tab, onClick = {
+                            Modifier.weight(1f).selectable(selected = selected, role = Role.Tab, onClick = {
                                 if (!selected) onDestinationSelected(destination)
-                            }).heightIn(min = if (settings) 56.dp else 48.dp),
+                            }).heightIn(min = 56.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = if (settings) androidx.compose.foundation.layout.Arrangement.Center
-                                else androidx.compose.foundation.layout.Arrangement.Top,
+                            verticalArrangement = Arrangement.Center,
                         ) {
-                            val iconSize = CenaTheme.dimensions.iconNavigationSmall
-                            Box(
-                                Modifier.size(iconSize),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Image(
-                                    painterResource(artwork[index]), null, Modifier.size(iconSize),
-                                    colorFilter = ColorFilter.tint(
-                                        if (selected) activeColor else inactiveColor,
-                                    ),
-                                )
-                            }
+                            Image(
+                                painterResource(artwork[index]), null, Modifier.size(CenaTheme.dimensions.iconNavigationSmall),
+                                colorFilter = ColorFilter.tint(if (selected) activeColor else inactiveColor),
+                            )
                             Spacer(Modifier.height(CenaTheme.spacing.s4))
                             Text(
                                 labelFor(destination, labels),
                                 color = if (selected) activeColor else inactiveColor,
-                                style = when {
-                                    smallLabels && selected -> CenaTheme.typography.semiBold11
-                                    smallLabels -> CenaTheme.typography.regular11
-                                    selected -> CenaTheme.typography.semiBold12
-                                    else -> CenaTheme.typography.regular12
-                                },
+                                style = CenaTheme.typography.regular11,
                                 textAlign = TextAlign.Center,
                             )
                         }
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(borderColor).align(Alignment.TopCenter))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFECEDEF)).align(Alignment.TopCenter))
         }
     }
 }

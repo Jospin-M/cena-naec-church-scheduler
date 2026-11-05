@@ -31,6 +31,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -58,7 +59,7 @@ class CenaBottomNavigationTest {
     private val labels = CenaNavigationLabels("Home", "Schedule", "Team", "Settings")
     private val tabMatcher = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 
-    /** Captures all four active variants and verifies each original 393dp width and 68/73dp height. */
+    /** Captures all four active variants with a constant 393dp width and 73dp height. */
     @Test
     fun captureNavigationVariants() {
         compose.setContent {
@@ -73,11 +74,7 @@ class CenaBottomNavigationTest {
             }
         }
         CenaDestination.entries.forEach { destination ->
-            val height = when (destination) {
-                CenaDestination.Settings -> 73.dp
-                else -> 68.dp
-            }
-            compose.onNodeWithTag("bar-$destination").assertHeightIsEqualTo(height).assertWidthIsEqualTo(393.dp)
+            compose.onNodeWithTag("bar-$destination").assertHeightIsEqualTo(73.dp).assertWidthIsEqualTo(393.dp)
         }
         compose.onAllNodes(tabMatcher).assertCountEquals(16)
         compose.onAllNodes(isSelected()).assertCountEquals(4)
@@ -101,10 +98,13 @@ class CenaBottomNavigationTest {
         compose.onAllNodes(tabMatcher).assertCountEquals(4)
         compose.onNodeWithText("Home").performClick()
         compose.runOnIdle { assertEquals(emptyList<CenaDestination>(), requests) }
-        listOf("Schedule", "Team", "Settings", "Home").forEach { label ->
+        val labels = listOf("Schedule", "Team", "Settings", "Home")
+        val bounds = labels.map { compose.onNodeWithText(it).getUnclippedBoundsInRoot() }
+        labels.forEach { label ->
             compose.onNodeWithText(label).performClick().assertIsSelected()
             compose.onNodeWithText(label).performClick()
             compose.onAllNodes(isSelected()).assertCountEquals(1)
+            assertEquals(bounds, labels.map { compose.onNodeWithText(it).getUnclippedBoundsInRoot() })
         }
         compose.runOnIdle {
             assertEquals(listOf(CenaDestination.Schedule, CenaDestination.Team,
@@ -167,7 +167,7 @@ class CenaBottomNavigationTest {
             }
         }
         val density = compose.density.density
-        compose.onNodeWithTag("insets").assertHeightIsEqualTo(68.dp + (24 / density).dp).assertWidthIsEqualTo(393.dp)
+        compose.onNodeWithTag("insets").assertHeightIsEqualTo(73.dp + (24 / density).dp).assertWidthIsEqualTo(393.dp)
     }
 
     /** Verifies ancestor-consumed insets are not applied a second time by the bar. */
@@ -182,7 +182,7 @@ class CenaBottomNavigationTest {
             }
         }
         val density = compose.density.density
-        compose.onRoot().assertHeightIsEqualTo(68.dp + (24 / density).dp)
+        compose.onRoot().assertHeightIsEqualTo(73.dp + (24 / density).dp)
     }
 
     /** Verifies large localized labels remain visible and increase bar height on a narrow device width. */
@@ -197,7 +197,7 @@ class CenaBottomNavigationTest {
                 }
             }
         }
-        compose.onNodeWithTag("large").assertHeightIsAtLeast(100.dp)
+        compose.onNodeWithTag("large").assertHeightIsAtLeast(80.dp)
         listOf(translated.home, translated.schedule, translated.team, translated.settings).forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
