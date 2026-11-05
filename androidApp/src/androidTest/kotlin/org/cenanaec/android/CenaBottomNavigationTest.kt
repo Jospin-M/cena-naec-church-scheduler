@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
@@ -38,6 +39,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
@@ -58,6 +61,27 @@ class CenaBottomNavigationTest {
     val compose = createComposeRule()
     private val labels = CenaNavigationLabels("Home", "Schedule", "Team", "Settings")
     private val tabMatcher = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+
+    /** Pointer taps on the label and column padding do nothing, while tapping the icon selects the tab. */
+    @Test
+    fun onlyIconBoundsRespondToPointerTaps() {
+        val selected = mutableStateOf(CenaDestination.Home)
+        compose.setContent {
+            CenaTheme {
+                CenaBottomNavigation(selected.value, labels, { selected.value = it }, Modifier.width(393.dp), WindowInsets(0))
+            }
+        }
+        val schedule = compose.onNodeWithText("Schedule")
+        schedule.performTouchInput { click(Offset(center.x, height * 0.75f)) }
+        compose.runOnIdle { assertEquals(CenaDestination.Home, selected.value) }
+        schedule.performTouchInput { click(Offset(center.x, height - 3f)) }
+        compose.runOnIdle { assertEquals(CenaDestination.Home, selected.value) }
+        schedule.performTouchInput { click(Offset(2f, height / 3f)) }
+        compose.runOnIdle { assertEquals(CenaDestination.Home, selected.value) }
+        schedule.performTouchInput { click(Offset(center.x, height / 3f)) }
+        schedule.assertIsSelected()
+        compose.runOnIdle { assertEquals(CenaDestination.Schedule, selected.value) }
+    }
 
     /** Captures all four active variants with a constant 393dp width and 73dp height. */
     @Test

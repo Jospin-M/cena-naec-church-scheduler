@@ -30,7 +30,9 @@ are retained in [the asset manifest](figma-navigation-assets.json) for provenanc
 the differing per-state icon assets are superseded by these corrections.
 
 Source column proportions and spacing scale with available width. Icons are 22dp.
-Tab targets are at least 48dp tall while preserving the visible source alignment.
+Pointer activation is limited to each icon's 22dp bounds. Labels and surrounding
+space do not select a tab. The complete tab keeps its accessible name, selected
+state, accessibility action and keyboard focus.
 Labels can wrap and increase the bar height for larger fonts or translations.
 
 ## Ownership and integration
