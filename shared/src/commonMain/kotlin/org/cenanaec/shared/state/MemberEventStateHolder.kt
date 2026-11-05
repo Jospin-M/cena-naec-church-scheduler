@@ -49,7 +49,7 @@ class MemberEventStateHolder(
 })
 
 /**
- * Joins event slots with positions, profiles and scoped declarations. Changing assignees
+ * Joins event slots with positions, profiles and event-specific declarations. Changing assignees
  * cancels the previous profile/declaration observations.
  * @param dependencies Local repository graph.
  * @param event Visible occurrence whose slots are read.
@@ -81,7 +81,7 @@ private fun observeMemberEventAssignments(
     }
 
 /**
- * Observes the assignee and derives availability separately from the recorded response.
+ * Observes the assignee and resolves their explicit choice for this occurrence.
  * @param dependencies Local profile and declaration repositories.
  * @param event Occurrence providing the interval and team.
  * @param row Slot with its position and no joined profile yet.
@@ -101,10 +101,8 @@ private fun observeAssignmentMember(
                 val eventChoice = declarations.firstOrNull {
                     it.id == scheduleId && it.startsAt == event.startsAt && it.endsAt == event.endsAt
                 }
-                val overlaps = declarations.filter { it.overlaps(event) && !it.id.startsWith("schedule:") }
-                val covered = overlaps.firstOrNull { it.startsAt <= event.startsAt && it.endsAt >= event.endsAt }
-                val status = eventChoice?.status ?: covered?.status?.takeIf { status -> overlaps.all { it.status == status } }
-                RepositoryResult.Success(row.copy(member = (user as RepositoryResult.Success).value, availability = status))
+                RepositoryResult.Success(row.copy(member = (user as RepositoryResult.Success).value,
+                    availability = eventChoice?.status))
             }
         }
     }

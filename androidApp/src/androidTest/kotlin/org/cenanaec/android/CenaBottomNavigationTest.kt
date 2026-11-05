@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
@@ -31,12 +32,15 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
@@ -55,10 +59,31 @@ import java.io.File
 class CenaBottomNavigationTest {
     @get:Rule
     val compose = createComposeRule()
-    private val labels = CenaNavigationLabels("Home", "Schedule", "Events", "Team", "Settings")
+    private val labels = CenaNavigationLabels("Home", "Schedule", "Team", "Settings")
     private val tabMatcher = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 
-    /** Captures all five active variants and verifies each original 393dp width and 68/82/73dp height. */
+    /** Pointer taps on the label and column padding do nothing, while tapping the icon selects the tab. */
+    @Test
+    fun onlyIconBoundsRespondToPointerTaps() {
+        val selected = mutableStateOf(CenaDestination.Home)
+        compose.setContent {
+            CenaTheme {
+                CenaBottomNavigation(selected.value, labels, { selected.value = it }, Modifier.width(393.dp), WindowInsets(0))
+            }
+        }
+        val schedule = compose.onNodeWithText("Schedule")
+        schedule.performTouchInput { click(Offset(center.x, height * 0.75f)) }
+        compose.runOnIdle { assertEquals(CenaDestination.Home, selected.value) }
+        schedule.performTouchInput { click(Offset(center.x, height - 3f)) }
+        compose.runOnIdle { assertEquals(CenaDestination.Home, selected.value) }
+        schedule.performTouchInput { click(Offset(2f, height / 3f)) }
+        compose.runOnIdle { assertEquals(CenaDestination.Home, selected.value) }
+        schedule.performTouchInput { click(Offset(center.x, height / 3f)) }
+        schedule.assertIsSelected()
+        compose.runOnIdle { assertEquals(CenaDestination.Schedule, selected.value) }
+    }
+
+    /** Captures all four active variants with a constant 393dp width and 73dp height. */
     @Test
     fun captureNavigationVariants() {
         compose.setContent {
@@ -73,15 +98,10 @@ class CenaBottomNavigationTest {
             }
         }
         CenaDestination.entries.forEach { destination ->
-            val height = when (destination) {
-                CenaDestination.Events -> 82.dp
-                CenaDestination.Settings -> 73.dp
-                else -> 68.dp
-            }
-            compose.onNodeWithTag("bar-$destination").assertHeightIsEqualTo(height).assertWidthIsEqualTo(393.dp)
+            compose.onNodeWithTag("bar-$destination").assertHeightIsEqualTo(73.dp).assertWidthIsEqualTo(393.dp)
         }
-        compose.onAllNodes(tabMatcher).assertCountEquals(25)
-        compose.onAllNodes(isSelected()).assertCountEquals(5)
+        compose.onAllNodes(tabMatcher).assertCountEquals(16)
+        compose.onAllNodes(isSelected()).assertCountEquals(4)
         compose.waitForIdle()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.getExternalFilesDir(null), "chu-28-navigation.png").outputStream().use {
@@ -89,7 +109,7 @@ class CenaBottomNavigationTest {
         }
     }
 
-    /** Verifies all five approved tabs remain available, typed callbacks select them, and reselection is a no-op. */
+    /** Verifies all four approved tabs remain available, typed callbacks select them, and reselection is a no-op. */
     @Test
     fun typedSelectionUpdatesOnlyOnDifferentTabActivation() {
         val selected = mutableStateOf(CenaDestination.Home)
@@ -99,16 +119,19 @@ class CenaBottomNavigationTest {
                 CenaBottomNavigation(selected.value, labels, { requests += it; selected.value = it }, Modifier.width(393.dp), WindowInsets(0))
             }
         }
-        compose.onAllNodes(tabMatcher).assertCountEquals(5)
+        compose.onAllNodes(tabMatcher).assertCountEquals(4)
         compose.onNodeWithText("Home").performClick()
         compose.runOnIdle { assertEquals(emptyList<CenaDestination>(), requests) }
-        listOf("Schedule", "Events", "Team", "Settings", "Home").forEach { label ->
+        val labels = listOf("Schedule", "Team", "Settings", "Home")
+        val bounds = labels.map { compose.onNodeWithText(it).getUnclippedBoundsInRoot() }
+        labels.forEach { label ->
             compose.onNodeWithText(label).performClick().assertIsSelected()
             compose.onNodeWithText(label).performClick()
             compose.onAllNodes(isSelected()).assertCountEquals(1)
+            assertEquals(bounds, labels.map { compose.onNodeWithText(it).getUnclippedBoundsInRoot() })
         }
         compose.runOnIdle {
-            assertEquals(listOf(CenaDestination.Schedule, CenaDestination.Events, CenaDestination.Team,
+            assertEquals(listOf(CenaDestination.Schedule, CenaDestination.Team,
                 CenaDestination.Settings, CenaDestination.Home), requests)
         }
     }
@@ -121,23 +144,23 @@ class CenaBottomNavigationTest {
         compose.setContent {
             CenaTheme { CenaBottomNavigation(selected.value, labels, { requests++ }, Modifier.width(393.dp), WindowInsets(0)) }
         }
-        compose.runOnIdle { selected.value = CenaDestination.Events }
-        compose.onNodeWithText("Events").assertIsSelected()
-        compose.onNodeWithText("Events").performClick()
+        compose.runOnIdle { selected.value = CenaDestination.Schedule }
+        compose.onNodeWithText("Schedule").assertIsSelected()
+        compose.onNodeWithText("Schedule").performClick()
         compose.runOnIdle { assertEquals(0, requests) }
     }
 
     /** Verifies localized labels map to stable destination identities rather than English names or displayed positions. */
     @Test
     fun localizationPreservesDestinationIdentity() {
-        val translated = CenaNavigationLabels("Accueil", "Planning", "Événements", "Équipe", "Réglages")
+        val translated = CenaNavigationLabels("Accueil", "Planning", "Équipe", "Réglages")
         val selected = mutableStateOf(CenaDestination.Home)
         compose.setContent {
             CenaTheme { CenaBottomNavigation(selected.value, translated, { selected.value = it }, Modifier.width(393.dp), WindowInsets(0)) }
         }
         compose.onNodeWithText("Équipe").performClick().assertIsSelected()
         compose.runOnIdle { assertEquals(CenaDestination.Team, selected.value) }
-        compose.onAllNodes(tabMatcher).assertCountEquals(5)
+        compose.onAllNodes(tabMatcher).assertCountEquals(4)
     }
 
     /** Verifies a focused tab can be selected with a hardware keyboard using normal selectable semantics. */
@@ -168,7 +191,7 @@ class CenaBottomNavigationTest {
             }
         }
         val density = compose.density.density
-        compose.onNodeWithTag("insets").assertHeightIsEqualTo(68.dp + (24 / density).dp).assertWidthIsEqualTo(393.dp)
+        compose.onNodeWithTag("insets").assertHeightIsEqualTo(73.dp + (24 / density).dp).assertWidthIsEqualTo(393.dp)
     }
 
     /** Verifies ancestor-consumed insets are not applied a second time by the bar. */
@@ -183,13 +206,13 @@ class CenaBottomNavigationTest {
             }
         }
         val density = compose.density.density
-        compose.onRoot().assertHeightIsEqualTo(68.dp + (24 / density).dp)
+        compose.onRoot().assertHeightIsEqualTo(73.dp + (24 / density).dp)
     }
 
     /** Verifies large localized labels remain visible and increase bar height on a narrow device width. */
     @Test
     fun largeLocalizedLabelsGrowWithoutHidingDestinations() {
-        val translated = CenaNavigationLabels("Startseite", "Dienstplanung", "Veranstaltungen", "Gemeindeteam", "Einstellungen")
+        val translated = CenaNavigationLabels("Startseite", "Dienstplanung", "Gemeindeteam", "Einstellungen")
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
@@ -198,10 +221,10 @@ class CenaBottomNavigationTest {
                 }
             }
         }
-        compose.onNodeWithTag("large").assertHeightIsAtLeast(100.dp)
-        listOf(translated.home, translated.schedule, translated.events, translated.team, translated.settings).forEach {
+        compose.onNodeWithTag("large").assertHeightIsAtLeast(80.dp)
+        listOf(translated.home, translated.schedule, translated.team, translated.settings).forEach {
             compose.onNodeWithText(it).assertIsDisplayed()
         }
-        compose.onAllNodes(tabMatcher).assertCountEquals(5)
+        compose.onAllNodes(tabMatcher).assertCountEquals(4)
     }
 }

@@ -82,15 +82,17 @@ interface EventRepository {
     /**
      * Saves event details and the selected assignment changes in one transaction.
      * Validates team membership and position ownership. Rejects stale events and assignees,
-     * and leaves both event and assignments intact on failure. Changed assignees start pending.
+     * and leaves both event and assignments intact on failure. Changed assignees start pending
+     * except when the editing team leader assigns a slot to themselves.
      * Cancellation propagates and does not roll back an already committed save.
      * @param expected Existing editor baseline, or null when creating a new event.
      * @param event Event details to store.
      * @param selections Only the positions or slots whose assignee changed.
+     * @param editorUserId Optional editing identity, verified against team membership before self-confirming.
      * @return The stored event or a typed failure.
      */
     suspend fun saveEventWithAssignments(
-        expected: Event?, event: Event, selections: List<EventAssignmentSelection>,
+        expected: Event?, event: Event, selections: List<EventAssignmentSelection>, editorUserId: String? = null,
     ): RepositoryResult<Event>
 
     /**

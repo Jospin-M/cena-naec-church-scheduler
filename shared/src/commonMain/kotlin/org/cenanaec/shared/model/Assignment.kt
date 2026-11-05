@@ -33,6 +33,7 @@ enum class AssignmentResponse {
  * @property positionId Scheduling responsibility for the slot. Non-null values are non-blank Strings.
  * @property userId Current assignee, or null for an unfilled slot. Non-null values are non-blank Strings.
  * @property response Current member response; defaults to PENDING.
+ * @property selfConfirmed Whether a leader accepted this slot by assigning it to themselves.
  */
 data class Assignment(
     val id: String,
@@ -40,6 +41,7 @@ data class Assignment(
     val positionId: String,
     val userId: String? = null,
     val response: AssignmentResponse = AssignmentResponse.PENDING,
+    val selfConfirmed: Boolean = false,
 ) {
     init {
         requireNonBlankIdentifier(id, "Assignment")
@@ -48,6 +50,9 @@ data class Assignment(
         userId?.let { requireNonBlankIdentifier(it, "User") }
         require(userId != null || response == AssignmentResponse.PENDING) {
             "An unfilled assignment cannot have a member response"
+        }
+        require(!selfConfirmed || response == AssignmentResponse.ACCEPTED) {
+            "A self-confirmed assignment must be accepted"
         }
     }
 
@@ -59,5 +64,6 @@ data class Assignment(
      * @return A copy with the supplied assignee and PENDING response.
      * @throws IllegalArgumentException if userId is non-null but blank.
      */
-    fun assignTo(userId: String?): Assignment = copy(userId = userId, response = AssignmentResponse.PENDING)
+    fun assignTo(userId: String?): Assignment =
+        copy(userId = userId, response = AssignmentResponse.PENDING, selfConfirmed = false)
 }

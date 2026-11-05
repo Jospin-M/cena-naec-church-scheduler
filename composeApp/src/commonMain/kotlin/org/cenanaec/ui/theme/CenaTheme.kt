@@ -1,6 +1,11 @@
 package org.cenanaec.ui.theme
 
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.RippleDefaults
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
@@ -12,6 +17,16 @@ import androidx.compose.ui.graphics.Color
 private val LocalCenaTypography = staticCompositionLocalOf<CenaTypography> {
     error("CenaTypography requires a CenaTheme ancestor")
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+private val cenaRippleConfiguration = RippleConfiguration(
+    rippleAlpha = RippleAlpha(
+        pressedAlpha = 0f,
+        focusedAlpha = RippleDefaults.RippleAlpha.focusedAlpha,
+        draggedAlpha = RippleDefaults.RippleAlpha.draggedAlpha,
+        hoveredAlpha = RippleDefaults.RippleAlpha.hoveredAlpha,
+    ),
+)
 
 /**
  * Shared access to the approved light theme and its context-specific extensions.
@@ -44,13 +59,18 @@ object CenaTheme {
  * Unspecified Material error/container roles retain library defaults and are not
  * approved product tokens. See docs/design/theme.md for the mapping and open gaps.
  * Recomposition preserves fonts and does not create application state or platform services.
+ * Presses have no background flash. Keyboard focus and hover feedback remain available.
  *
  * @param content UI rendered under this light theme and its composition-local typography.
  */
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun CenaTheme(content: @Composable () -> Unit) {
     val type = rememberCenaTypography()
-    CompositionLocalProvider(LocalCenaTypography provides type) {
+    CompositionLocalProvider(
+        LocalCenaTypography provides type,
+        LocalRippleConfiguration provides cenaRippleConfiguration,
+    ) {
         MaterialTheme(
             colorScheme = lightColorScheme(
                 primary = CenaColors.settingsActive,

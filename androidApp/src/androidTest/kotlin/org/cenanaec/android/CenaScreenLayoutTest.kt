@@ -30,7 +30,7 @@ import org.junit.Test
 /** Verifies layout conventions with actual Compose scrolling, insets and interaction. */
 class CenaScreenLayoutTest {
     @get:Rule val compose = createComposeRule()
-    private val labels = CenaNavigationLabels("Home", "Schedule", "Events", "Team", "Settings")
+    private val labels = CenaNavigationLabels("Home", "Schedule", "Team", "Settings")
 
     /** Body gutters do not affect the pinned bars, and the last form row can scroll fully into view. */
     @Test
@@ -77,8 +77,8 @@ class CenaScreenLayoutTest {
         }
         compose.onNode(hasScrollAction()).performScrollToIndex(65)
         compose.onNodeWithText("Home row 65").assertIsDisplayed()
-        compose.onNodeWithText("Events").performClick()
-        compose.onNodeWithText("Events row 0").assertIsDisplayed()
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("Schedule row 0").assertIsDisplayed()
         compose.onNodeWithText("Home").performClick()
         compose.onNodeWithText("Home row 65").assertIsDisplayed()
         compose.onNodeWithText("Home row 0").assertDoesNotExist()
@@ -135,7 +135,7 @@ class CenaScreenLayoutTest {
         compose.onNodeWithTag("account").assertHeightIsEqualTo(48.dp)
         compose.onNodeWithTag("preferences").assertHeightIsEqualTo(56.dp)
         compose.onNodeWithTag("editor").assertHeightIsEqualTo(53.dp)
-        compose.onNodeWithTag("events").assertHeightIsEqualTo(62.dp)
+        compose.onNodeWithTag("events").assertHeightIsEqualTo(48.dp)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         File(context.getExternalFilesDir(null), "chu-30-app-bars.png").outputStream().use {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)

@@ -7,13 +7,19 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.state.HomeStateHolder
+import org.cenanaec.shared.state.ScheduleStateHolder
 import org.cenanaec.ui.home.CenaHome
 import org.cenanaec.ui.events.CenaEvents
 import org.cenanaec.ui.events.CenaEventDetails
@@ -60,6 +66,21 @@ fun App(
     systemBack: @Composable (enabled: Boolean, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val navigation = rememberCenaNavigationState(session)
+    val scope = rememberCoroutineScope()
+    val home = remember(dependencies, session, scope) { HomeStateHolder(dependencies, session, scope) }
+    val memberSchedule = remember(dependencies, session, scope) {
+        if (session.canManage()) null else ScheduleStateHolder(dependencies, session, scope)
+    }
+    val leaderSchedule = remember(dependencies, session, scope) {
+        if (session.canManage()) dependencies.events(session.teamId, scope) else null
+    }
+    DisposableEffect(home, memberSchedule, leaderSchedule) {
+        onDispose {
+            home.close()
+            memberSchedule?.close()
+            leaderSchedule?.close()
+        }
+    }
     val languageKey = "language:${session.userId}"
     val notificationsKey = "notifications:${session.userId}"
     var language by rememberSaveable(languageKey) { mutableStateOf(settingsStore?.read(languageKey) ?: "en") }
@@ -68,18 +89,21 @@ fun App(
     }
     var showSignOutUnavailable by rememberSaveable(session.userId) { mutableStateOf(false) }
     systemBack(navigation.canGoBack) { navigation.back() }
-    val labels = CenaNavigationLabels("Home", "Schedule", "Events", "Team", "Settings")
+    val labels = CenaNavigationLabels("Home", "Schedule", "Team", "Settings")
     App(dependencies, navigation, labels) { entry ->
         when (val route = entry.route) {
             is CenaRoute.Root -> if (route.destination == CenaDestination.Home) {
-                CenaHome(dependencies, navigation.session, { navigation.openEvent(it) },
+                LaunchedEffect(home) {
+                    if (home.state.value.data?.next?.event?.startsAt?.let { it < dependencies.environment.now() } == true) {
+                        home.refresh()
+                    }
+                }
+                CenaHome(home, { navigation.openEvent(it) },
                     { navigation.selectTab(CenaDestination.Schedule) })
-            } else if (route.destination == CenaDestination.Schedule) {
-                CenaSchedule(dependencies, navigation.session) { navigation.openEvent(it) }
-            } else if (route.destination == CenaDestination.Events) {
+            } else if (route.destination == CenaDestination.Schedule && leaderSchedule != null) {
                 val entryId = entry.id
                 CenaEvents(
-                    dependencies, navigation.session,
+                    dependencies, navigation.session, leaderSchedule,
                     onDetails = { navigation.openEvent(it) },
                     newEvent = {
                         if (navigation.currentEntry.id == entryId) {
@@ -87,6 +111,16 @@ fun App(
                         }
                     },
                 )
+            } else if (route.destination == CenaDestination.Schedule) {
+                val schedule = checkNotNull(memberSchedule)
+                LaunchedEffect(schedule) {
+                    if (schedule.state.value.data?.upcoming?.firstOrNull()?.event?.startsAt
+                            ?.let { it < dependencies.environment.now() } == true
+                    ) {
+                        schedule.refresh()
+                    }
+                }
+                CenaSchedule(schedule) { navigation.openEvent(it) }
             } else if (route.destination == CenaDestination.Team) {
                 CenaTeamRoster(dependencies, navigation.session.teamId)
             } else {
@@ -183,7 +217,7 @@ fun App(
  *
  * @param dependencies Existing platform/session graph; never rebuilt during navigation.
  * @param navigation UI-thread-owned fake member/leader state, retained by the caller.
- * @param labels Caller-localized names for the five all-role tabs.
+ * @param labels Caller-localized names for the four shared tabs.
  * @param content Product screen for each current route; must not mutate repositories during composition.
  */
 @Composable
