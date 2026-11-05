@@ -2,6 +2,8 @@ package org.cenanaec.ui.navigation
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +27,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.cenanaec.ui.resources.*
@@ -42,7 +53,8 @@ import org.jetbrains.compose.resources.painterResource
  * Every inactive icon and label uses the reference's neutral gray, independent of selection.
  * Icons use the Settings reference's 22dp artwork and 1.5dp strokes in every selection state.
  * Source column proportions adapt to available width and labels can wrap or grow with font scaling.
- * Tab targets are at least 48dp tall, with the original visible content alignment retained.
+ * Pointer taps activate only the 22dp icon bounds. Labels and surrounding space do not navigate.
+ * The whole tab remains named, focusable and actionable for assistive technology and keyboards.
  *
  * The bar emits only requests for a different tab. Reselecting the current tab is a no-op, so it
  * cannot reset a caller-owned stack or scroll position. No route, role, user, back-stack or coroutine
@@ -82,15 +94,31 @@ fun CenaBottomNavigation(
                 CenaDestination.entries.forEachIndexed { index, destination ->
                     key(destination) {
                         val selected = destination == activeDestination
+                        val activate = { if (!selected) onDestinationSelected(destination) }
                         Column(
-                            Modifier.weight(1f).selectable(selected = selected, role = Role.Tab, onClick = {
-                                if (!selected) onDestinationSelected(destination)
-                            }).heightIn(min = 56.dp),
+                            Modifier.weight(1f).semantics(mergeDescendants = true) {
+                                this.selected = selected
+                                role = Role.Tab
+                                onClick { activate(); true }
+                            }.onKeyEvent {
+                                if (it.type == KeyEventType.KeyUp && (it.key == Key.Enter || it.key == Key.Spacebar)) {
+                                    activate()
+                                    true
+                                } else false
+                            }.focusable().heightIn(min = 56.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Image(
-                                painterResource(artwork[index]), null, Modifier.size(CenaTheme.dimensions.iconNavigationSmall),
+                                painterResource(artwork[index]), null,
+                                Modifier.size(CenaTheme.dimensions.iconNavigationSmall)
+                                    .pointerInput(destination, selected) {
+                                        detectTapGestures { point ->
+                                            if (point.x >= 0 && point.x < size.width &&
+                                                point.y >= 0 && point.y < size.height
+                                            ) activate()
+                                        }
+                                    },
                                 colorFilter = ColorFilter.tint(if (selected) activeColor else inactiveColor),
                             )
                             Spacer(Modifier.height(CenaTheme.spacing.s4))
