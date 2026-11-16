@@ -1,0 +1,208 @@
+{
+  "fileKey": "kRYj6Vwvf1PWp9oblWo56g",
+  "page": "Design System",
+  "inactiveColorCorrection": {
+    "reference": "Settings variant, per user screenshot",
+    "color": "#4A4A4A",
+    "appliesTo": "All inactive icons and labels, regardless of active destination"
+  },
+  "strokeCorrection": {
+    "reference": "Settings variant, per user screenshot",
+    "fixedResources": ["chu28_settings_home.png", "chu28_settings_calendar.png", "chu28_home_events.png", "chu28_settings_team.png", "chu28_settings_settings.png"],
+    "strokeWidthsDp": [1.5, 1.5, 1.5, 1.5, 1.5],
+    "logicalSizesDp": [22, 22, 24, 22, 22],
+    "selectionBehavior": "Tint only; resource, size and stroke weight remain unchanged"
+  },
+  "userCorrection": {
+    "destination": "Events",
+    "resource": "chu28_home_events.png",
+    "logicalSize": 24,
+    "inactiveStroke": "#4A4A4A",
+    "selectedStroke": "#E8192C",
+    "appliesTo": "All selected-tab variants; supersedes their original Events artwork"
+  },
+  "variants": {
+    "Home": "7:1371",
+    "Schedule": "7:1393",
+    "Team": "7:1415",
+    "Events": "7:1437",
+    "Settings": "7:1460"
+  },
+  "assets": [
+    {
+      "nodeId": "7:960",
+      "resource": "chu28_home_home.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/925fe.svg"
+    },
+    {
+      "nodeId": "7:964",
+      "resource": "chu28_home_schedule.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/9c8c4.svg"
+    },
+    {
+      "nodeId": "7:968",
+      "resource": "chu28_home_events.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/27065.svg"
+    },
+    {
+      "nodeId": "7:972",
+      "resource": "chu28_home_team.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/e54e6.svg"
+    },
+    {
+      "nodeId": "7:976",
+      "resource": "chu28_home_settings.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/78aba.svg"
+    },
+    {
+      "nodeId": "7:424",
+      "resource": "chu28_schedule_home.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/2af6f.svg"
+    },
+    {
+      "nodeId": "7:427",
+      "resource": "chu28_schedule_schedule.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/5bb81.svg"
+    },
+    {
+      "nodeId": "7:430",
+      "resource": "chu28_schedule_events.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/e6728.svg"
+    },
+    {
+      "nodeId": "7:433",
+      "resource": "chu28_schedule_team.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/20acc.svg"
+    },
+    {
+      "nodeId": "7:436",
+      "resource": "chu28_schedule_settings.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/8df30.svg"
+    },
+    {
+      "nodeId": "7:643",
+      "resource": "chu28_team_home.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/1bdf5.svg"
+    },
+    {
+      "nodeId": "7:646",
+      "resource": "chu28_team_schedule.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/2d609.svg"
+    },
+    {
+      "nodeId": "7:652",
+      "resource": "chu28_team_team.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/c3811.svg"
+    },
+    {
+      "nodeId": "7:655",
+      "resource": "chu28_team_settings.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/bdd46.svg"
+    },
+    {
+      "nodeId": "7:261",
+      "resource": "chu28_events_home.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/d4a63.svg"
+    },
+    {
+      "nodeId": "7:264",
+      "resource": "chu28_events_schedule.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/6323b.svg"
+    },
+    {
+      "nodeId": "7:267",
+      "resource": "chu28_events_events.png",
+      "logicalSize": 18,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/d2b9e.svg"
+    },
+    {
+      "nodeId": "7:270",
+      "resource": "chu28_events_team.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/46d87.svg"
+    },
+    {
+      "nodeId": "7:273",
+      "resource": "chu28_events_settings.png",
+      "logicalSize": 24,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/8d1f2.svg"
+    },
+    {
+      "nodeId": "7:150",
+      "resource": "chu28_settings_home.png",
+      "logicalSize": 22,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/954eb.svg"
+    },
+    {
+      "nodeId": "7:153",
+      "resource": "chu28_settings_calendar.png",
+      "logicalSize": 22,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/42c23.svg"
+    },
+    {
+      "nodeId": "7:159",
+      "resource": "chu28_settings_team.png",
+      "logicalSize": 22,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/5400f.svg"
+    },
+    {
+      "nodeId": "7:162",
+      "resource": "chu28_settings_settings.png",
+      "logicalSize": 22,
+      "exportScale": 3,
+      "originalSvg": "assets/chu28/5e455.svg"
+    }
+  ],
+  "reusedArtwork": [
+    {
+      "variant": "Team",
+      "destination": "Events",
+      "resource": "chu28_schedule_events.png",
+      "nodeId": "7:649"
+    },
+    {
+      "variant": "Settings",
+      "destination": "Schedule / Events",
+      "resource": "chu28_settings_calendar.png",
+      "nodeId": "7:153 / 7:156"
+    }
+  ]
+}

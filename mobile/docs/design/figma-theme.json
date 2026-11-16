@@ -1,0 +1,3920 @@
+{
+  "fileKey": "kRYj6Vwvf1PWp9oblWo56g",
+  "extracted": "2026-11-03",
+  "tokens": [
+    {
+      "id": "VariableID:22:10",
+      "name": "spacing/24",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 24
+      }
+    },
+    {
+      "id": "VariableID:22:11",
+      "name": "radius/5",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 5
+      }
+    },
+    {
+      "id": "VariableID:22:12",
+      "name": "rgb/1p000000_1p000000_1p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 1,
+          "g": 1,
+          "b": 1,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:13",
+      "name": "surface/1p000000_1p000000_1p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:12"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:14",
+      "name": "rgb/0p898039_0p898039_0p898039",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.8980392217636108,
+          "g": 0.8980392217636108,
+          "b": 0.8980392217636108,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:15",
+      "name": "border/0p898039_0p898039_0p898039",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:14"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:16",
+      "name": "spacing/10",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 10
+      }
+    },
+    {
+      "id": "VariableID:22:17",
+      "name": "spacing/4",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 4
+      }
+    },
+    {
+      "id": "VariableID:22:18",
+      "name": "rgb/1p000000_0p098039_0p098039",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 1,
+          "g": 0.09803921729326248,
+          "b": 0.09803921729326248,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:19",
+      "name": "border/1p000000_0p098039_0p098039",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:18"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:20",
+      "name": "text/1p000000_0p098039_0p098039",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:18"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:22",
+      "name": "rgb/0p329412_0p329412_0p329412",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.3294117748737335,
+          "g": 0.3294117748737335,
+          "b": 0.3294117748737335,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:23",
+      "name": "border/0p329412_0p329412_0p329412",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:22"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:24",
+      "name": "text/0p329412_0p329412_0p329412",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:22"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:26",
+      "name": "rgb/0p533333_0p533333_0p533333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.5333333611488342,
+          "g": 0.5333333611488342,
+          "b": 0.5333333611488342,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:27",
+      "name": "border/0p533333_0p533333_0p533333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:26"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:28",
+      "name": "text/0p533333_0p533333_0p533333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:26"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:29",
+      "name": "rgb/0p898039_0p098039_0p039216",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.8980392217636108,
+          "g": 0.09803921729326248,
+          "b": 0.03921568766236305,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:30",
+      "name": "border/0p898039_0p098039_0p039216",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:29"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:31",
+      "name": "text/0p898039_0p098039_0p039216",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:29"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:32",
+      "name": "rgb/0p886275_0p898039_0p921569",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.886274516582489,
+          "g": 0.8980392217636108,
+          "b": 0.9215686321258545,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:33",
+      "name": "border/0p886275_0p898039_0p921569",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:32"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:34",
+      "name": "spacing/8",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 8
+      }
+    },
+    {
+      "id": "VariableID:22:35",
+      "name": "rgb/0p419608_0p447059_0p501961",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.41960784792900085,
+          "g": 0.4470588266849518,
+          "b": 0.501960813999176,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:36",
+      "name": "border/0p419608_0p447059_0p501961",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:35"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:37",
+      "name": "text/0p419608_0p447059_0p501961",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:35"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:38",
+      "name": "rgb/0p898039_0p223529_0p207843",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.8980392217636108,
+          "g": 0.2235294133424759,
+          "b": 0.2078431397676468,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:39",
+      "name": "border/0p898039_0p223529_0p207843",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:38"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:40",
+      "name": "text/0p898039_0p223529_0p207843",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:38"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:41",
+      "name": "rgb/0p898039_0p905882_0p921569",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.8980392217636108,
+          "g": 0.9058823585510254,
+          "b": 0.9215686321258545,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:42",
+      "name": "border/0p898039_0p905882_0p921569",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:41"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:43",
+      "name": "rgb/0p611765_0p639216_0p686275",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.6117647290229797,
+          "g": 0.6392157077789307,
+          "b": 0.686274528503418,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:44",
+      "name": "border/0p611765_0p639216_0p686275",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:43"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:45",
+      "name": "text/0p611765_0p639216_0p686275",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:43"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:47",
+      "name": "radius/8",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 8
+      }
+    },
+    {
+      "id": "VariableID:22:48",
+      "name": "rgb/0p933333_0p000000_0p098039",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9333333373069763,
+          "g": 0,
+          "b": 0.09803921729326248,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:49",
+      "name": "border/0p933333_0p000000_0p098039",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:48"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:50",
+      "name": "rgb/0p909804_0p098039_0p172549",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9098039269447327,
+          "g": 0.09803921729326248,
+          "b": 0.1725490242242813,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:51",
+      "name": "text/0p909804_0p098039_0p172549",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:50"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:53",
+      "name": "rgb/0p925490_0p929412_0p937255",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9254902005195618,
+          "g": 0.929411768913269,
+          "b": 0.9372549057006836,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:54",
+      "name": "border/0p925490_0p929412_0p937255",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:53"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:55",
+      "name": "rgb/0p290196_0p290196_0p290196",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.29019609093666077,
+          "g": 0.29019609093666077,
+          "b": 0.29019609093666077,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:56",
+      "name": "border/0p290196_0p290196_0p290196",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:55"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:57",
+      "name": "text/0p290196_0p290196_0p290196",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:55"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:58",
+      "name": "rgb/1p000000_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 1,
+          "g": 0,
+          "b": 0,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:59",
+      "name": "border/1p000000_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:58"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:60",
+      "name": "text/1p000000_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:58"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:61",
+      "name": "spacing/15p378260612487793",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 15.378260612487793
+      }
+    },
+    {
+      "id": "VariableID:22:62",
+      "name": "spacing/17p086956024169922",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 17.086956024169922
+      }
+    },
+    {
+      "id": "VariableID:22:63",
+      "name": "radius/5p126087188720703",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 5.126087188720703
+      }
+    },
+    {
+      "id": "VariableID:22:64",
+      "name": "rgb/0p188235_0p203922_0p254902",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.1882352977991104,
+          "g": 0.20392157137393951,
+          "b": 0.2549019753932953,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:65",
+      "name": "border/0p188235_0p203922_0p254902",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:64"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:66",
+      "name": "rgb/0p125490_0p129412_0p168627",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.125490203499794,
+          "g": 0.12941177189350128,
+          "b": 0.16862745583057404,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:67",
+      "name": "text/0p125490_0p129412_0p168627",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:66"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:69",
+      "name": "radius/6p834782600402832",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 6.834782600402832
+      }
+    },
+    {
+      "id": "VariableID:22:70",
+      "name": "text/1p000000_1p000000_1p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:12"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:72",
+      "name": "rgb/0p886000_0p898000_0p922000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.8859999775886536,
+          "g": 0.8980000019073486,
+          "b": 0.921999990940094,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:73",
+      "name": "border/0p886000_0p898000_0p922000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:72"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:74",
+      "name": "spacing/12",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 12
+      }
+    },
+    {
+      "id": "VariableID:22:75",
+      "name": "rgb/0p120000_0p130000_0p170000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.11999999731779099,
+          "g": 0.12999999523162842,
+          "b": 0.17000000178813934,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:76",
+      "name": "text/0p120000_0p130000_0p170000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:75"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:78",
+      "name": "rgb/0p066667_0p094118_0p152941",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.06666667014360428,
+          "g": 0.0941176488995552,
+          "b": 0.15294118225574493,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:79",
+      "name": "text/0p066667_0p094118_0p152941",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:78"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:81",
+      "name": "spacing/6",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 6
+      }
+    },
+    {
+      "id": "VariableID:22:82",
+      "name": "radius/3",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 3
+      }
+    },
+    {
+      "id": "VariableID:22:83",
+      "name": "rgb/0p215686_0p254902_0p317647",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.21568627655506134,
+          "g": 0.2549019753932953,
+          "b": 0.3176470696926117,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:84",
+      "name": "text/0p215686_0p254902_0p317647",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:83"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:85",
+      "name": "spacing/3",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 3
+      }
+    },
+    {
+      "id": "VariableID:22:86",
+      "name": "surface/0p290196_0p290196_0p290196",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:55"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:312",
+      "name": "rgb/0p066667_0p066667_0p066667",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.06666667014360428,
+          "g": 0.06666667014360428,
+          "b": 0.06666667014360428,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:313",
+      "name": "text/0p066667_0p066667_0p066667",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:312"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:315",
+      "name": "rgb/0p145098_0p149020_0p188235",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.14509804546833038,
+          "g": 0.14901961386203766,
+          "b": 0.1882352977991104,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:316",
+      "name": "text/0p145098_0p149020_0p188235",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:315"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:317",
+      "name": "spacing/18p795652389526367",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 18.795652389526367
+      }
+    },
+    {
+      "id": "VariableID:22:318",
+      "name": "rgb/0p909804_0p917647_0p941176",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9098039269447327,
+          "g": 0.9176470637321472,
+          "b": 0.9411764740943909,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:319",
+      "name": "surface/0p909804_0p917647_0p941176",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:318"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:320",
+      "name": "rgb/0p258824_0p521569_0p956863",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.25882354378700256,
+          "g": 0.5215686559677124,
+          "b": 0.95686274766922,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:321",
+      "name": "surface/0p258824_0p521569_0p956863",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:320"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:322",
+      "name": "rgb/0p203922_0p658824_0p325490",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.20392157137393951,
+          "g": 0.658823549747467,
+          "b": 0.32549020648002625,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:323",
+      "name": "surface/0p203922_0p658824_0p325490",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:322"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:324",
+      "name": "rgb/0p984314_0p737255_0p019608",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9843137264251709,
+          "g": 0.7372549176216125,
+          "b": 0.019607843831181526,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:325",
+      "name": "surface/0p984314_0p737255_0p019608",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:324"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:326",
+      "name": "rgb/0p917647_0p262745_0p207843",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9176470637321472,
+          "g": 0.26274511218070984,
+          "b": 0.2078431397676468,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:327",
+      "name": "surface/0p917647_0p262745_0p207843",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:326"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:328",
+      "name": "rgb/0p031373_0p031373_0p031373",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.0313725508749485,
+          "g": 0.0313725508749485,
+          "b": 0.0313725508749485,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:329",
+      "name": "text/0p031373_0p031373_0p031373",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:328"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:331",
+      "name": "spacing/5p126087188720703",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 5.126087188720703
+      }
+    },
+    {
+      "id": "VariableID:22:332",
+      "name": "rgb/0p145098_0p145098_0p188235",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.14509804546833038,
+          "g": 0.14509804546833038,
+          "b": 0.1882352977991104,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:333",
+      "name": "text/0p145098_0p145098_0p188235",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:332"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:335",
+      "name": "rgb/0p847059_0p023529_0p129412",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.8470588326454163,
+          "g": 0.0235294122248888,
+          "b": 0.12941177189350128,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:336",
+      "name": "text/0p847059_0p023529_0p129412",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:335"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:338",
+      "name": "spacing/7",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 7
+      }
+    },
+    {
+      "id": "VariableID:22:340",
+      "name": "rgb/0p090196_0p090196_0p113725",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.09019608050584793,
+          "g": 0.09019608050584793,
+          "b": 0.11372549086809158,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:341",
+      "name": "text/0p090196_0p090196_0p113725",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:340"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:343",
+      "name": "spacing/14",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 14
+      }
+    },
+    {
+      "id": "VariableID:22:344",
+      "name": "spacing/16",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 16
+      }
+    },
+    {
+      "id": "VariableID:22:345",
+      "name": "rgb/0p000000_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0,
+          "g": 0,
+          "b": 0,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:346",
+      "name": "text/0p000000_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:345"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:349",
+      "name": "rgb/0p090000_0p090000_0p110000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.09000000357627869,
+          "g": 0.09000000357627869,
+          "b": 0.10999999940395355,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:350",
+      "name": "text/0p090000_0p090000_0p110000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:349"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:351",
+      "name": "rgb/0p819608_0p835294_0p858824",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.8196078538894653,
+          "g": 0.8352941274642944,
+          "b": 0.8588235378265381,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:352",
+      "name": "border/0p819608_0p835294_0p858824",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:351"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:353",
+      "name": "rgb/0p941176_0p941176_0p941176",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9411764740943909,
+          "g": 0.9411764740943909,
+          "b": 0.9411764740943909,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:354",
+      "name": "surface/0p941176_0p941176_0p941176",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:353"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:355",
+      "name": "radius/2",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 2
+      }
+    },
+    {
+      "id": "VariableID:22:356",
+      "name": "surface/0p847059_0p023529_0p129412",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:335"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:357",
+      "name": "rgb/0p941176_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9411764740943909,
+          "g": 0,
+          "b": 0,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:358",
+      "name": "surface/0p941176_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:357"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:359",
+      "name": "rgb/0p333333_0p333333_0p333333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.3333333432674408,
+          "g": 0.3333333432674408,
+          "b": 0.3333333432674408,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:360",
+      "name": "border/0p333333_0p333333_0p333333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:359"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:361",
+      "name": "border/0p125490_0p129412_0p168627",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:66"
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:362",
+      "name": "rgb/0p080000_0p080000_0p100000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.07999999821186066,
+          "g": 0.07999999821186066,
+          "b": 0.10000000149011612,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:22:363",
+      "name": "text/0p080000_0p080000_0p100000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:362"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:64",
+      "name": "rgb/0p090196_0p090196_0p090196",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.09019608050584793,
+          "g": 0.09019608050584793,
+          "b": 0.09019608050584793,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:65",
+      "name": "text/0p090196_0p090196_0p090196",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:64"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:67",
+      "name": "text/0p333333_0p333333_0p333333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:359"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:68",
+      "name": "rgb/0p133333_0p133333_0p133333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.13333334028720856,
+          "g": 0.13333334028720856,
+          "b": 0.13333334028720856,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:69",
+      "name": "surface/0p133333_0p133333_0p133333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:68"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:70",
+      "name": "spacing/17",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 17
+      }
+    },
+    {
+      "id": "VariableID:27:71",
+      "name": "border/1p000000_1p000000_1p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:12"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:75",
+      "name": "rgb/0p666667_0p666667_0p666667",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.6666666865348816,
+          "g": 0.6666666865348816,
+          "b": 0.6666666865348816,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:76",
+      "name": "border/0p666667_0p666667_0p666667",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:75"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:77",
+      "name": "rgb/0p764706_0p764706_0p764706",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.7647058963775635,
+          "g": 0.7647058963775635,
+          "b": 0.7647058963775635,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:78",
+      "name": "text/0p764706_0p764706_0p764706",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:77"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:79",
+      "name": "rgb/0p270588_0p721569_0p474510",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.2705882489681244,
+          "g": 0.7215686440467834,
+          "b": 0.4745098054409027,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:80",
+      "name": "surface/0p270588_0p721569_0p474510",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:79"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:82",
+      "name": "radius/4",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 4
+      }
+    },
+    {
+      "id": "VariableID:27:84",
+      "name": "rgb/0p960784_0p105882_0p133333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9607843160629272,
+          "g": 0.10588235408067703,
+          "b": 0.13333334028720856,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:85",
+      "name": "text/0p960784_0p105882_0p133333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:84"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:87",
+      "name": "spacing/18",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 18
+      }
+    },
+    {
+      "id": "VariableID:27:88",
+      "name": "spacing/5",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 5
+      }
+    },
+    {
+      "id": "VariableID:27:90",
+      "name": "rgb/0p200000_0p200000_0p200000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.20000000298023224,
+          "g": 0.20000000298023224,
+          "b": 0.20000000298023224,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:91",
+      "name": "border/0p200000_0p200000_0p200000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:90"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:92",
+      "name": "rgb/0p933333_0p933333_0p933333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9333333373069763,
+          "g": 0.9333333373069763,
+          "b": 0.9333333373069763,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:93",
+      "name": "surface/0p933333_0p933333_0p933333",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:92"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:96",
+      "name": "spacing/30",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 30
+      }
+    },
+    {
+      "id": "VariableID:27:97",
+      "name": "spacing/22",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 22
+      }
+    },
+    {
+      "id": "VariableID:27:98",
+      "name": "spacing/2",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 2
+      }
+    },
+    {
+      "id": "VariableID:27:101",
+      "name": "rgb/0p784314_0p784314_0p784314",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.7843137383460999,
+          "g": 0.7843137383460999,
+          "b": 0.7843137383460999,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:102",
+      "name": "border/0p784314_0p784314_0p784314",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:101"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:103",
+      "name": "rgb/0p266667_0p266667_0p266667",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.2666666805744171,
+          "g": 0.2666666805744171,
+          "b": 0.2666666805744171,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:104",
+      "name": "border/0p266667_0p266667_0p266667",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:103"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:105",
+      "name": "rgb/0p921569_0p921569_0p921569",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9215686321258545,
+          "g": 0.9215686321258545,
+          "b": 0.9215686321258545,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:106",
+      "name": "surface/0p921569_0p921569_0p921569",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:105"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:107",
+      "name": "spacing/36",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 36
+      }
+    },
+    {
+      "id": "VariableID:27:108",
+      "name": "spacing/25",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 25
+      }
+    },
+    {
+      "id": "VariableID:27:109",
+      "name": "rgb/0p541176_0p541176_0p541176",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.5411764979362488,
+          "g": 0.5411764979362488,
+          "b": 0.5411764979362488,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:110",
+      "name": "border/0p541176_0p541176_0p541176",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:109"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:111",
+      "name": "text/0p541176_0p541176_0p541176",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:109"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:113",
+      "name": "rgb/0p050980_0p050980_0p050980",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.05098039284348488,
+          "g": 0.05098039284348488,
+          "b": 0.05098039284348488,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:114",
+      "name": "text/0p050980_0p050980_0p050980",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:113"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:115",
+      "name": "spacing/12p5",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 12.5
+      }
+    },
+    {
+      "id": "VariableID:27:116",
+      "name": "spacing/9",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 9
+      }
+    },
+    {
+      "id": "VariableID:27:246",
+      "name": "rgb/0p909804_0p152941_0p164706",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9098039269447327,
+          "g": 0.15294118225574493,
+          "b": 0.16470588743686676,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:247",
+      "name": "text/0p909804_0p152941_0p164706",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:246"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:249",
+      "name": "surface/0p886275_0p898039_0p921569",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:32"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:250",
+      "name": "spacing/20",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 20
+      }
+    },
+    {
+      "id": "VariableID:27:254",
+      "name": "surface/0p909804_0p152941_0p164706",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:246"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:255",
+      "name": "border/0p909804_0p152941_0p164706",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:246"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:256",
+      "name": "rgb/0p752941_0p768627_0p800000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.7529411911964417,
+          "g": 0.7686274647712708,
+          "b": 0.800000011920929,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:257",
+      "name": "border/0p752941_0p768627_0p800000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:256"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:259",
+      "name": "surface/0p909804_0p098039_0p172549",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:50"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:260",
+      "name": "surface/0p898039_0p905882_0p921569",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:41"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:261",
+      "name": "text/0p933333_0p000000_0p098039",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:48"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:263",
+      "name": "rgb/0p086275_0p639216_0p290196",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.08627451211214066,
+          "g": 0.6392157077789307,
+          "b": 0.29019609093666077,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:264",
+      "name": "text/0p086275_0p639216_0p290196",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:263"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:265",
+      "name": "rgb/0p952941_0p956863_0p964706",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9529411792755127,
+          "g": 0.95686274766922,
+          "b": 0.9647058844566345,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:266",
+      "name": "surface/0p952941_0p956863_0p964706",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:265"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:271",
+      "name": "rgb/0p878431_0p156863_0p105882",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.8784313797950745,
+          "g": 0.1568627506494522,
+          "b": 0.10588235408067703,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:272",
+      "name": "text/0p878431_0p156863_0p105882",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:271"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:273",
+      "name": "surface/0p878431_0p156863_0p105882",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:271"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:275",
+      "name": "rgb/0p945098_0p949020_0p956863",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9450980424880981,
+          "g": 0.9490196108818054,
+          "b": 0.95686274766922,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:276",
+      "name": "surface/0p945098_0p949020_0p956863",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:275"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:297",
+      "name": "radius/33",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 33
+      }
+    },
+    {
+      "id": "VariableID:27:298",
+      "name": "rgb/0p407843_0p407843_0p407843",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.40784314274787903,
+          "g": 0.40784314274787903,
+          "b": 0.40784314274787903,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:299",
+      "name": "text/0p407843_0p407843_0p407843",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:298"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:300",
+      "name": "rgb/0p525490_0p525490_0p525490",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.5254902243614197,
+          "g": 0.5254902243614197,
+          "b": 0.5254902243614197,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:301",
+      "name": "text/0p525490_0p525490_0p525490",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:300"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:302",
+      "name": "rgb/0p125490_0p125490_0p125490",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.125490203499794,
+          "g": 0.125490203499794,
+          "b": 0.125490203499794,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:303",
+      "name": "text/0p125490_0p125490_0p125490",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:302"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:304",
+      "name": "rgb/0p270588_0p270588_0p270588",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.2705882489681244,
+          "g": 0.2705882489681244,
+          "b": 0.2705882489681244,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:305",
+      "name": "text/0p270588_0p270588_0p270588",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:304"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:306",
+      "name": "surface/1p000000_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:58"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:307",
+      "name": "border/0p125490_0p125490_0p125490",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:302"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:308",
+      "name": "spacing/40",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 40
+      }
+    },
+    {
+      "id": "VariableID:27:309",
+      "name": "rgb/0p929412_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.929411768913269,
+          "g": 0,
+          "b": 0,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:310",
+      "name": "surface/0p929412_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:309"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:311",
+      "name": "rgb/0p101961_0p101961_0p180392",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.10196078568696976,
+          "g": 0.10196078568696976,
+          "b": 0.18039216101169586,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:312",
+      "name": "border/0p101961_0p101961_0p180392",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:311"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:313",
+      "name": "text/0p101961_0p101961_0p180392",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:311"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:314",
+      "name": "rgb/0p941176_0p945098_0p952941",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.9411764740943909,
+          "g": 0.9450980424880981,
+          "b": 0.9529411792755127,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:315",
+      "name": "surface/0p941176_0p945098_0p952941",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:314"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:316",
+      "name": "rgb/1p000000_0p713726_0p741176",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 1,
+          "g": 0.7137255072593689,
+          "b": 0.7411764860153198,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:317",
+      "name": "border/1p000000_0p713726_0p741176",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:316"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:318",
+      "name": "border/0p000000_0p000000_0p000000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:345"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:319",
+      "name": "rgb/0p247059_0p247059_0p247059",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.24705882370471954,
+          "g": 0.24705882370471954,
+          "b": 0.24705882370471954,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:320",
+      "name": "text/0p247059_0p247059_0p247059",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:319"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:322",
+      "name": "rgb/0p086275_0p533333_0p278431",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.08627451211214066,
+          "g": 0.5333333611488342,
+          "b": 0.27843138575553894,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:323",
+      "name": "surface/0p086275_0p533333_0p278431",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:322"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:324",
+      "name": "radius/11",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 11
+      }
+    },
+    {
+      "id": "VariableID:27:325",
+      "name": "rgb/0p333333_0p345098_0p388235",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.3333333432674408,
+          "g": 0.3450980484485626,
+          "b": 0.38823530077934265,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:326",
+      "name": "text/0p333333_0p345098_0p388235",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:325"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:327",
+      "name": "rgb/0p320000_0p320000_0p320000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.3199999928474426,
+          "g": 0.3199999928474426,
+          "b": 0.3199999928474426,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:328",
+      "name": "text/0p320000_0p320000_0p320000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:327"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:329",
+      "name": "rgb/0p752941_0p764706_0p800000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.7529411911964417,
+          "g": 0.7647058963775635,
+          "b": 0.800000011920929,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:330",
+      "name": "border/0p752941_0p764706_0p800000",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:329"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:332",
+      "name": "text/0p086275_0p533333_0p278431",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:322"
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:334",
+      "name": "radius/14",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 14
+      }
+    },
+    {
+      "id": "VariableID:27:335",
+      "name": "spacing/28",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 28
+      }
+    },
+    {
+      "id": "VariableID:27:336",
+      "name": "spacing/32",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:22:9",
+      "values": {
+        "22:5": 32
+      }
+    },
+    {
+      "id": "VariableID:27:337",
+      "name": "rgb/0p188235_0p188235_0p188235",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:7",
+      "values": {
+        "22:3": {
+          "r": 0.1882352977991104,
+          "g": 0.1882352977991104,
+          "b": 0.1882352977991104,
+          "a": 1
+        }
+      }
+    },
+    {
+      "id": "VariableID:27:338",
+      "name": "text/0p188235_0p188235_0p188235",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:22:8",
+      "values": {
+        "22:4": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:27:337"
+        }
+      }
+    },
+    {
+      "id": "VariableID:32:579",
+      "name": "color/background/screen",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:13"
+        }
+      }
+    },
+    {
+      "id": "VariableID:32:580",
+      "name": "color/text/input",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:76"
+        }
+      }
+    },
+    {
+      "id": "VariableID:32:581",
+      "name": "color/border/auth",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:73"
+        }
+      }
+    },
+    {
+      "id": "VariableID:32:582",
+      "name": "color/text/management-member",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:79"
+        }
+      }
+    },
+    {
+      "id": "VariableID:32:583",
+      "name": "color/navigation/home-active",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:20"
+        }
+      }
+    },
+    {
+      "id": "VariableID:32:584",
+      "name": "color/navigation/schedule-active",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:31"
+        }
+      }
+    },
+    {
+      "id": "VariableID:32:585",
+      "name": "color/navigation/team-active",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:40"
+        }
+      }
+    },
+    {
+      "id": "VariableID:32:586",
+      "name": "color/navigation/events-active",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:51"
+        }
+      }
+    },
+    {
+      "id": "VariableID:32:587",
+      "name": "color/navigation/settings-active",
+      "type": "COLOR",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": {
+          "type": "VARIABLE_ALIAS",
+          "id": "VariableID:22:60"
+        }
+      }
+    },
+    {
+      "id": "VariableID:32:588",
+      "name": "dimension/input/auth-height",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 48
+      }
+    },
+    {
+      "id": "VariableID:32:589",
+      "name": "dimension/row/upcoming-height",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 96
+      }
+    },
+    {
+      "id": "VariableID:32:590",
+      "name": "dimension/row/schedule-height",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 140
+      }
+    },
+    {
+      "id": "VariableID:32:591",
+      "name": "dimension/row/event-height",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 104
+      }
+    },
+    {
+      "id": "VariableID:32:592",
+      "name": "dimension/row/roster-member-height",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 54
+      }
+    },
+    {
+      "id": "VariableID:32:593",
+      "name": "dimension/row/roster-leader-height",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 70
+      }
+    },
+    {
+      "id": "VariableID:32:594",
+      "name": "dimension/row/notification-height",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 64
+      }
+    },
+    {
+      "id": "VariableID:32:595",
+      "name": "dimension/row/settings-height",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 56
+      }
+    },
+    {
+      "id": "VariableID:32:596",
+      "name": "dimension/row/role-height",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 60
+      }
+    },
+    {
+      "id": "VariableID:32:597",
+      "name": "dimension/icon/navigation-small",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 22
+      }
+    },
+    {
+      "id": "VariableID:32:598",
+      "name": "dimension/icon/navigation-default",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 24
+      }
+    },
+    {
+      "id": "VariableID:32:599",
+      "name": "border/auth-width",
+      "type": "FLOAT",
+      "collection": "VariableCollectionId:32:578",
+      "values": {
+        "32:0": 1
+      }
+    }
+  ],
+  "textStyles": [
+    {
+      "id": "S:7da49042e944462bd0e1f9dbc9b675572e7b1b99,",
+      "name": "Observed/Inter/Semi Bold/12/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 12,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:96ff672b561179a73c70844b96a9caf2a59746b3,",
+      "name": "Observed/Inter/Regular/12/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 12,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:720974486648fcbcbe8d5a846b7a20edb216971e,",
+      "name": "Observed/Inter/Regular/11/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 11,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:5f03494213bc02f905a40fc8c3349dfbc2f99181,",
+      "name": "Observed/Inter/Semi Bold/11/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 11,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:dbef1e67b5d5aa6e03b09796096327df91879ade,",
+      "name": "Observed/Inter/Medium/15.036521911621094/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15.036521911621094,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:2114e9599355cc8a9b526b53d26153c7df5bf85a,",
+      "name": "Observed/Inter/Semi Bold/17.086956024169922/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 17.086956024169922,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:1afe29b5da8147d81172922185397e40cff347d6,",
+      "name": "Observed/Inter/Regular/13/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:88cb8fc95ab439edc7f653f7a55b58e34b284602,",
+      "name": "Observed/Inter/Bold/13/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:c2218af283acfd7ab4739e665d4d9e9b01ab3c54,",
+      "name": "Observed/Inter/Bold/15/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:9d05cc0ec3834fd60c8721f7302b0c3ab57b60a5,",
+      "name": "Observed/Inter/Regular/14/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:df1923a01464de205b63390c70036c12a83f6889,",
+      "name": "Observed/Inter/Semi Bold/14.182173728942871/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 14.182173728942871,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:ceb8e5869b476bed9d4a9720d5336bc36c0b9f61,",
+      "name": "Observed/Inter/Semi Bold/15.890869140625/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15.890869140625,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:5f41fe085daa0d7830353f85a82cab2096ea9048,",
+      "name": "Observed/Inter/Regular/15.378260612487793/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15.378260612487793,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:21221e4e8858ce997e693ed708a431fa798b1f31,",
+      "name": "Observed/Inter/Semi Bold/15.720000267028809/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15.720000267028809,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:cd57f60feea4971372e4fc20b87543623649f769,",
+      "name": "Observed/Inter/Bold/25.9721736907959/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 25.9721736907959,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:c1a308a00df37b153ec64dad305f5f2ade750417,",
+      "name": "Observed/Inter/Regular/15.5491304397583/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15.5491304397583,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:5dc6b9c59095661672c10002decd9a6ea70fc540,",
+      "name": "Observed/Inter/Semi Bold/14.180000305175781/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 14.180000305175781,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:5c56ecf28022ed55243a1000b1f113f7f7407c11,",
+      "name": "Observed/Inter/Bold/22/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 22,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:1e93a0117f91e15af96e5806523380b8bad36b9d,",
+      "name": "Observed/Inter/Regular/15/line-PIXELS21/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 21
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:4c0a056da5a84f86702db6433ef1bffe03981d21,",
+      "name": "Observed/Inter/Bold/23/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 23,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:5288329650f39c4aa1ec2a2d39d3c52b643b8bef,",
+      "name": "Observed/Inter/Regular/17/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 17,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:754cd0c09c417916dab69e4dd89b55aafed6a2c2,",
+      "name": "Observed/Inter/Semi Bold/24/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 24,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:65468ff1e0be1bca0f0ae32f00aaae35e05c182a,",
+      "name": "Observed/Inter/Medium/21/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500,
+          "slnt": 0
+        }
+      },
+      "fontSize": 21,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:d326237c7c1bcce197b2065948b98d74facb864e,",
+      "name": "Observed/Inter/Medium/12/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500,
+          "slnt": 0
+        }
+      },
+      "fontSize": 12,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:4e23ecb050d90bb50430bf77499e8aacc84665d4,",
+      "name": "Observed/Inter/Semi Bold/14/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:422899d20fbd5e1702e23e46dfd5f851e6b5c344,",
+      "name": "Observed/Inter/Semi Bold/13/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:47c4c77c613a86321ddc6c976ae4840810cd840a,",
+      "name": "Observed/Inter/Regular/10/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 10,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:792490c3260de216731b3f99794b714d941e270f,",
+      "name": "Observed/Inter/Semi Bold/15/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:e9b44f4f15ba42f16e0b342214992dfcc78ac7af,",
+      "name": "Observed/Inter/Medium/15/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:e9d91bf46dde14e79fd56075033ec05a26aba034,",
+      "name": "Observed/Inter/Bold/11/line-AUTO/tracking-PIXELS0.5/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 11,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PIXELS",
+        "value": 0.5
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:b9f7b77d57861e2bcf7c659f9ce152da455f458d,",
+      "name": "Observed/Inter/Bold/28/line-PERCENT100/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 28,
+      "lineHeight": {
+        "unit": "PERCENT",
+        "value": 100
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:d24430f4f3fccfae472485b53cddc7ac379a981b,",
+      "name": "Observed/Inter/Regular/15/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:cb6f8dff48fd7c30b35587e2cf673a862e15f82d,",
+      "name": "Observed/Inter/Semi Bold/16/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 16,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:965f8ff3906559ed8f3123d4956a39f17c43a881,",
+      "name": "Observed/Inter/Bold/26/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 26,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:cc70d847b71f29efe4fa1d974257144fc9f02744,",
+      "name": "Observed/Inter/Bold/16/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 16,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:b71a1555278b990ca9d5d4189ac49e7275f5c562,",
+      "name": "Observed/Inter/Bold/14/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:5bc4710378c5a3757d5d50daf83264e2ccfaa200,",
+      "name": "Observed/Inter/Bold/18/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 18,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:f4a937d874cfbf4385f713b67b3ccca716c43af7,",
+      "name": "Observed/Inter/Bold/11/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 11,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:3ee511bebcf5e375a318d878f07473345e8429cf,",
+      "name": "Observed/Inter/Medium/16/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500,
+          "slnt": 0
+        }
+      },
+      "fontSize": 16,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:c57bee2da4dafd3d0201968e6ee9ec1ad878dd99,",
+      "name": "Observed/Inter/Semi Bold/17/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 17,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:3ca8b1c5306efa98483374cfae07209ed9ff365c,",
+      "name": "Observed/Inter/Medium/13/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500,
+          "slnt": 0
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:001819782a82bd14b28692acef534d6b9bf48c1c,",
+      "name": "Observed/Inter/Medium/14/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500,
+          "slnt": 0
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:c87f4ed56845ad2efb9d9d3ced9d8dd7b032a029,",
+      "name": "Observed/Inter/Bold/11/line-AUTO/tracking-PERCENT0/UPPER/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 11,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "UPPER",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:8b7bcbeb290904d01a566167993f830a6430db5c,",
+      "name": "Observed/Inter/Regular/11/line-PIXELS17/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 11,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 17
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:57333a8ebc5953a3d819ad80e0f16d4b87e5ad7a,",
+      "name": "Observed/Inter/Regular/14/line-PIXELS22/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 22
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:14b9f46523fbb392d7431768aa6407c3073199c3,",
+      "name": "Observed/Inter/Regular/18/line-AUTO/tracking-PERCENT0/ORIGINAL/NONE",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 18,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    },
+    {
+      "id": "S:6d8bdab662163da3b177aeb4e0b7ceddacca10ed,",
+      "name": "Text",
+      "fontName": {
+        "family": "Inter",
+        "style": "Medium",
+        "variationSettings": {
+          "wght": 500,
+          "slnt": 0
+        }
+      },
+      "fontSize": 15,
+      "lineHeight": {
+        "unit": "AUTO"
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE"
+    }
+  ],
+  "gradient": {
+    "id": "S:46b76f6ac64db399d6620e14657f43d3e4995122,",
+    "name": "Brand / Auth primary gradient",
+    "paints": [
+      {
+        "type": "GRADIENT_LINEAR",
+        "visible": true,
+        "opacity": 1,
+        "blendMode": "NORMAL",
+        "gradientStops": [
+          {
+            "color": {
+              "r": 1,
+              "g": 0,
+              "b": 0.062745101749897,
+              "a": 1
+            },
+            "position": 0,
+            "boundVariables": {}
+          },
+          {
+            "color": {
+              "r": 0.8980392217636108,
+              "g": 0,
+              "b": 0,
+              "a": 1
+            },
+            "position": 0.6499999761581421,
+            "boundVariables": {}
+          },
+          {
+            "color": {
+              "r": 1,
+              "g": 0.019607843831181526,
+              "b": 0,
+              "a": 1
+            },
+            "position": 1,
+            "boundVariables": {}
+          }
+        ],
+        "gradientTransform": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            -1,
+            0,
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "handoff": [
+    {
+      "id": "36:114",
+      "text": "CENA/NAEC · Compose Multiplatform · source-preserving handoff\n233 variables across Primitives, Observed colors, Measurements and Semantic. 47 local text styles; one original gradient paint style. UI font: Inter (400/500/600/700). Supplied logo retained unchanged.\n\nApproved role rules\nEvery role sees Home, Schedule, Events, Team and Settings. Member Experience and Leader Experience define role content; tab visibility does not grant action permission. Manage Team in Settings is leader-only.\nMembers use Event Details — Member (32:152): event information, assignments and notes remain; Edit, Publish, Unpublish and Delete are hidden. Settings — Member (32:290) hides Manage Team. Leader screens remain. The former empty Assignment Details frame (1:45) has been removed; do not implement a separate Assignment Details destination.\n\nDelivery order\nFinish Figma handoff before Compose. Components, theme, typography, spacing and screen composition belong in commonMain; platform integrations stay outside shared visual APIs. No application code or Code Connect mapping was fabricated.\n\nRevision · 2 November 2026\nCurrent reference inventory: 19 product frames across Authentication, Member Experience, Leader Experience and Settings. Design foundations remain 233 variables; two separate prototype-state variables bring the local total to 235. Sign Up now renders its logo and omits the removed legal-copy block. Home omits the former “Here’s what’s next.” subtitle. Both Event Details versions show read-only assignment availability indicators. Navigation & Flows has 32 role-specific screen copies and 108 hotspots; current route validation passes."
+    },
+    {
+      "id": "36:117",
+      "text": "Exact measured RGB values are preserved. The palette below includes application colors and colors embedded in supplied external artwork; it is not a declaration of 73 semantic roles. Similar reds/grays remain distinct.\n\nScreen: #FFFFFF. Auth CTA: #FF0010 → #E50000 at 65% → #FF0500; original gradient paint style. Settings action: #FF0000. Active navigation differs: Home #FF1919; Schedule #E5190A; Team #E53935; Events #E8192C text; Settings #FF0000. Enabled switch: #168847.\n\nSemantic aliases name established contexts only. Error/warning and universal secondary roles are unresolved; do not infer them from Google brand colors.\n\nNew source values · Assignment availability\nAvailable check: #169B48 (RGB 22/155/72); Unavailable cross: #E32636 (RGB 227/38/54). These are currently raw vector strokes, not new Figma variables. Do not conflate availability with assignment confirmation, publication or error state. The swatches below remain the 73 existing primitive values; these two additions are documented separately."
+    },
+    {
+      "id": "36:120",
+      "text": "Inter is the application font; Source Sans Pro Bold 24 appears inside the supplied logo and was not restyled. The observed-style names preserve size, line-height unit, tracking, case and decoration. No fractional sizes were rounded.\n\nRole mapping: auth heading 22 Bold; sign-in heading 25.972174 Bold; Home greeting 23 Bold; event heading 26 Bold; large date 28 Bold with 100% line height; screen headers 16/17 Semi Bold; body 13/14/15 Regular; captions/navigation 10/11/12; auth button 17.086956 Semi Bold.\n\nUse customized MaterialTheme.typography plus named CenaTypography extensions where several actual styles exceed the Material slots. Bundle Inter in commonMain resources; verify Android/iOS metrics. AUTO line height requires visual validation rather than an invented numeric conversion.\n\nMeasured style inventory\nInter Semi Bold · 12 · line AUTO · tracking PERCENT 0\nInter Regular · 12 · line AUTO · tracking PERCENT 0\nInter Regular · 11 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 11 · line AUTO · tracking PERCENT 0\nInter Medium · 15.036521911621094 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 17.086956024169922 · line AUTO · tracking PERCENT 0\nInter Regular · 13 · line AUTO · tracking PERCENT 0\nInter Bold · 13 · line AUTO · tracking PERCENT 0\nInter Bold · 15 · line AUTO · tracking PERCENT 0\nInter Regular · 14 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 14.182173728942871 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 15.890869140625 · line AUTO · tracking PERCENT 0\nInter Regular · 15.378260612487793 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 15.720000267028809 · line AUTO · tracking PERCENT 0\nInter Bold · 25.9721736907959 · line AUTO · tracking PERCENT 0\nInter Regular · 15.5491304397583 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 14.180000305175781 · line AUTO · tracking PERCENT 0\nInter Bold · 22 · line AUTO · tracking PERCENT 0\nInter Regular · 15 · line PIXELS21 · tracking PERCENT 0\nInter Bold · 23 · line AUTO · tracking PERCENT 0\nInter Regular · 17 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 24 · line AUTO · tracking PERCENT 0\nInter Medium · 21 · line AUTO · tracking PERCENT 0\nInter Medium · 12 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 14 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 13 · line AUTO · tracking PERCENT 0\nInter Regular · 10 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 15 · line AUTO · tracking PERCENT 0\nInter Medium · 15 · line AUTO · tracking PERCENT 0\nInter Bold · 11 · line AUTO · tracking PIXELS 0.5\nInter Bold · 28 · line PERCENT100 · tracking PERCENT 0\nInter Regular · 15 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 16 · line AUTO · tracking PERCENT 0\nInter Bold · 26 · line AUTO · tracking PERCENT 0\nInter Bold · 16 · line AUTO · tracking PERCENT 0\nInter Bold · 14 · line AUTO · tracking PERCENT 0\nInter Bold · 18 · line AUTO · tracking PERCENT 0\nInter Bold · 11 · line AUTO · tracking PERCENT 0\nInter Medium · 16 · line AUTO · tracking PERCENT 0\nInter Semi Bold · 17 · line AUTO · tracking PERCENT 0\nInter Medium · 13 · line AUTO · tracking PERCENT 0\nInter Medium · 14 · line AUTO · tracking PERCENT 0\nInter Bold · 11 · line AUTO · tracking PERCENT 0\nInter Regular · 11 · line PIXELS17 · tracking PERCENT 0\nInter Regular · 14 · line PIXELS22 · tracking PERCENT 0\nInter Regular · 18 · line AUTO · tracking PERCENT 0\n\nCurrent screen overrides\nEvent Details (both roles): position labels Inter Medium 14; member labels Inter Regular 14. Assignment summary masters still use Bold 14 position labels. Create/Edit Event: all four position labels Inter Medium 15, using the local style “Text” (S:6d8bdab662163da3b177aeb4e0b7ceddacca10ed,); the selector master remains Bold 15. There are 47 local text styles, not 47 distinct typography combinations; “Text” duplicates an existing Medium 15/AUTO combination. Preserve the source-screen overrides until any master reconciliation is approved."
+    },
+    {
+      "id": "36:123",
+      "text": "All source screen frames: 393 × 852 reference size. Use adaptive layout rather than scaling an entire fixed frame.\n\nMeasured spacing: 2, 3, 4, 6, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32 and 40, with additional exact fractional auth values. Authentication gutter 24; product gutters vary by screen. Retain these differences until approved normalization.\n\nAuth field 48px / reset instance 50px; inset 12px; radius 5px; border 1px. Primary auth master 341.739136 × 51.260868, radius 6.834783. Existing instance sizes remain authoritative.\nHome row 96px; Schedule row 140px; Events row 104px; roster leader/member 70/54px; management row 32px; assignment selector row 30px; notification row 64px; Settings row 56px; role row 60px.\nEvent editor inputs 36px, notes 44px. Account fields 36/38px. Support selector 53px and textarea 60px. Navigation icons 22/24px; other measured icons include 12/14/16/18px; password eye 22px. Enabled switch 38 × 22px.\n\nUse shared spacing/dimensions, PaddingValues and RoundedCornerShape; map baseline layout units to dp and type to sp, then verify both platforms. Border/dimension tokens name observed values rather than imposing a universal grid.\n\nUpdated source measurements\nHome greeting is 361 × 28 with no subtitle; Home / Content retains gap 14 and padding 6/16/0/16. Assignment availability uses a 16 × 16 icon frame, a 10 × 7 check or 8 × 8 cross, and source stroke width 1.2000000476837158. Indicators sit at x=369, centered on assigned rows in the 393px Event Details frame; reserve a trailing slot in shared layout rather than hardcoding names or absolute device coordinates."
+    },
+    {
+      "id": "36:135",
+      "text": "Color variables → Color definitions / CenaColors theme; maintain semantic aliases and exact primitives.\nGradient paint style → shared Brush preserving the original stops.\nTypography styles → customized MaterialTheme.typography plus CenaTypography extensions.\nSpacing → CenaSpacing and PaddingValues.\nSizing / border / radius → CenaDimensions / CenaShapes / RoundedCornerShape.\nButtons → reusable @Composable functions; primary gradient is custom-styled.\nPlain / icon / password inputs → reusable form composables; state hoisted.\nEvent list → EventCard; compact Home and Schedule rows stay separate.\nManagement member → MemberListItem; roster leader/member use separate functions.\nAssignment selectors → AssignmentSelectRow; assigned summaries → EventAssignmentSummaryRow.\nBottom navigation → CenaBottomNavigation(activeDestination, onDestinationSelected), all five destinations for every role.\nPreference / Settings rows → NotificationPreferenceRow and SettingsNavigationRow.\nScreen frames → screen-level composables using view state and callbacks; never one composable per Figma layer.\n\nArchitecture / Phase 2\nVisual UI, fonts, navigation and screen composition: commonMain. No Android Context, Activity, Android resource IDs or Android-only navigation types in shared public APIs. Business logic, repositories and networking remain separate.\nPhase 2 uses fake data and local state: authentication UI/local navigation, Home, Schedule/availability, Team Roster, Events, Event Details, event editing and team management. Settings/preferences remain local. Notifications have no push delivery. Account Settings is a shell/local state. Actual calendar integration is deferred to V1.1. Production auth, Google auth, photo integration and OS permission adapters are outside this milestone.\nFirst implementation milestone after handoff: shared design system plus Home → My Schedule → Team Roster, then leader screens. Verify shared compilation, fonts, layout and navigation on Android/iOS.\n\nAvailability mapping and local fixtures\nScreen-level green check/red cross vectors → AssignmentAvailabilityIndicator in commonMain, composed into the assignment summary trailing slot. Render existing examples with fake availability values (Daniel/Sarah Available; Kofi Unavailable; no member on the unassigned row). Do not infer assignment blocking, automatic reassignment, notification delivery or a new permission from these read-only indicators. Availability remains distinct from assignment confirmation and publication. Future/missing interaction states stay explicitly unresolved."
+    },
+    {
+      "id": "36:138",
+      "text": "Implementation must preserve these unresolved decisions rather than guessing:\n• Navigation colors, 68/73/82px bar heights, icon and label sizes differ by active variant. All-role visibility is approved; visual consolidation is not.\n• Availability dropdown options, open-state visuals, focus, disabled, loading, validation/error, empty and offline states are not specified. Notification off and password reveal visuals need definition if required.\n• Member Events is now approved and prototyped: published events only, no New Event action, read-only member Event Details. See Navigation & Flows.\n• Navigation & Flows now records approved behavior: per-tab position retention; active tab unchanged; Back within the originating tab; Cancel discards local edits. Local auth, Save and Sign Out transitions are prototyped. Figma uses static sample data; full editable state and tab stacks remain implementation responsibilities. No destructive confirmation was invented.\n• Account Settings displays duplicate “Last Name” captions above first/last inputs. Source copy retained for review.\n• Resolved: Sign Up logo now renders. Its legal-copy block has been removed; use the current layout and do not restore the removed text implicitly.\n• Similar colors, fractional auth measurements and different header/button geometries remain intentional source differences until approved normalization.\n• Resolved: legacy Assignment Details (1:45) is now removed. Members use Event Details — Member; no separate destination is planned.\n\nQA: every substituted source element passed byte-identical PNG export comparison before replacement. Updated product screens have been visually inspected. Component review and this handoff page are editable Figma layers. This specification documents current designs and known gaps; it does not claim missing interaction states are finished.\n\nRemaining reconciliation questions\n• Screen instance typography differs from masters: summary Medium 14 vs Bold 14; selector Medium 15 vs Bold 15. The handoff records actual source-screen overrides; no master normalization was performed.\n• Availability has Available/Unavailable example visuals only; unknown/pending display, legend/accessibility wording and edit behavior are not designed. Icon frames are standalone and colors/strokes remain unbound; do not claim full library tokenization.\n• The prototype still uses static sample details and non-editable forms. Full runtime tab stacks, local persistence and data-specific detail selection must be implemented and tested in Compose.\n\nRevalidation: saved route graph, all three Back origins per role, role isolation, hotspot bounds and reachability passed after user edits. Eight previously sampled source/prototype pairs plus both Sign Up, both Account Settings and leader Event Details pairs matched byte-for-byte. Manual viewer playback and Android/iOS runtime verification were not performed."
+    }
+  ]
+}
