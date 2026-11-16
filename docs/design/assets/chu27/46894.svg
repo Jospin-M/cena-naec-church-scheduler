@@ -1,8 +1,0 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="38" height="22" viewBox="0 0 38 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Toggle-ScheduleReminders">
-<path d="M0 11C0 4.92487 4.92487 0 11 0H27C33.0751 0 38 4.92487 38 11V11C38 17.0751 33.0751 22 27 22H11C4.92487 22 0 17.0751 0 11V11Z" fill="#168847"/>
-<g id="ToggleSpacer1">
-</g>
-<circle id="ToggleThumb" cx="27" cy="11" r="9" fill="white"/>
-</g>
-</svg>
