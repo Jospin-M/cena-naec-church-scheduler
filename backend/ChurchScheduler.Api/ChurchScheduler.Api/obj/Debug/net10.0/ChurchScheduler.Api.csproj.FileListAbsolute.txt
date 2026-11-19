@@ -32,3 +32,4 @@ C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\Chur
 C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Api\obj\Debug\net10.0\ChurchScheduler.Api.pdb
 C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Api\obj\Debug\net10.0\ChurchScheduler.Api.genruntimeconfig.cache
 C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Api\obj\Debug\net10.0\ref\ChurchScheduler.Api.dll
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Api\obj\Debug\net10.0\staticwebassets.upToDateCheck.txt

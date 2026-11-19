@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ChurchScheduler.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+73f2277079c0177791d3117c09c7d249afc82ce0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1717c6819852a203139d6c12ac79cb6dfe95b340")]
 [assembly: System.Reflection.AssemblyProductAttribute("ChurchScheduler.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ChurchScheduler.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
