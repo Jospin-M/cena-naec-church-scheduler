@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ChurchScheduler.Domain")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1717c6819852a203139d6c12ac79cb6dfe95b340")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7e1215141b43abcd15e45e7319f254176f2ec5fc")]
 [assembly: System.Reflection.AssemblyProductAttribute("ChurchScheduler.Domain")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ChurchScheduler.Domain")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
