@@ -8,4 +8,7 @@ public interface IEventRepository
     /// Stores a new event. Implementations must observe cancellation before storing it.
     /// </summary>
     Task AddAsync(Event scheduledEvent, CancellationToken cancellationToken);
+    Task<Event?> GetAsync(string id, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Event>> ListForTeamAsync(string teamId, CancellationToken cancellationToken);
+    Task<bool> TryUpdateAsync(Event current, Event replacement, CancellationToken cancellationToken);
 }
