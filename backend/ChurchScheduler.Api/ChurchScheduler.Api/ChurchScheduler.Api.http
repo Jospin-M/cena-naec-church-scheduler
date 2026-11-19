@@ -1,6 +1,40 @@
-@ChurchScheduler.Api_HostAddress = http://localhost:5196
+@host = https://localhost:7264
+@teamId = ushers
+@eventId = replace-with-created-id
 
-GET {{ChurchScheduler.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Create a team
+POST {{host}}/teams
+Content-Type: application/json
 
-###
+{
+  "id": "{{teamId}}",
+  "name": "Ushers"
+}
+
+### Create an event and copy its ID into eventId above
+POST {{host}}/teams/{{teamId}}/events
+Content-Type: application/json
+
+{
+  "title": "Sunday service",
+  "startsAt": "2030-01-06T09:00:00-07:00",
+  "endsAt": "2030-01-06T10:00:00-07:00",
+  "timeZoneId": "America/Edmonton"
+}
+
+### Get the event
+GET {{host}}/teams/{{teamId}}/events/{{eventId}}
+
+### List upcoming events
+GET {{host}}/teams/{{teamId}}/events?upcoming=true
+
+### Update the event
+PUT {{host}}/teams/{{teamId}}/events/{{eventId}}
+Content-Type: application/json
+
+{
+  "title": "Sunday service and briefing",
+  "startsAt": "2030-01-06T08:45:00-07:00",
+  "endsAt": "2030-01-06T10:00:00-07:00",
+  "timeZoneId": "America/Edmonton"
+}
