@@ -1,0 +1,16 @@
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\bin\Debug\net10.0\ChurchScheduler.Application.deps.json
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\bin\Debug\net10.0\ChurchScheduler.Application.dll
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\bin\Debug\net10.0\ChurchScheduler.Application.pdb
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\bin\Debug\net10.0\ChurchScheduler.Domain.dll
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\bin\Debug\net10.0\ChurchScheduler.Domain.pdb
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\ChurchScheduler.Application.csproj.AssemblyReference.cache
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\ChurchScheduler.Application.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\ChurchScheduler.Application.AssemblyInfoInputs.cache
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\ChurchScheduler.Application.AssemblyInfo.cs
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\ChurchScheduler.Application.csproj.CoreCompileInputs.cache
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\ChurchScheduler.Application.sourcelink.json
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\ChurchSc.8B76EFA7.Up2Date
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\ChurchScheduler.Application.dll
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\refint\ChurchScheduler.Application.dll
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\ChurchScheduler.Application.pdb
+C:\Users\Jospin\AndroidStudioProjects\cena-naec\backend\ChurchScheduler.Api\ChurchScheduler.Application\obj\Debug\net10.0\ref\ChurchScheduler.Application.dll
