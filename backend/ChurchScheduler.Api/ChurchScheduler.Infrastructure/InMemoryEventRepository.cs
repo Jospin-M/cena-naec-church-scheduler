@@ -20,4 +20,23 @@ public sealed class InMemoryEventRepository : IEventRepository
 
         return Task.CompletedTask;
     }
+
+    public Task<Event?> GetAsync(string id, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(events.GetValueOrDefault(id));
+    }
+
+    public Task<IReadOnlyList<Event>> ListForTeamAsync(string teamId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        IReadOnlyList<Event> snapshot = events.Values.Where(item => item.TeamId == teamId).ToArray();
+        return Task.FromResult(snapshot);
+    }
+
+    public Task<bool> TryUpdateAsync(Event current, Event replacement, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(events.TryUpdate(replacement.Id, replacement, current));
+    }
 }

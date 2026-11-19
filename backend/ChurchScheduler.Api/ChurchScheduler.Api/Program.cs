@@ -8,7 +8,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IEventRepository, InMemoryEventRepository>();
+builder.Services.AddSingleton<ITeamRepository, InMemoryTeamRepository>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateEvent>();
+builder.Services.AddScoped<GetEvent>();
+builder.Services.AddScoped<ListTeamEvents>();
+builder.Services.AddScoped<UpdateEvent>();
+builder.Services.AddScoped<TeamOperations>();
 
 var app = builder.Build();
 
@@ -20,7 +26,13 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.MapPost("/teams", TeamEndpoints.CreateAsync);
+app.MapGet("/teams", TeamEndpoints.ListAsync);
+app.MapGet("/teams/{teamId}", TeamEndpoints.GetAsync);
 app.MapPost("/teams/{teamId}/events", EventEndpoints.CreateAsync);
+app.MapGet("/teams/{teamId}/events", EventEndpoints.ListAsync);
+app.MapGet("/teams/{teamId}/events/{eventId}", EventEndpoints.GetAsync);
+app.MapPut("/teams/{teamId}/events/{eventId}", EventEndpoints.UpdateAsync);
 
 var summaries = new[]
 {
