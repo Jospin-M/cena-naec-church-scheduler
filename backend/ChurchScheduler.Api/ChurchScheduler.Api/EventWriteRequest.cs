@@ -1,10 +1,12 @@
-﻿
+using System.Text.Json.Serialization;
+
+
 namespace ChurchScheduler.Api
 {
     public record EventWriteRequest(
         string? Title,
-        DateTimeOffset? StartsAt,
-        DateTimeOffset? EndsAt,
+        [property: JsonConverter(typeof(EventTimestampConverter))] DateTimeOffset? StartsAt,
+        [property: JsonConverter(typeof(EventTimestampConverter))] DateTimeOffset? EndsAt,
         string? TimeZoneId,
         string? Description = null,
         string? Location = null
