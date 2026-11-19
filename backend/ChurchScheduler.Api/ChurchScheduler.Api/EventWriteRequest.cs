@@ -1,7 +1,7 @@
 ﻿
 namespace ChurchScheduler.Api
 {
-    public record CreateEventRequest(
+    public record EventWriteRequest(
         string? Title,
         DateTimeOffset? StartsAt,
         DateTimeOffset? EndsAt,
