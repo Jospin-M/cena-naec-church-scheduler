@@ -1,1 +1,3 @@
 .vs
+/backend/ChurchScheduler.Api/**/bin/
+/backend/ChurchScheduler.Api/**/obj/
