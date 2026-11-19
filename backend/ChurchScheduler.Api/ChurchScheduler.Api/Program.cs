@@ -1,8 +1,14 @@
+using ChurchScheduler.Api;
+using ChurchScheduler.Application;
+using ChurchScheduler.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddSingleton<IEventRepository, InMemoryEventRepository>();
+builder.Services.AddScoped<CreateEvent>();
 
 var app = builder.Build();
 
@@ -13,6 +19,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapPost("/teams/{teamId}/events", EventEndpoints.CreateAsync);
 
 var summaries = new[]
 {
