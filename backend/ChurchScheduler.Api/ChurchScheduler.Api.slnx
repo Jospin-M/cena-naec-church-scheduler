@@ -2,4 +2,5 @@
   <Project Path="ChurchScheduler.Api/ChurchScheduler.Api.csproj" />
   <Project Path="ChurchScheduler.Application/ChurchScheduler.Application.csproj" />
   <Project Path="ChurchScheduler.Domain/ChurchScheduler.Domain.csproj" />
+  <Project Path="ChurchScheduler.Infrastructure/ChurchScheduler.Infrastructure.csproj" />
 </Solution>
