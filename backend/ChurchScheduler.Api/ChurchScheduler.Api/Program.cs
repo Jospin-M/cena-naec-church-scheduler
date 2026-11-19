@@ -24,6 +24,11 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+if (app.Configuration.GetValue<bool>("RequestTiming:Enabled"))
+{
+    app.UseMiddleware<RequestTimingMiddleware>();
+}
+
 app.UseHttpsRedirection();
 
 app.MapPost("/teams", TeamEndpoints.CreateAsync);
