@@ -4,7 +4,17 @@
     <option name="autoReloadType" value="NONE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="28a6e0b1-20a4-40da-85ac-0214ba207802" name="Changes" comment="" />
+    <list default="true" id="28a6e0b1-20a4-40da-85ac-0214ba207802" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/gradle.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/gradle.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Api/obj/Debug/net10.0/ChurchScheduler.Api.AssemblyInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Api/obj/Debug/net10.0/ChurchScheduler.Api.AssemblyInfo.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Api/obj/Debug/net10.0/ChurchScheduler.Api.AssemblyInfoInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Api/obj/Debug/net10.0/ChurchScheduler.Api.AssemblyInfoInputs.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Application/obj/Debug/net10.0/ChurchScheduler.Application.AssemblyInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Application/obj/Debug/net10.0/ChurchScheduler.Application.AssemblyInfo.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Application/obj/Debug/net10.0/ChurchScheduler.Application.AssemblyInfoInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Application/obj/Debug/net10.0/ChurchScheduler.Application.AssemblyInfoInputs.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Application/obj/Debug/net10.0/ChurchScheduler.Application.csproj.AssemblyReference.cache" beforeDir="false" afterPath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Application/obj/Debug/net10.0/ChurchScheduler.Application.csproj.AssemblyReference.cache" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Domain/obj/Debug/net10.0/ChurchScheduler.Domain.AssemblyInfo.cs" beforeDir="false" afterPath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Domain/obj/Debug/net10.0/ChurchScheduler.Domain.AssemblyInfo.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Domain/obj/Debug/net10.0/ChurchScheduler.Domain.AssemblyInfoInputs.cache" beforeDir="false" afterPath="$PROJECT_DIR$/backend/ChurchScheduler.Api/ChurchScheduler.Domain/obj/Debug/net10.0/ChurchScheduler.Domain.AssemblyInfoInputs.cache" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -14,24 +24,29 @@
     <option name="formatViaClangd" value="false" />
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="feat/model-team" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
-  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
-  "lastFilter": {
-    "state": "OPEN",
-    "assignee": "Jospin-M"
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;Jospin-M&quot;
   }
-}]]></component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "https://github.com/Jospin-M/cena-naec-church-scheduler",
-    "accountId": "b4cf5533-4deb-4af0-b0ca-8dff94c20991"
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/Jospin-M/cena-naec-church-scheduler&quot;,
+    &quot;accountId&quot;: &quot;b4cf5533-4deb-4af0-b0ca-8dff94c20991&quot;
   }
-}]]></component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "customColor": "",
-  "associatedIndex": 4
-}]]></component>
+}</component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 4
+}</component>
   <component name="ProjectId" id="3MCzoyBBaLM6suQcuJX15skhXML" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
