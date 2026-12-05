@@ -1,22 +1,52 @@
 using ChurchScheduler.Api;
 using ChurchScheduler.Application;
 using ChurchScheduler.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-builder.Services.AddSingleton<IEventRepository, InMemoryEventRepository>();
-builder.Services.AddSingleton<ITeamRepository, InMemoryTeamRepository>();
+builder.Services.AddDbContext<SchedulingDbContext>((services, options) =>
+{
+    var configuration = services.GetRequiredService<IConfiguration>();
+    var connection = configuration.GetConnectionString("Scheduling")
+        ?? throw new InvalidOperationException("Set ConnectionStrings:Scheduling to use PostgreSQL.");
+    options.UseNpgsql(connection);
+});
+builder.Services.AddScoped<IEventRepository, PostgresEventRepository>();
+builder.Services.AddScoped<ITeamRepository, PostgresTeamRepository>();
+builder.Services.AddScoped<ITeamScheduling, PostgresTeamScheduling>();
+builder.Services.AddScoped<IAssignmentScheduling, PostgresAssignmentScheduling>();
+builder.Services.AddScoped<ISchedulingQueries, PostgresSchedulingQueries>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateEvent>();
 builder.Services.AddScoped<GetEvent>();
 builder.Services.AddScoped<ListTeamEvents>();
 builder.Services.AddScoped<UpdateEvent>();
+builder.Services.AddScoped<ChangeEventStatus>();
 builder.Services.AddScoped<TeamOperations>();
 
 var app = builder.Build();
+
+if (args is ["--migrate"] or ["--seed"])
+{
+    if (args[0] == "--seed" && !app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Demo data is only available in Development.");
+    }
+
+    await using var scope = app.Services.CreateAsyncScope();
+    var database = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+    await database.Database.MigrateAsync();
+    if (args[0] == "--seed")
+    {
+        await DevelopmentSchedulingSeed.ApplyAsync(database);
+    }
+
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -38,6 +68,10 @@ app.MapPost("/teams/{teamId}/events", EventEndpoints.CreateAsync);
 app.MapGet("/teams/{teamId}/events", EventEndpoints.ListAsync);
 app.MapGet("/teams/{teamId}/events/{eventId}", EventEndpoints.GetAsync);
 app.MapPut("/teams/{teamId}/events/{eventId}", EventEndpoints.UpdateAsync);
+app.MapPost("/teams/{teamId}/events/{eventId}/publish", EventEndpoints.PublishAsync);
+app.MapPost("/teams/{teamId}/events/{eventId}/cancel", EventEndpoints.CancelAsync);
+app.MapTeamScheduling();
+app.MapAssignments();
 
 app.Run();
 

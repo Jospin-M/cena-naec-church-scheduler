@@ -1,4 +1,9 @@
 using System.Net;
+using ChurchScheduler.Application;
+using ChurchScheduler.Infrastructure;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net.Http.Json;
 using ChurchScheduler.Api;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -12,6 +17,7 @@ public sealed class SchedulingApiTests
     private const string EventsRoute = "/teams/ushers/events";
     private static readonly DateTimeOffset Start = new(2026, 11, 22, 9, 0, 0, TimeSpan.FromHours(-7));
 
+    /// <summary>Verifies the basic event workflow across multiple API requests.</summary>
     [TestMethod]
     public async Task CanCreateReadListAndUpdateAnEventAcrossRequests()
     {
@@ -40,6 +46,7 @@ public sealed class SchedulingApiTests
         Assert.AreEqual("Updated service", replacement.Title);
     }
 
+    /// <summary>Verifies that an invalid event payload is rejected before writing.</summary>
     [TestMethod]
     public async Task InvalidEventReturnsBadRequestAndDoesNotWrite()
     {
@@ -54,6 +61,7 @@ public sealed class SchedulingApiTests
         Assert.IsEmpty(listed);
     }
 
+    /// <summary>Verifies that the API distinguishes missing teams from duplicate team IDs.</summary>
     [TestMethod]
     public async Task MissingTeamAndDuplicateTeamReturnDifferentStatuses()
     {
@@ -68,6 +76,7 @@ public sealed class SchedulingApiTests
         Assert.AreEqual(HttpStatusCode.Conflict, duplicate.StatusCode);
     }
 
+    /// <summary>Verifies that the in-memory test repositories are isolated between hosts.</summary>
     [TestMethod]
     public async Task ANewHostStartsWithEmptyStorage()
     {
@@ -91,6 +100,7 @@ public sealed class SchedulingApiTests
         Assert.IsEmpty(events);
     }
 
+    /// <summary>Verifies that event writes require explicit timestamp offsets.</summary>
     [TestMethod]
     public async Task TimestampWithoutOffsetReturnsBadRequest()
     {
@@ -110,15 +120,24 @@ public sealed class SchedulingApiTests
     }
 
 
+    /// <summary>Creates an HTTPS test client with isolated in-memory repository bindings.</summary>
     private static HttpClient CreateClient(WebApplicationFactory<Program> host) =>
-        host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ITeamRepository>();
+            services.RemoveAll<IEventRepository>();
+            services.AddSingleton<ITeamRepository, InMemoryTeamRepository>();
+            services.AddSingleton<IEventRepository, InMemoryEventRepository>();
+        })).CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
+    /// <summary>Creates the test team and checks that the API reports success.</summary>
     private static async Task CreateTeamAsync(HttpClient client)
     {
         using var created = await client.PostAsJsonAsync("/teams", new CreateTeamRequest("ushers", "Ushers"));
         Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
     }
 
+    /// <summary>Builds a valid event payload for the shared test team.</summary>
     private static EventWriteRequest EventRequest() =>
         new("Service", Start, Start.AddHours(1), "America/Edmonton");
 }

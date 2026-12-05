@@ -1,14 +1,27 @@
-# Phase 3 scheduling API
+# Scheduling API
 
-The .NET 10 backend runs locally as one ASP.NET Core process. Each host starts with empty team and event stores. The Kotlin Multiplatform client continues to use its fake repositories.
+The .NET 10 backend stores teams, members, events, positions, availability, and assignments in PostgreSQL. The Kotlin Multiplatform client continues to use its fake repositories. Run the unauthenticated API locally.
 
 ## Run locally
 
 From the repository root in PowerShell, run:
 
 ```powershell
+$env:ConnectionStrings__Scheduling = 'Host=localhost;Database=cena_scheduling;Username=YOUR_LOCAL_ROLE;Password=YOUR_LOCAL_PASSWORD'
+dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --no-launch-profile -- --migrate
 dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --launch-profile https
 ```
+
+Use a running local PostgreSQL server and a role that can create the schema. Create the database beforehand if the role lacks database creation permission.
+
+To populate a development database with fictional teams and scheduling scenarios, run:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --no-launch-profile -- --seed
+```
+
+The seed reuses the mobile demo's Worship team, Alex, Sam, Sunday services, Vocalist position, and filled and unfilled slots. It adds a second team, a cancelled rehearsal, and examples of each assignment response. The first run places services in upcoming weeks in Edmonton. Reruns preserve existing rows and dates.
 
 This starts the API and prints its listening URLs. The HTTPS profile normally listens on https://localhost:7264. Use the bundled [HTTP requests](ChurchScheduler.Api/ChurchScheduler.Api/ChurchScheduler.Api.http) to create a team, create an event, and then get, list, and update that event. Copy the created event ID into `@eventId` for the get and update requests. Stop the server with Ctrl+C.
 
@@ -17,6 +30,8 @@ Run the following from the repository root to compile the solution and run the D
 ```powershell
 dotnet test backend/ChurchScheduler.Api/ChurchScheduler.Api.slnx
 ```
+
+Set `CENA_POSTGRES_TEST_CONNECTION` to a dedicated disposable database to include the PostgreSQL integration test. It applies migrations and leaves uniquely named test records in that database.
 
 ## HTTP contract
 
@@ -34,11 +49,39 @@ Team IDs are supplied by the caller and use ASCII letters, digits, hyphens, and 
 
 Event writes require a nonblank title, start and end timestamps with offsets, and a recognized zone ID such as `America/Edmonton`. The end must be strictly after the start as an instant. A PUT replaces the editable fields, so an omitted description or location clears it. The event ID, owner, and status are preserved. New events start in `DRAFT`.
 
+Team routes below are relative to `/teams/{teamId}`. Event routes are relative to `/teams/{teamId}/events/{eventId}`.
+
+| Screen or workflow | Request | Body fields or returned data |
+| --- | --- | --- |
+| Team Roster and Manage Team | Team `GET /members`, `PUT /members/{memberId}` | Member ID, name and role (`LEADER` or `MEMBER`) |
+| Manage Team positions | Team `GET /positions`, `POST /positions` | Position ID and name |
+| Event publication | Event `POST /publish`, `POST /cancel` | Updated event |
+| Event Details availability | Event `GET /availability`, `PUT /availability/{memberId}` | Status (`AVAILABLE` or `UNAVAILABLE`) |
+| Event Details assignments | Event `GET /assignments`, `POST /assignments` | Create with `positionId` and optional `memberId`. List includes the position and member names. |
+| Manual reassignment | Event `PUT /assignments/{id}/assignee` | `memberId`, which may be null to unfill the position |
+| Assignment response | Event `PUT /assignments/{id}/response` | Current `memberId` and `response` (`CONFIRMED` or `DECLINED`) |
+| My Schedule | `GET /members/{memberId}/schedule` | The member's assignments on published events across teams |
+
+Drafts may be published or cancelled. Published events may be edited or cancelled. Cancellation is terminal and blocks edits, availability changes, and assignment writes. Cancelled events remain in the team event list and leave My Schedule. Availability is advisory, with an absent record representing unknown availability. Multiple slots may use the same position. Reassigning a slot resets its response to pending. Members may update their response while the event is published.
+
+Try the workflow locally by creating a team, adding a member and position, creating and editing a draft, recording availability, and assigning the member. Publish the event, submit a response, and read the event's assignments and the member's schedule. Restart the API with the same connection string to check persistence. The PostgreSQL integration test also exercises duplicate writes, cross-team references, invalid transitions, reassignment, and rollback after a constraint failure.
+
 ## Design decisions
 
 - The API owns the HTTP DTOs. `EventWriteRequest` is a record with nullable input fields so the endpoint can detect missing data. Description and location may remain null after validation. The endpoint resolves the zone ID to a `TimeZoneInfo`, and `EventResponse` exposes the identifier again.
 - Application depends on Domain and defines the repository interfaces. Infrastructure implements those interfaces. API registers the implementations and handles status codes. Domain has no project, framework, or package references.
-- The API registers repositories as singletons so requests handled by the same process see the same records. The collections are thread-safe and an event replacement compares against the version read by the use case. Starting a new host clears the data.
-- The create endpoint validates the JSON, calls `CreateEvent.ExecuteAsync`, and passes the request's cancellation token through to the repositories. The use case checks that the team exists, creates the Domain event, and awaits the insert. In-memory operations return completed tasks without adding delays. The endpoint maps the saved event to the response DTO and returns `201` with a GET URL.
-- `ListTeamEvents` filters and sorts a repository snapshot with LINQ. The query executes when `ToArray()` materializes it in Application.
+- The API uses a scoped EF Core context. PostgreSQL enforces the team foreign key and the event duration check. An event replacement compares against PostgreSQL's `xmin` row version from the original read.
+- The create endpoint validates the JSON and passes request cancellation through to the repositories. The use case checks that the team exists, creates the domain event, and awaits the insert. The endpoint maps the saved event to the response DTO and returns `201` with a GET URL.
+- PostgreSQL filters and sorts team events before EF Core materializes them. The database stores the start and end as UTC instants, with separate offset minutes to retain the original API representation and a zone ID for local scheduling rules.
 - `RequestTimingMiddleware` starts a stopwatch before calling the next delegate. Its response-completion callback logs the final status, elapsed time, and trace ID. The API reads `RequestTiming:Enabled` from configuration at startup. Set `RequestTiming__Enabled=false` in the environment to disable it.
+
+## Upcoming events benchmark
+
+Run `psql -X -d cena_scheduling -f backend/benchmark-upcoming-events.sql` against a migrated development database. Use the same host, port, and user as your API connection. The script uses temporary tables, loads 120,000 synthetic events, and prints a representative execution plan and 30 measured samples per variant after five warm-ups. The cutoff returned 841 events from the 60,000-event team.
+
+| Local PostgreSQL 17 plan | Median execution time | p95 execution time |
+| --- | ---: | ---: |
+| Team index, time filter and sort | 18.807 ms | 19.568 ms |
+| Composite team, start time and event ID index | 0.365 ms | 0.413 ms |
+
+The composite index let PostgreSQL scan the matching range in display order. The baseline plan filtered 59,159 rows and sorted the result. These are database execution times from a synthetic temporary-table workload. The experiment did not measure the index's write overhead or API latency.
