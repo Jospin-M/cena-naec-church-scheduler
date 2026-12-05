@@ -32,6 +32,7 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
             scheduledEvent.HasIndex(item => item.TeamId);
         });
         Migrations.TeamScheduling.Configure(modelBuilder, snapshot: false);
+        Migrations.Assignments.Configure(modelBuilder, snapshot: false);
     }
 }
 

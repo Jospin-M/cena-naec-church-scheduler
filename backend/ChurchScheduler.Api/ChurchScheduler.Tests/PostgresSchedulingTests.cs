@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using ChurchScheduler.Api;
 using ChurchScheduler.Application;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -89,9 +90,50 @@ public sealed class PostgresSchedulingTests
         var declarations = await restartedClient.GetFromJsonAsync<EventAvailability[]>($"{eventRoute}/availability");
         Assert.AreEqual("UNAVAILABLE", declarations?.Single().Status);
 
+        await VerifyAssignmentWorkflowAsync(restartedClient, teamRoute, eventRoute);
+
         WebApplicationFactory<Program> CreateHost() => factory.WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
                 new Dictionary<string, string?> { ["ConnectionStrings:Scheduling"] = connection })));
+    }
+
+    private static async Task VerifyAssignmentWorkflowAsync(HttpClient client, string teamRoute, string eventRoute)
+    {
+        using var member = await client.PutAsJsonAsync($"{teamRoute}/members/alex",
+            new { Name = "Alex Leader", Role = "LEADER" });
+        Assert.AreEqual(HttpStatusCode.OK, member.StatusCode);
+        var route = $"{eventRoute}/assignments";
+        using var created = await client.PostAsJsonAsync(route, new { PositionId = "vocals", MemberId = "sam" });
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var slot = await created.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("PENDING", slot.GetProperty("response").GetString());
+        var assignment = $"{route}/{slot.GetProperty("id").GetString()}";
+
+        using var early = await client.PutAsJsonAsync($"{assignment}/response",
+            new { MemberId = "sam", Response = "CONFIRMED" });
+        Assert.AreEqual(HttpStatusCode.Conflict, early.StatusCode);
+        using var published = await client.PostAsync($"{eventRoute}/publish", null);
+        Assert.AreEqual(HttpStatusCode.OK, published.StatusCode);
+        using var duplicatePublish = await client.PostAsync($"{eventRoute}/publish", null);
+        Assert.AreEqual(HttpStatusCode.Conflict, duplicatePublish.StatusCode);
+        using var confirmed = await client.PutAsJsonAsync($"{assignment}/response",
+            new { MemberId = "sam", Response = "CONFIRMED" });
+        Assert.AreEqual(HttpStatusCode.NoContent, confirmed.StatusCode);
+        using var reassigned = await client.PutAsJsonAsync($"{assignment}/assignee", new { MemberId = "alex" });
+        Assert.AreEqual(HttpStatusCode.NoContent, reassigned.StatusCode);
+        using var staleResponse = await client.PutAsJsonAsync($"{assignment}/response",
+            new { MemberId = "sam", Response = "DECLINED" });
+        Assert.AreEqual(HttpStatusCode.Conflict, staleResponse.StatusCode);
+        using var declined = await client.PutAsJsonAsync($"{assignment}/response",
+            new { MemberId = "alex", Response = "DECLINED" });
+        Assert.AreEqual(HttpStatusCode.NoContent, declined.StatusCode);
+        using var cancelled = await client.PostAsync($"{eventRoute}/cancel", null);
+        Assert.AreEqual(HttpStatusCode.OK, cancelled.StatusCode);
+        using var reopened = await client.PostAsync($"{eventRoute}/publish", null);
+        Assert.AreEqual(HttpStatusCode.Conflict, reopened.StatusCode);
+        using var late = await client.PutAsJsonAsync($"{assignment}/response",
+            new { MemberId = "alex", Response = "CONFIRMED" });
+        Assert.AreEqual(HttpStatusCode.Conflict, late.StatusCode);
     }
 
     private static WebApplicationFactoryClientOptions ClientOptions() =>
