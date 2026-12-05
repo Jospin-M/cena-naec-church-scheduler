@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ChurchScheduler.Infrastructure;
+using Npgsql;
 
 namespace ChurchScheduler.Tests;
 
@@ -33,7 +34,10 @@ public sealed class PostgresSchedulingTests
         await using (var firstHost = CreateHost())
         {
             await using var scope = firstHost.Services.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<SchedulingDbContext>().Database.MigrateAsync();
+            var database = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+            await database.Database.MigrateAsync();
+            await DevelopmentSchedulingSeed.ApplyAsync(database);
+            await DevelopmentSchedulingSeed.ApplyAsync(database);
             using var client = firstHost.CreateClient(ClientOptions());
             var team = new CreateTeamRequest(teamId, "Music Team");
             using var createdTeam = await client.PostAsJsonAsync("/teams", team);
@@ -91,10 +95,39 @@ public sealed class PostgresSchedulingTests
         Assert.AreEqual("UNAVAILABLE", declarations?.Single().Status);
 
         await VerifyAssignmentWorkflowAsync(restartedClient, teamRoute, eventRoute);
+        await VerifyCrossTeamRollbackAsync(restartedClient, staleScope.ServiceProvider
+            .GetRequiredService<SchedulingDbContext>(), teamId, eventId);
+        var seedSlots = await restartedClient.GetFromJsonAsync<AssignmentDetails[]>(
+            "/teams/worship/events/service-1/assignments");
+        Assert.IsNotNull(seedSlots);
+        Assert.HasCount(4, seedSlots);
+        Assert.IsTrue(seedSlots.Any(slot => slot.MemberId is null && slot.Response == "PENDING"));
 
         WebApplicationFactory<Program> CreateHost() => factory.WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
                 new Dictionary<string, string?> { ["ConnectionStrings:Scheduling"] = connection })));
+    }
+
+    private static async Task VerifyCrossTeamRollbackAsync(
+        HttpClient client, SchedulingDbContext database, string teamId, string eventId)
+    {
+        await using (var transaction = await database.Database.BeginTransactionAsync())
+        {
+            await database.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO team_positions ("TeamId", "Id", "Name") VALUES ({teamId}, 'rollback-check', 'Rollback Check')
+                """);
+            var violation = await Assert.ThrowsExactlyAsync<PostgresException>(async () =>
+                await database.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO assignments ("Id", "TeamId", "EventId", "PositionId", "MemberId", "Response")
+                    VALUES ({Guid.NewGuid().ToString("N")}, {teamId}, {eventId}, 'greeter', 'sam', 'PENDING')
+                    """));
+            Assert.AreEqual(PostgresErrorCodes.ForeignKeyViolation, violation.SqlState);
+            Assert.AreEqual("FK_assignments_team_positions_TeamId_PositionId", violation.ConstraintName);
+        }
+
+        var positions = await client.GetFromJsonAsync<TeamPosition[]>($"/teams/{teamId}/positions");
+        Assert.IsNotNull(positions);
+        Assert.IsFalse(positions.Any(position => position.Id == "rollback-check"));
     }
 
     private static async Task VerifyAssignmentWorkflowAsync(HttpClient client, string teamRoute, string eventRoute)
@@ -103,6 +136,12 @@ public sealed class PostgresSchedulingTests
             new { Name = "Alex Leader", Role = "LEADER" });
         Assert.AreEqual(HttpStatusCode.OK, member.StatusCode);
         var route = $"{eventRoute}/assignments";
+        using var wrongPosition = await client.PostAsJsonAsync(route,
+            new { PositionId = "greeter", MemberId = "sam" });
+        Assert.AreEqual(HttpStatusCode.NotFound, wrongPosition.StatusCode);
+        using var wrongMember = await client.PostAsJsonAsync(route,
+            new { PositionId = "vocals", MemberId = "member-4" });
+        Assert.AreEqual(HttpStatusCode.NotFound, wrongMember.StatusCode);
         using var created = await client.PostAsJsonAsync(route, new { PositionId = "vocals", MemberId = "sam" });
         Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
         var slot = await created.Content.ReadFromJsonAsync<JsonElement>();
