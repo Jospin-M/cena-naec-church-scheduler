@@ -25,4 +25,6 @@ public interface ITeamScheduling
     Task<IReadOnlyList<EventAvailability>?> ListAvailabilityAsync(string teamId, string eventId, CancellationToken ct);
     /// <summary>Records or replaces a team member's declaration for a non-cancelled event.</summary>
     Task<SchedulingResult> SaveAvailabilityAsync(EventAvailability availability, CancellationToken ct);
+    /// <summary>Clears a member's declaration on a non-cancelled event.</summary>
+    Task<SchedulingResult> ClearAvailabilityAsync(string teamId, string eventId, string memberId, CancellationToken ct);
 }

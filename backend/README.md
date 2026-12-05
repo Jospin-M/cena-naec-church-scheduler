@@ -57,6 +57,8 @@ Team routes below are relative to `/teams/{teamId}`. Event routes are relative t
 | Manage Team positions | Team `GET /positions`, `POST /positions` | Position ID and name |
 | Event publication | Event `POST /publish`, `POST /cancel` | Updated event |
 | Event Details availability | Event `GET /availability`, `PUT /availability/{memberId}` | Status (`AVAILABLE` or `UNAVAILABLE`) |
+| Clear availability | Event `DELETE /availability/{memberId}` | Clears the member's event declaration |
+| Atomic mobile editor | Team `POST /events/editor`, Event `PUT /editor` | Event details and assignment selections. An update also includes the expected event fields and status. |
 | Event Details assignments | Event `GET /assignments`, `POST /assignments` | Create with `positionId` and optional `memberId`. List includes the position and member names. |
 | Manual reassignment | Event `PUT /assignments/{id}/assignee` | `memberId`, which may be null to unfill the position |
 | Assignment response | Event `PUT /assignments/{id}/response` | Current `memberId` and `response` (`CONFIRMED` or `DECLINED`) |

@@ -20,6 +20,7 @@ builder.Services.AddScoped<ITeamRepository, PostgresTeamRepository>();
 builder.Services.AddScoped<ITeamScheduling, PostgresTeamScheduling>();
 builder.Services.AddScoped<IAssignmentScheduling, PostgresAssignmentScheduling>();
 builder.Services.AddScoped<ISchedulingQueries, PostgresSchedulingQueries>();
+builder.Services.AddScoped<IEventEditor, PostgresEventEditor>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateEvent>();
 builder.Services.AddScoped<GetEvent>();
@@ -70,6 +71,8 @@ app.MapGet("/teams/{teamId}/events/{eventId}", EventEndpoints.GetAsync);
 app.MapPut("/teams/{teamId}/events/{eventId}", EventEndpoints.UpdateAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/publish", EventEndpoints.PublishAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/cancel", EventEndpoints.CancelAsync);
+app.MapPost("/teams/{teamId}/events/editor", EventEndpoints.CreateFromEditorAsync);
+app.MapPut("/teams/{teamId}/events/{eventId}/editor", EventEndpoints.UpdateFromEditorAsync);
 app.MapTeamScheduling();
 app.MapAssignments();
 

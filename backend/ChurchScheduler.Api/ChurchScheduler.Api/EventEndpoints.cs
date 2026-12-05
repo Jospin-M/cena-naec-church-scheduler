@@ -87,6 +87,58 @@ internal static class EventEndpoints
         return result.Event is null ? Results.NotFound() : Results.Ok(EventResponse.From(result.Event));
     }
 
+    /// <summary>Creates a draft and its assignment selections as one operation.</summary>
+    internal static Task<IResult> CreateFromEditorAsync(
+        string teamId, EditorRequest request, IEventEditor editor, CancellationToken ct) =>
+        SaveEditorAsync(teamId, null, request, editor, ct);
+
+    /// <summary>Replaces event details and assignment selections as one operation.</summary>
+    internal static Task<IResult> UpdateFromEditorAsync(
+        string teamId, string eventId, EditorRequest request, IEventEditor editor, CancellationToken ct) =>
+        SaveEditorAsync(teamId, eventId, request, editor, ct);
+
+    /// <summary>Validates the editor payload and translates the transactional write outcome to HTTP.</summary>
+    private static async Task<IResult> SaveEditorAsync(
+        string teamId, string? eventId, EditorRequest request, IEventEditor editor, CancellationToken ct)
+    {
+        var selections = request.Selections ?? [];
+        if (ReadRequest(request.Event) is not { } input
+            || selections.Any(item => item is null || !TeamSchedulingEndpoints.ValidId(item.PositionId)
+                || item.UserId is not null && !TeamSchedulingEndpoints.ValidId(item.UserId))
+            || selections.Where(item => item.SlotId is not null).GroupBy(item => item.SlotId).Any(group => group.Count() > 1))
+        {
+            return InvalidRequest();
+        }
+
+        Event? expected = null;
+        var status = Event.EventStatus.DRAFT;
+        if (eventId is not null)
+        {
+            if (ReadRequest(request.Expected) is not { } baseline
+                || !Enum.TryParse(request.ExpectedStatus, out status) || status.ToString() != request.ExpectedStatus)
+            {
+                return Results.BadRequest();
+            }
+
+            expected = FromEditorFields(eventId, teamId, status, baseline);
+        }
+
+        var replacement = FromEditorFields(eventId ?? Guid.NewGuid().ToString("N"), teamId, status, input);
+        var (result, saved) = await editor.SaveAsync(expected, replacement, selections, ct);
+        return result == SchedulingResult.Saved && saved is not null
+            ? eventId is null
+                ? Results.Created($"/teams/{Uri.EscapeDataString(teamId)}/events/{saved.Id}", EventResponse.From(saved))
+                : Results.Ok(EventResponse.From(saved))
+            : TeamSchedulingEndpoints.Write(result, Results.Conflict());
+    }
+
+    /// <summary>Builds a domain snapshot from validated editor fields.</summary>
+    private static Event FromEditorFields(string id, string teamId, Event.EventStatus status, ValidatedRequest input) =>
+        new(id, teamId, input.Title, input.StartsAt, input.EndsAt, input.TimeZone, status, input.Description, input.Location);
+
+    internal sealed record EditorRequest(
+        EventWriteRequest? Event, EventWriteRequest? Expected, string? ExpectedStatus, EditorAssignment[]? Selections);
+
     /// <summary>Validates the event payload and resolves its time-zone identifier.</summary>
     private static ValidatedRequest? ReadRequest(EventWriteRequest? request)
     {

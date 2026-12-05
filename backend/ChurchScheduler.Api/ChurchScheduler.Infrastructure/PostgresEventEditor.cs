@@ -1,0 +1,95 @@
+using ChurchScheduler.Application;
+using ChurchScheduler.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace ChurchScheduler.Infrastructure;
+
+/// <summary>Coordinates transactional saves from the mobile event editor.</summary>
+public sealed class PostgresEventEditor(SchedulingDbContext database) : IEventEditor
+{
+    /// <inheritdoc />
+    public async Task<(SchedulingResult Result, Event? Event)> SaveAsync(
+        Event? expected, Event replacement, IReadOnlyList<EditorAssignment> selections, CancellationToken ct)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(ct);
+        if (expected is null)
+        {
+            if (!await database.Teams.AnyAsync(team => team.Id == replacement.TeamId, ct))
+            {
+                return (SchedulingResult.Missing, null);
+            }
+
+            database.Events.Add(EventRow.FromDomain(replacement));
+        }
+        else
+        {
+            var status = await PostgresTeamScheduling.LockEventAsync(database, expected.TeamId, expected.Id, ct);
+            if (status is null)
+            {
+                return (SchedulingResult.Missing, null);
+            }
+
+            var row = await database.Events.SingleAsync(item => item.Id == expected.Id, ct);
+            if (status == Event.EventStatus.CANCELLED || !Matches(row.ToDomain(), expected))
+            {
+                return (SchedulingResult.Conflict, null);
+            }
+
+            database.Entry(row).CurrentValues.SetValues(EventRow.FromDomain(replacement));
+            database.Entry(row).Property(item => item.Version).IsModified = false;
+        }
+
+        var result = await ApplySelectionsAsync(replacement, selections, ct);
+        if (result != SchedulingResult.Saved)
+        {
+            return (result, null);
+        }
+
+        await database.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return (SchedulingResult.Saved, replacement);
+    }
+
+    /// <summary>Checks the original event fields that the editor used as its baseline.</summary>
+    private static bool Matches(Event stored, Event expected) =>
+        stored.Title == expected.Title && stored.Status == expected.Status &&
+        stored.StartsAt == expected.StartsAt && stored.EndsAt == expected.EndsAt &&
+        stored.TimeZone.Id == expected.TimeZone.Id && stored.Description == expected.Description &&
+        stored.Location == expected.Location;
+
+    /// <summary>Validates team references and stages assignment changes on the event's tracked entities.</summary>
+    private async Task<SchedulingResult> ApplySelectionsAsync(
+        Event scheduledEvent, IReadOnlyList<EditorAssignment> selections, CancellationToken ct)
+    {
+        var teamId = scheduledEvent.TeamId;
+        var eventId = scheduledEvent.Id;
+        foreach (var selection in selections)
+        {
+            if (!await database.Set<TeamPosition>().AnyAsync(
+                    position => position.TeamId == teamId && position.Id == selection.PositionId, ct)
+                || selection.UserId is { } memberId && !await database.Set<TeamMember>().AnyAsync(
+                    member => member.TeamId == teamId && member.MemberId == memberId, ct))
+            {
+                return SchedulingResult.Missing;
+            }
+
+            if (selection.SlotId is null)
+            {
+                database.Add(new ManualAssignment(Guid.NewGuid().ToString("N"), teamId, eventId,
+                    selection.PositionId, selection.UserId));
+                continue;
+            }
+
+            var slot = await database.Set<ManualAssignment>().SingleOrDefaultAsync(assignment =>
+                assignment.TeamId == teamId && assignment.EventId == eventId && assignment.Id == selection.SlotId, ct);
+            if (slot is null || slot.PositionId != selection.PositionId || slot.MemberId != selection.PreviousUserId)
+            {
+                return SchedulingResult.Conflict;
+            }
+
+            slot.Reassign(selection.UserId);
+        }
+
+        return SchedulingResult.Saved;
+    }
+}
