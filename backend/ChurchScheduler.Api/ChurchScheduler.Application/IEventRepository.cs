@@ -9,6 +9,6 @@ public interface IEventRepository
     /// </summary>
     Task AddAsync(Event scheduledEvent, CancellationToken cancellationToken);
     Task<Event?> GetAsync(string id, CancellationToken cancellationToken);
-    Task<IReadOnlyList<Event>> ListForTeamAsync(string teamId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Event>> ListForTeamAsync(string teamId, CancellationToken cancellationToken, DateTimeOffset? startsAtOrAfter = null);
     Task<bool> TryUpdateAsync(Event current, Event replacement, CancellationToken cancellationToken);
 }

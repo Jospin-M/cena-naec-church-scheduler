@@ -27,10 +27,14 @@ public sealed class InMemoryEventRepository : IEventRepository
         return Task.FromResult(events.GetValueOrDefault(id));
     }
 
-    public Task<IReadOnlyList<Event>> ListForTeamAsync(string teamId, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<Event>> ListForTeamAsync(string teamId, CancellationToken cancellationToken, DateTimeOffset? startsAtOrAfter = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        IReadOnlyList<Event> snapshot = events.Values.Where(item => item.TeamId == teamId).ToArray();
+        IReadOnlyList<Event> snapshot = events.Values
+            .Where(item => item.TeamId == teamId && (startsAtOrAfter is null || item.StartsAt >= startsAtOrAfter))
+            .OrderBy(item => item.StartsAt)
+            .ThenBy(item => item.Id, StringComparer.Ordinal)
+            .ToArray();
         return Task.FromResult(snapshot);
     }
 
