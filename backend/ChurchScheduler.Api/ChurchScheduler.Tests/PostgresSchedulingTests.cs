@@ -15,8 +15,8 @@ namespace ChurchScheduler.Tests;
 [TestClass]
 public sealed class PostgresSchedulingTests
 {
-    [TestMethod]
     /// <summary>Verifies durable scheduling workflows and database conflict handling through a PostgreSQL-backed API.</summary>
+    [TestMethod]
     public async Task MigrationPersistsEventsAcrossHostsAndRejectsConflictingWrites()
     {
         var connection = Environment.GetEnvironmentVariable("CENA_POSTGRES_TEST_CONNECTION");
