@@ -7,9 +7,21 @@ internal static class AssignmentEndpoints
     internal static void MapAssignments(this WebApplication app)
     {
         var assignments = app.MapGroup("/teams/{teamId}/events/{eventId}/assignments");
+        assignments.MapGet("", async (string teamId, string eventId, ISchedulingQueries queries, CancellationToken ct) =>
+            TeamSchedulingEndpoints.Read(await queries.ListAssignmentsAsync(teamId, eventId, ct)));
         assignments.MapPost("", CreateAsync);
         assignments.MapPut("/{id}/assignee", ReassignAsync);
         assignments.MapPut("/{id}/response", RespondAsync);
+        app.MapGet("/members/{memberId}/schedule",
+            async (string memberId, ISchedulingQueries queries, CancellationToken ct) =>
+            {
+                var schedule = await queries.ListMemberScheduleAsync(memberId, ct);
+                return Results.Ok(schedule.Select(row => new
+                {
+                    Event = EventResponse.From(row.Event),
+                    row.Assignment
+                }).ToArray());
+            });
     }
 
     private static async Task<IResult> CreateAsync(

@@ -19,6 +19,7 @@ builder.Services.AddScoped<IEventRepository, PostgresEventRepository>();
 builder.Services.AddScoped<ITeamRepository, PostgresTeamRepository>();
 builder.Services.AddScoped<ITeamScheduling, PostgresTeamScheduling>();
 builder.Services.AddScoped<IAssignmentScheduling, PostgresAssignmentScheduling>();
+builder.Services.AddScoped<ISchedulingQueries, PostgresSchedulingQueries>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateEvent>();
 builder.Services.AddScoped<GetEvent>();
