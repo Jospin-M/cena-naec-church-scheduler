@@ -16,6 +16,7 @@ namespace ChurchScheduler.Tests;
 public sealed class PostgresSchedulingTests
 {
     [TestMethod]
+    /// <summary>Verifies durable scheduling workflows and database conflict handling through a PostgreSQL-backed API.</summary>
     public async Task MigrationPersistsEventsAcrossHostsAndRejectsConflictingWrites()
     {
         var connection = Environment.GetEnvironmentVariable("CENA_POSTGRES_TEST_CONNECTION");
@@ -103,11 +104,13 @@ public sealed class PostgresSchedulingTests
         Assert.HasCount(4, seedSlots);
         Assert.IsTrue(seedSlots.Any(slot => slot.MemberId is null && slot.Response == "PENDING"));
 
+        // Each host uses the same database so the test can verify persistence across restarts.
         WebApplicationFactory<Program> CreateHost() => factory.WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
                 new Dictionary<string, string?> { ["ConnectionStrings:Scheduling"] = connection })));
     }
 
+    /// <summary>Verifies that a cross-team foreign key failure rolls back an earlier write in the same transaction.</summary>
     private static async Task VerifyCrossTeamRollbackAsync(
         HttpClient client, SchedulingDbContext database, string teamId, string eventId)
     {
@@ -130,6 +133,7 @@ public sealed class PostgresSchedulingTests
         Assert.IsFalse(positions.Any(position => position.Id == "rollback-check"));
     }
 
+    /// <summary>Exercises assignment creation, publication, responses, reassignment, schedule reads, and cancellation.</summary>
     private static async Task VerifyAssignmentWorkflowAsync(HttpClient client, string teamRoute, string eventRoute)
     {
         using var member = await client.PutAsJsonAsync($"{teamRoute}/members/alex",
@@ -186,6 +190,7 @@ public sealed class PostgresSchedulingTests
         Assert.AreEqual(HttpStatusCode.Conflict, late.StatusCode);
     }
 
+    /// <summary>Uses HTTPS for integration requests so the test client reaches the endpoints directly.</summary>
     private static WebApplicationFactoryClientOptions ClientOptions() =>
         new() { BaseAddress = new Uri("https://localhost") };
 }

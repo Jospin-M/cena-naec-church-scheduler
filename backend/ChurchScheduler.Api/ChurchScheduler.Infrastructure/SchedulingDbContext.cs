@@ -8,6 +8,7 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     internal DbSet<Team> Teams => Set<Team>();
     internal DbSet<EventRow> Events => Set<EventRow>();
 
+    /// <summary>Configures the PostgreSQL table mappings, constraints, indexes, and event concurrency token.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Team>(team =>
@@ -52,12 +53,14 @@ internal sealed class EventRow
     public string? Location { get; set; }
     public uint Version { get; private set; }
 
+    /// <summary>Restores the original offsets and time-zone identifier when mapping a database row to an event.</summary>
     public Event ToDomain() => new(
         Id, TeamId, Title,
         StartsAt.ToOffset(TimeSpan.FromMinutes(StartOffsetMinutes)),
         EndsAt.ToOffset(TimeSpan.FromMinutes(EndOffsetMinutes)),
         TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId), Status, Description, Location);
 
+    /// <summary>Maps the event to UTC instants and stores the original offsets and time-zone identifier separately.</summary>
     public static EventRow FromDomain(Event item) => new()
     {
         Id = item.Id,

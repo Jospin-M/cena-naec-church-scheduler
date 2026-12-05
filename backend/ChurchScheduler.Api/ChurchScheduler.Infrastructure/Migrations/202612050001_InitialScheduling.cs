@@ -8,6 +8,7 @@ namespace ChurchScheduler.Infrastructure.Migrations;
 [Migration("20261205000100_InitialScheduling")]
 public sealed class InitialScheduling : Migration
 {
+    /// <summary>Creates the initial team and event tables, constraints, and team lookup index.</summary>
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.CreateTable("teams", table => new
@@ -41,15 +42,18 @@ public sealed class InitialScheduling : Migration
         migrationBuilder.CreateIndex("IX_events_TeamId", "events", "TeamId");
     }
 
+    /// <summary>Drops events before teams to respect their foreign key.</summary>
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropTable("events");
         migrationBuilder.DropTable("teams");
     }
 
+    /// <summary>Describes the schema after the initial scheduling migration.</summary>
     protected override void BuildTargetModel(ModelBuilder modelBuilder) =>
         BuildInitialModel(modelBuilder);
 
+    /// <summary>Defines the frozen EF Core model for the initial migration.</summary>
     internal static void BuildInitialModel(ModelBuilder modelBuilder)
     {
         modelBuilder.HasAnnotation("ProductVersion", "10.0.15")

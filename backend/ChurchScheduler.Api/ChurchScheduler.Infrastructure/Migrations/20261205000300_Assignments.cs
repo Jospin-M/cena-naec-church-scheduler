@@ -9,6 +9,7 @@ namespace ChurchScheduler.Infrastructure.Migrations;
 [Migration("20261205000300_Assignments")]
 public sealed class Assignments : Migration
 {
+    /// <summary>Creates assignment slots, team-scoped relationships, and response constraints.</summary>
     protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""
         CREATE TABLE assignments (
             "Id" text NOT NULL,
@@ -33,9 +34,11 @@ public sealed class Assignments : Migration
         CREATE INDEX "IX_assignments_TeamId_MemberId" ON assignments ("TeamId", "MemberId");
         """);
 
+    /// <summary>Drops the assignment table.</summary>
     protected override void Down(MigrationBuilder migrationBuilder) =>
         migrationBuilder.DropTable("assignments");
 
+    /// <summary>Describes the schema after adding manual assignments.</summary>
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
         InitialScheduling.BuildInitialModel(modelBuilder);
@@ -43,6 +46,7 @@ public sealed class Assignments : Migration
         Configure(modelBuilder, snapshot: true);
     }
 
+    /// <summary>Applies assignment mappings to the runtime model or migration snapshot.</summary>
     internal static void Configure(ModelBuilder model, bool snapshot)
     {
         var assignment = snapshot ? model.Entity(typeof(ManualAssignment).FullName!) : model.Entity(typeof(ManualAssignment));

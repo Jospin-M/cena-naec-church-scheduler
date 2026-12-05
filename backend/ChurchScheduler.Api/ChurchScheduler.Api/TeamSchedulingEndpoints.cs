@@ -4,6 +4,7 @@ namespace ChurchScheduler.Api;
 
 internal static class TeamSchedulingEndpoints
 {
+    /// <summary>Registers the roster, position, and event availability routes.</summary>
     internal static void MapTeamScheduling(this WebApplication app)
     {
         var team = app.MapGroup("/teams/{teamId}");
@@ -19,6 +20,7 @@ internal static class TeamSchedulingEndpoints
         team.MapPut("/events/{eventId}/availability/{memberId}", SaveAvailabilityAsync);
     }
 
+    /// <summary>Validates and saves the member's name and role within the team.</summary>
     private static async Task<IResult> SaveMemberAsync(
         string teamId, string memberId, MemberRequest request, ITeamScheduling scheduling, CancellationToken ct)
     {
@@ -32,6 +34,7 @@ internal static class TeamSchedulingEndpoints
         return Write(await scheduling.SaveMemberAsync(member, ct), Results.Ok(member));
     }
 
+    /// <summary>Validates and creates a named position for the team.</summary>
     private static async Task<IResult> AddPositionAsync(
         string teamId, PositionRequest request, ITeamScheduling scheduling, CancellationToken ct)
     {
@@ -44,6 +47,7 @@ internal static class TeamSchedulingEndpoints
         return Write(await scheduling.AddPositionAsync(position, ct), Results.Json(position, statusCode: 201));
     }
 
+    /// <summary>Validates and saves the member's declaration for the specified event.</summary>
     private static async Task<IResult> SaveAvailabilityAsync(
         string teamId, string eventId, string memberId, AvailabilityRequest request, ITeamScheduling scheduling,
         CancellationToken ct)
@@ -57,12 +61,15 @@ internal static class TeamSchedulingEndpoints
         return Write(await scheduling.SaveAvailabilityAsync(availability, ct), Results.Ok(availability));
     }
 
+    /// <summary>Checks that an identifier contains only ASCII letters, digits, hyphens, or underscores.</summary>
     internal static bool ValidId(string? value) => !string.IsNullOrEmpty(value)
         && value.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 
+    /// <summary>Returns a successful read response or a not-found response for a missing resource.</summary>
     internal static IResult Read<T>(T? value) where T : class =>
         value is null ? Results.NotFound() : Results.Ok(value);
 
+    /// <summary>Maps a scheduling write outcome to a success, not-found, or conflict response.</summary>
     internal static IResult Write(SchedulingResult result, IResult success) => result switch
     {
         SchedulingResult.Saved => success,

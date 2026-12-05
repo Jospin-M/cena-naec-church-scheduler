@@ -6,6 +6,7 @@ namespace ChurchScheduler.Infrastructure;
 
 public sealed class PostgresAssignmentScheduling(SchedulingDbContext database) : IAssignmentScheduling
 {
+    /// <summary>Checks the team's position and membership references before inserting a pending assignment.</summary>
     public async Task<(SchedulingResult Result, ManualAssignment Assignment)> CreateAsync(
         string teamId, string eventId, string positionId, string? memberId, CancellationToken ct)
     {
@@ -25,6 +26,7 @@ public sealed class PostgresAssignmentScheduling(SchedulingDbContext database) :
         return (result, assignment);
     }
 
+    /// <summary>Updates the assignee within the event transaction after validating team membership.</summary>
     public Task<SchedulingResult> ReassignAsync(
         string teamId, string eventId, string id, string? memberId, CancellationToken ct) =>
         SaveAsync(teamId, eventId, async _ =>
@@ -39,6 +41,7 @@ public sealed class PostgresAssignmentScheduling(SchedulingDbContext database) :
             return SchedulingResult.Saved;
         }, ct);
 
+    /// <summary>Checks event publication and the current assignee before recording a response.</summary>
     public Task<SchedulingResult> RespondAsync(
         string teamId, string eventId, string id, string memberId, string response, CancellationToken ct) =>
         SaveAsync(teamId, eventId, async status =>
@@ -54,6 +57,7 @@ public sealed class PostgresAssignmentScheduling(SchedulingDbContext database) :
                 : SchedulingResult.Conflict;
         }, ct);
 
+    /// <summary>Serializes assignment changes on the event row and commits only successful writes.</summary>
     private async Task<SchedulingResult> SaveAsync(
         string teamId, string eventId, Func<Event.EventStatus, Task<SchedulingResult>> change, CancellationToken ct)
     {
@@ -79,10 +83,12 @@ public sealed class PostgresAssignmentScheduling(SchedulingDbContext database) :
         return result;
     }
 
+    /// <summary>Finds a tracked assignment using its team, event, and assignment IDs.</summary>
     private Task<ManualAssignment?> FindAsync(string teamId, string eventId, string id, CancellationToken ct) =>
         database.Set<ManualAssignment>().SingleOrDefaultAsync(
             row => row.TeamId == teamId && row.EventId == eventId && row.Id == id, ct);
 
+    /// <summary>Checks the assignee's team membership and accepts a null assignee for an unfilled slot.</summary>
     private Task<bool> IsMemberAsync(string teamId, string? memberId, CancellationToken ct) =>
         memberId is null ? Task.FromResult(true) : database.Set<TeamMember>()
             .AnyAsync(member => member.TeamId == teamId && member.MemberId == memberId, ct);

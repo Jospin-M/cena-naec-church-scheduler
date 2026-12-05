@@ -7,18 +7,21 @@ namespace ChurchScheduler.Infrastructure;
 
 public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeamScheduling
 {
+    /// <summary>Reads the roster in name and member ID order after checking the team exists.</summary>
     public async Task<IReadOnlyList<TeamMember>?> ListMembersAsync(string teamId, CancellationToken ct) =>
         await TeamExistsAsync(teamId, ct)
             ? await database.Set<TeamMember>().AsNoTracking().Where(row => row.TeamId == teamId)
                 .OrderBy(row => row.Name).ThenBy(row => row.MemberId).ToListAsync(ct)
             : null;
 
+    /// <summary>Reads the team's positions in name and ID order after checking the team exists.</summary>
     public async Task<IReadOnlyList<TeamPosition>?> ListPositionsAsync(string teamId, CancellationToken ct) =>
         await TeamExistsAsync(teamId, ct)
             ? await database.Set<TeamPosition>().AsNoTracking().Where(row => row.TeamId == teamId)
                 .OrderBy(row => row.Name).ThenBy(row => row.Id).ToListAsync(ct)
             : null;
 
+    /// <summary>Uses a PostgreSQL upsert to insert or replace the member's name and team role.</summary>
     public async Task<SchedulingResult> SaveMemberAsync(TeamMember member, CancellationToken ct)
     {
         if (!await TeamExistsAsync(member.TeamId, ct))
@@ -34,6 +37,7 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
         return SchedulingResult.Saved;
     }
 
+    /// <summary>Inserts a team position and maps a unique constraint violation to a conflict.</summary>
     public async Task<SchedulingResult> AddPositionAsync(TeamPosition position, CancellationToken ct)
     {
         if (!await TeamExistsAsync(position.TeamId, ct))
@@ -55,6 +59,7 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
         }
     }
 
+    /// <summary>Reads declarations for one event in member ID order.</summary>
     public async Task<IReadOnlyList<EventAvailability>?> ListAvailabilityAsync(
         string teamId, string eventId, CancellationToken ct) =>
         await database.Events.AnyAsync(row => row.TeamId == teamId && row.Id == eventId, ct)
@@ -63,6 +68,7 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
                 .OrderBy(row => row.MemberId).ToListAsync(ct)
             : null;
 
+    /// <summary>Locks the event and upserts the declaration in a transaction after checking membership and lifecycle status.</summary>
     public async Task<SchedulingResult> SaveAvailabilityAsync(EventAvailability availability, CancellationToken ct)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(ct);
@@ -87,6 +93,7 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
         return SchedulingResult.Saved;
     }
 
+    /// <summary>Locks the event row in the active transaction and returns its current status, or null when absent.</summary>
     internal static async Task<Event.EventStatus?> LockEventAsync(
         SchedulingDbContext database, string teamId, string eventId, CancellationToken ct)
     {
@@ -96,6 +103,7 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
         return rows.SingleOrDefault()?.Status;
     }
 
+    /// <summary>Checks whether the team ID exists in PostgreSQL.</summary>
     private Task<bool> TeamExistsAsync(string teamId, CancellationToken ct) =>
         database.Teams.AnyAsync(row => row.Id == teamId, ct);
 }
