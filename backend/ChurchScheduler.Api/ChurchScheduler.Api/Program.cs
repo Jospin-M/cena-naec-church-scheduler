@@ -22,6 +22,7 @@ builder.Services.AddScoped<CreateEvent>();
 builder.Services.AddScoped<GetEvent>();
 builder.Services.AddScoped<ListTeamEvents>();
 builder.Services.AddScoped<UpdateEvent>();
+builder.Services.AddScoped<ChangeEventStatus>();
 builder.Services.AddScoped<TeamOperations>();
 
 var app = builder.Build();
@@ -53,6 +54,8 @@ app.MapPost("/teams/{teamId}/events", EventEndpoints.CreateAsync);
 app.MapGet("/teams/{teamId}/events", EventEndpoints.ListAsync);
 app.MapGet("/teams/{teamId}/events/{eventId}", EventEndpoints.GetAsync);
 app.MapPut("/teams/{teamId}/events/{eventId}", EventEndpoints.UpdateAsync);
+app.MapPost("/teams/{teamId}/events/{eventId}/publish", EventEndpoints.PublishAsync);
+app.MapPost("/teams/{teamId}/events/{eventId}/cancel", EventEndpoints.CancelAsync);
 
 app.Run();
 
