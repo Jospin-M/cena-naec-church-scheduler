@@ -74,3 +74,14 @@ Try the workflow locally by creating a team, adding a member and position, creat
 - The create endpoint validates the JSON and passes request cancellation through to the repositories. The use case checks that the team exists, creates the domain event, and awaits the insert. The endpoint maps the saved event to the response DTO and returns `201` with a GET URL.
 - PostgreSQL filters and sorts team events before EF Core materializes them. The database stores the start and end as UTC instants, with separate offset minutes to retain the original API representation and a zone ID for local scheduling rules.
 - `RequestTimingMiddleware` starts a stopwatch before calling the next delegate. Its response-completion callback logs the final status, elapsed time, and trace ID. The API reads `RequestTiming:Enabled` from configuration at startup. Set `RequestTiming__Enabled=false` in the environment to disable it.
+
+## Upcoming events benchmark
+
+Run `psql -X -d cena_scheduling -f backend/benchmark-upcoming-events.sql` against a migrated development database. Use the same host, port, and user as your API connection. The script uses temporary tables, loads 120,000 synthetic events, and prints a representative execution plan and 30 measured samples per variant after five warm-ups. The cutoff returned 841 events from the 60,000-event team.
+
+| Local PostgreSQL 17 plan | Median execution time | p95 execution time |
+| --- | ---: | ---: |
+| Team index, time filter and sort | 18.807 ms | 19.568 ms |
+| Composite team, start time and event ID index | 0.365 ms | 0.413 ms |
+
+The composite index let PostgreSQL scan the matching range in display order. The baseline plan filtered 59,159 rows and sorted the result. These are database execution times from a synthetic temporary-table workload. The experiment did not measure the index's write overhead or API latency.

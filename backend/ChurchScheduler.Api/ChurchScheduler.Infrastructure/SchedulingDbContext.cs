@@ -30,6 +30,7 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
                 .OnDelete(DeleteBehavior.Restrict);
             scheduledEvent.Property(item => item.Id).UseCollation("C");
             scheduledEvent.HasIndex(item => item.TeamId);
+            scheduledEvent.HasIndex(item => new { item.TeamId, item.StartsAt, item.Id });
         });
         Migrations.TeamScheduling.Configure(modelBuilder, snapshot: false);
         Migrations.Assignments.Configure(modelBuilder, snapshot: false);
