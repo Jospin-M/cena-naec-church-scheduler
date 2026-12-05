@@ -4,6 +4,7 @@ namespace ChurchScheduler.Application;
 
 public sealed class UpdateEvent(GetEvent getEvent, IEventRepository events)
 {
+    /// <summary>Replaces editable fields while preserving event identity and status, rejecting cancelled or concurrently changed events.</summary>
     public async Task<UpdateEventResult> ExecuteAsync(
         string teamId, string eventId, string title, DateTimeOffset startsAt, DateTimeOffset endsAt,
         TimeZoneInfo timeZone, string? description, string? location, CancellationToken cancellationToken)

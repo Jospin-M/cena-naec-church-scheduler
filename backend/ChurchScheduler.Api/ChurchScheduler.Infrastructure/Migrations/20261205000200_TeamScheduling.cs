@@ -10,6 +10,7 @@ namespace ChurchScheduler.Infrastructure.Migrations;
 [Migration("20261205000200_TeamScheduling")]
 public sealed class TeamScheduling : Migration
 {
+    /// <summary>Adds team memberships, positions, and event availability with team-scoped foreign keys.</summary>
     protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""
         ALTER TABLE events ADD CONSTRAINT "AK_events_TeamId_Id" UNIQUE ("TeamId", "Id");
         CREATE TABLE team_members (
@@ -44,6 +45,7 @@ public sealed class TeamScheduling : Migration
         CREATE INDEX "IX_event_availability_TeamId_MemberId" ON event_availability ("TeamId", "MemberId");
         """);
 
+    /// <summary>Removes the team scheduling tables and the event alternate key.</summary>
     protected override void Down(MigrationBuilder migrationBuilder) => migrationBuilder.Sql("""
         DROP TABLE event_availability;
         DROP TABLE team_positions;
@@ -51,14 +53,17 @@ public sealed class TeamScheduling : Migration
         ALTER TABLE events DROP CONSTRAINT "AK_events_TeamId_Id";
         """);
 
+    /// <summary>Describes the schema after adding team scheduling.</summary>
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
         InitialScheduling.BuildInitialModel(modelBuilder);
         Configure(modelBuilder, snapshot: true);
     }
 
+    /// <summary>Applies the team scheduling mappings to either the runtime model or a migration snapshot.</summary>
     internal static void Configure(ModelBuilder model, bool snapshot)
     {
+        // Snapshots use entity names to capture the schema independently of current CLR types.
         EntityTypeBuilder Entity<T>() => snapshot ? model.Entity(typeof(T).FullName!) : model.Entity(typeof(T));
 
         Entity<EventRow>().HasAlternateKey("TeamId", "Id");
@@ -91,6 +96,7 @@ public sealed class TeamScheduling : Migration
             .OnDelete(DeleteBehavior.Restrict);
     }
 
+    /// <summary>Configures the specified fields as required PostgreSQL text columns.</summary>
     internal static void RequiredText(EntityTypeBuilder entity, params string[] names)
     {
         foreach (var name in names)

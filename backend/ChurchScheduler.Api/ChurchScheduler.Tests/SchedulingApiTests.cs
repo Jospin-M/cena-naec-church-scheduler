@@ -18,6 +18,7 @@ public sealed class SchedulingApiTests
     private static readonly DateTimeOffset Start = new(2026, 11, 22, 9, 0, 0, TimeSpan.FromHours(-7));
 
     [TestMethod]
+    /// <summary>Verifies the basic event workflow across multiple API requests.</summary>
     public async Task CanCreateReadListAndUpdateAnEventAcrossRequests()
     {
         await using var host = new WebApplicationFactory<Program>();
@@ -46,6 +47,7 @@ public sealed class SchedulingApiTests
     }
 
     [TestMethod]
+    /// <summary>Verifies that an invalid event payload is rejected before writing.</summary>
     public async Task InvalidEventReturnsBadRequestAndDoesNotWrite()
     {
         await using var host = new WebApplicationFactory<Program>();
@@ -60,6 +62,7 @@ public sealed class SchedulingApiTests
     }
 
     [TestMethod]
+    /// <summary>Verifies that the API distinguishes missing teams from duplicate team IDs.</summary>
     public async Task MissingTeamAndDuplicateTeamReturnDifferentStatuses()
     {
         await using var host = new WebApplicationFactory<Program>();
@@ -74,6 +77,7 @@ public sealed class SchedulingApiTests
     }
 
     [TestMethod]
+    /// <summary>Verifies that the in-memory test repositories are isolated between hosts.</summary>
     public async Task ANewHostStartsWithEmptyStorage()
     {
         await using (var firstHost = new WebApplicationFactory<Program>())
@@ -97,6 +101,7 @@ public sealed class SchedulingApiTests
     }
 
     [TestMethod]
+    /// <summary>Verifies that event writes require explicit timestamp offsets.</summary>
     public async Task TimestampWithoutOffsetReturnsBadRequest()
     {
         await using var host = new WebApplicationFactory<Program>();
@@ -115,6 +120,7 @@ public sealed class SchedulingApiTests
     }
 
 
+    /// <summary>Creates an HTTPS test client with isolated in-memory repository bindings.</summary>
     private static HttpClient CreateClient(WebApplicationFactory<Program> host) =>
         host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
@@ -124,12 +130,14 @@ public sealed class SchedulingApiTests
             services.AddSingleton<IEventRepository, InMemoryEventRepository>();
         })).CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
+    /// <summary>Creates the test team and checks that the API reports success.</summary>
     private static async Task CreateTeamAsync(HttpClient client)
     {
         using var created = await client.PostAsJsonAsync("/teams", new CreateTeamRequest("ushers", "Ushers"));
         Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
     }
 
+    /// <summary>Builds a valid event payload for the shared test team.</summary>
     private static EventWriteRequest EventRequest() =>
         new("Service", Start, Start.AddHours(1), "America/Edmonton");
 }

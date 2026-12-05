@@ -4,6 +4,7 @@ namespace ChurchScheduler.Infrastructure;
 
 public static class DevelopmentSchedulingSeed
 {
+    /// <summary>Inserts fictional scheduling data in a transaction and preserves existing rows on reruns.</summary>
     public static async Task ApplyAsync(SchedulingDbContext database, CancellationToken cancellationToken = default)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);

@@ -4,6 +4,7 @@ namespace ChurchScheduler.Application;
 
 public sealed class ChangeEventStatus(GetEvent getEvent, IEventRepository events)
 {
+    /// <summary>Applies an allowed state transition to an event scoped to its team and rejects concurrent changes.</summary>
     public async Task<UpdateEventResult> ExecuteAsync(
         string teamId, string eventId, Event.EventStatus status, CancellationToken cancellationToken)
     {

@@ -8,6 +8,7 @@ public sealed class InMemoryEventRepository : IEventRepository
 {
     private readonly ConcurrentDictionary<string, Event> events = new(StringComparer.Ordinal);
 
+    /// <summary>Inserts an event into the in-memory store.</summary>
     public Task AddAsync(Event scheduledEvent, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scheduledEvent);
@@ -21,12 +22,14 @@ public sealed class InMemoryEventRepository : IEventRepository
         return Task.CompletedTask;
     }
 
+    /// <summary>Looks up an event in the in-memory store by ID.</summary>
     public Task<Event?> GetAsync(string id, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(events.GetValueOrDefault(id));
     }
 
+    /// <summary>Filters an in-memory event snapshot by team and cutoff and sorts it by start time and ID.</summary>
     public Task<IReadOnlyList<Event>> ListForTeamAsync(string teamId, CancellationToken cancellationToken, DateTimeOffset? startsAtOrAfter = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -38,6 +41,7 @@ public sealed class InMemoryEventRepository : IEventRepository
         return Task.FromResult(snapshot);
     }
 
+    /// <summary>Atomically replaces the event if the stored instance still matches the supplied snapshot.</summary>
     public Task<bool> TryUpdateAsync(Event current, Event replacement, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

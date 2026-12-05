@@ -8,6 +8,7 @@ public sealed class PostgresEventRepository(SchedulingDbContext database) : IEve
 {
     private readonly Dictionary<Event, uint> snapshots = new();
 
+    /// <summary>Inserts the event row and detaches it after the save attempt.</summary>
     public async Task AddAsync(Event scheduledEvent, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -22,6 +23,7 @@ public sealed class PostgresEventRepository(SchedulingDbContext database) : IEve
         }
     }
 
+    /// <summary>Reads the event and retains its PostgreSQL row version for a subsequent optimistic update.</summary>
     public async Task<Event?> GetAsync(string id, CancellationToken cancellationToken)
     {
         var row = await database.Events.AsNoTracking()
@@ -36,6 +38,7 @@ public sealed class PostgresEventRepository(SchedulingDbContext database) : IEve
         return item;
     }
 
+    /// <summary>Uses PostgreSQL to filter and sort team events before mapping them to domain objects.</summary>
     public async Task<IReadOnlyList<Event>> ListForTeamAsync(
         string teamId, CancellationToken cancellationToken, DateTimeOffset? startsAtOrAfter = null)
     {
@@ -51,6 +54,7 @@ public sealed class PostgresEventRepository(SchedulingDbContext database) : IEve
         return rows.Select(row => row.ToDomain()).ToArray();
     }
 
+    /// <summary>Replaces an event only if its identity and original PostgreSQL row version still match.</summary>
     public async Task<bool> TryUpdateAsync(Event current, Event replacement, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

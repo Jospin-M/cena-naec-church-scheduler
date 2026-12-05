@@ -6,6 +6,7 @@ namespace ChurchScheduler.Infrastructure;
 
 public sealed class PostgresSchedulingQueries(SchedulingDbContext database) : ISchedulingQueries
 {
+    /// <summary>Projects the event's slots with position and optional assignee details.</summary>
     public async Task<IReadOnlyList<AssignmentDetails>?> ListAssignmentsAsync(
         string teamId, string eventId, CancellationToken ct)
     {
@@ -22,6 +23,7 @@ public sealed class PostgresSchedulingQueries(SchedulingDbContext database) : IS
                           item.Assignment.Response)).ToListAsync(ct);
     }
 
+    /// <summary>Projects the member's assignments on published events across teams in schedule order.</summary>
     public async Task<IReadOnlyList<MemberScheduleEntry>> ListMemberScheduleAsync(string memberId, CancellationToken ct)
     {
         var rows = await (from item in AssignmentRows()
@@ -41,6 +43,7 @@ public sealed class PostgresSchedulingQueries(SchedulingDbContext database) : IS
         return rows.Select(row => new MemberScheduleEntry(row.Event.ToDomain(), row.Assignment)).ToArray();
     }
 
+    /// <summary>Builds the shared SQL join for positions and optional assignees.</summary>
     private IQueryable<AssignmentRow> AssignmentRows() =>
         from assignment in database.Set<ManualAssignment>().AsNoTracking()
         join position in database.Set<TeamPosition>()

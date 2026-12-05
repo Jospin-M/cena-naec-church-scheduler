@@ -8,6 +8,8 @@ public sealed record MemberScheduleEntry(Event Event, AssignmentDetails Assignme
 
 public interface ISchedulingQueries
 {
+    /// <summary>Returns event slots with position and assignee details, or null when the event is missing.</summary>
     Task<IReadOnlyList<AssignmentDetails>?> ListAssignmentsAsync(string teamId, string eventId, CancellationToken ct);
+    /// <summary>Returns the member's assignments on published events across teams, ordered by start time.</summary>
     Task<IReadOnlyList<MemberScheduleEntry>> ListMemberScheduleAsync(string memberId, CancellationToken ct);
 }

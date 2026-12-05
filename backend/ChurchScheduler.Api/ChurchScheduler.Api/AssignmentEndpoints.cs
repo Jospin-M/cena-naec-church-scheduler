@@ -4,6 +4,7 @@ namespace ChurchScheduler.Api;
 
 internal static class AssignmentEndpoints
 {
+    /// <summary>Registers assignment reads and writes and the member schedule route.</summary>
     internal static void MapAssignments(this WebApplication app)
     {
         var assignments = app.MapGroup("/teams/{teamId}/events/{eventId}/assignments");
@@ -24,6 +25,7 @@ internal static class AssignmentEndpoints
             });
     }
 
+    /// <summary>Validates the requested position and assignee and creates a pending slot.</summary>
     private static async Task<IResult> CreateAsync(
         string teamId, string eventId, CreateRequest request, IAssignmentScheduling scheduling, CancellationToken ct)
     {
@@ -37,6 +39,7 @@ internal static class AssignmentEndpoints
         return TeamSchedulingEndpoints.Write(result, Results.Json(assignment, statusCode: 201));
     }
 
+    /// <summary>Changes or clears the slot's assignee using the submitted member ID.</summary>
     private static async Task<IResult> ReassignAsync(
         string teamId, string eventId, string id, AssigneeRequest request, IAssignmentScheduling scheduling,
         CancellationToken ct)
@@ -50,6 +53,7 @@ internal static class AssignmentEndpoints
             await scheduling.ReassignAsync(teamId, eventId, id, request.MemberId, ct), Results.NoContent());
     }
 
+    /// <summary>Validates and submits a confirmation or decline for the specified assignee.</summary>
     private static async Task<IResult> RespondAsync(
         string teamId, string eventId, string id, ResponseRequest request, IAssignmentScheduling scheduling,
         CancellationToken ct)
