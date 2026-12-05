@@ -30,10 +30,21 @@ builder.Services.AddScoped<TeamOperations>();
 
 var app = builder.Build();
 
-if (args is ["--migrate"])
+if (args is ["--migrate"] or ["--seed"])
 {
+    if (args[0] == "--seed" && !app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Demo data is only available in Development.");
+    }
+
     await using var scope = app.Services.CreateAsyncScope();
-    await scope.ServiceProvider.GetRequiredService<SchedulingDbContext>().Database.MigrateAsync();
+    var database = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+    await database.Database.MigrateAsync();
+    if (args[0] == "--seed")
+    {
+        await DevelopmentSchedulingSeed.ApplyAsync(database);
+    }
+
     return;
 }
 
