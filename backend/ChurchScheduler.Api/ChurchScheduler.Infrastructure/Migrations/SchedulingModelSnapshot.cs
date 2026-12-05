@@ -10,5 +10,6 @@ public sealed class SchedulingModelSnapshot : ModelSnapshot
     {
         InitialScheduling.BuildInitialModel(modelBuilder);
         TeamScheduling.Configure(modelBuilder, snapshot: true);
+        Assignments.Configure(modelBuilder, snapshot: true);
     }
 }

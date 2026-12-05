@@ -18,6 +18,7 @@ builder.Services.AddDbContext<SchedulingDbContext>((services, options) =>
 builder.Services.AddScoped<IEventRepository, PostgresEventRepository>();
 builder.Services.AddScoped<ITeamRepository, PostgresTeamRepository>();
 builder.Services.AddScoped<ITeamScheduling, PostgresTeamScheduling>();
+builder.Services.AddScoped<IAssignmentScheduling, PostgresAssignmentScheduling>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateEvent>();
 builder.Services.AddScoped<GetEvent>();
@@ -58,6 +59,7 @@ app.MapPut("/teams/{teamId}/events/{eventId}", EventEndpoints.UpdateAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/publish", EventEndpoints.PublishAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/cancel", EventEndpoints.CancelAsync);
 app.MapTeamScheduling();
+app.MapAssignments();
 
 app.Run();
 
