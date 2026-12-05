@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val dependencies = (application as CenaNaecApplication).dependencies
+        val application = application as CenaNaecApplication
         val preferences = getSharedPreferences("cena_settings", MODE_PRIVATE)
         val settings = object : CenaSettingsStore {
             /** Reads one user-scoped value from Android preferences. */
@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            App(dependencies, settingsStore = settings) { enabled, onBack ->
+            App(application.dependencies, application.session, settingsStore = settings) { enabled, onBack ->
                 BackHandler(enabled = enabled, onBack = onBack)
             }
         }
