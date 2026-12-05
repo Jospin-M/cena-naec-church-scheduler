@@ -6,6 +6,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <ProjectReference Include="..\ChurchScheduler.Application\ChurchScheduler.Application.csproj" />
     <ProjectReference Include="..\ChurchScheduler.Domain\ChurchScheduler.Domain.csproj" />
   </ItemGroup>

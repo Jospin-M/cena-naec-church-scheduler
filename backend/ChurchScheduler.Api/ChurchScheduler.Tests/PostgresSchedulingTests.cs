@@ -1,0 +1,196 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using ChurchScheduler.Api;
+using ChurchScheduler.Application;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using ChurchScheduler.Infrastructure;
+using Npgsql;
+
+namespace ChurchScheduler.Tests;
+
+[TestClass]
+public sealed class PostgresSchedulingTests
+{
+    /// <summary>Verifies durable scheduling workflows and database conflict handling through a PostgreSQL-backed API.</summary>
+    [TestMethod]
+    public async Task MigrationPersistsEventsAcrossHostsAndRejectsConflictingWrites()
+    {
+        var connection = Environment.GetEnvironmentVariable("CENA_POSTGRES_TEST_CONNECTION");
+        if (string.IsNullOrWhiteSpace(connection))
+        {
+            Assert.Inconclusive("Set CENA_POSTGRES_TEST_CONNECTION to a disposable PostgreSQL database.");
+        }
+
+        using var factory = new WebApplicationFactory<Program>();
+        var teamId = $"music-{Guid.NewGuid():N}";
+        var route = $"/teams/{teamId}/events";
+        var start = new DateTimeOffset(2030, 1, 12, 9, 0, 0, TimeSpan.FromHours(-7));
+        var request = new EventWriteRequest("Rehearsal", start, start.AddHours(1), "America/Edmonton");
+        string eventId;
+
+        await using (var firstHost = CreateHost())
+        {
+            await using var scope = firstHost.Services.CreateAsyncScope();
+            var database = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
+            await database.Database.MigrateAsync();
+            await DevelopmentSchedulingSeed.ApplyAsync(database);
+            await DevelopmentSchedulingSeed.ApplyAsync(database);
+            using var client = firstHost.CreateClient(ClientOptions());
+            var team = new CreateTeamRequest(teamId, "Music Team");
+            using var createdTeam = await client.PostAsJsonAsync("/teams", team);
+            Assert.AreEqual(HttpStatusCode.Created, createdTeam.StatusCode);
+            using var duplicateTeam = await client.PostAsJsonAsync("/teams", team);
+            Assert.AreEqual(HttpStatusCode.Conflict, duplicateTeam.StatusCode);
+
+            using var created = await client.PostAsJsonAsync(route, request);
+            Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+            var saved = await created.Content.ReadFromJsonAsync<EventResponse>();
+            Assert.IsNotNull(saved);
+            eventId = saved.Id;
+        }
+
+        await using var restarted = CreateHost();
+        using var restartedClient = restarted.CreateClient(ClientOptions());
+        var listed = await restartedClient.GetFromJsonAsync<EventResponse[]>(route);
+        Assert.IsNotNull(listed);
+        var persisted = listed.Single();
+        Assert.AreEqual(eventId, persisted.Id);
+        Assert.IsTrue(start.EqualsExact(persisted.StartsAt));
+
+        await using var staleScope = restarted.Services.CreateAsyncScope();
+        var staleRepository = staleScope.ServiceProvider.GetRequiredService<IEventRepository>();
+        var stale = await staleRepository.GetAsync(eventId, CancellationToken.None);
+        Assert.IsNotNull(stale);
+        using var edit = await restartedClient.PutAsJsonAsync($"{route}/{eventId}", request with { Title = "Updated" });
+        Assert.AreEqual(HttpStatusCode.OK, edit.StatusCode);
+        Assert.IsFalse(await staleRepository.TryUpdateAsync(stale, stale, CancellationToken.None));
+        var updated = await restartedClient.GetFromJsonAsync<EventResponse>($"{route}/{eventId}");
+        Assert.AreEqual("Updated", updated?.Title);
+
+        var teamRoute = $"/teams/{teamId}";
+        using var savedMember = await restartedClient.PutAsJsonAsync($"{teamRoute}/members/sam",
+            new { Name = "Sam Member", Role = "MEMBER" });
+        Assert.AreEqual(HttpStatusCode.OK, savedMember.StatusCode);
+        using var position = await restartedClient.PostAsJsonAsync($"{teamRoute}/positions",
+            new { Id = "vocals", Name = "Vocalist" });
+        Assert.AreEqual(HttpStatusCode.Created, position.StatusCode);
+        using var duplicatePosition = await restartedClient.PostAsJsonAsync($"{teamRoute}/positions",
+            new { Id = "vocals-2", Name = "Vocalist" });
+        Assert.AreEqual(HttpStatusCode.Conflict, duplicatePosition.StatusCode);
+
+        var eventRoute = $"{route}/{eventId}";
+        using var missingMember = await restartedClient.PutAsJsonAsync($"{eventRoute}/availability/outsider",
+            new { Status = "AVAILABLE" });
+        Assert.AreEqual(HttpStatusCode.NotFound, missingMember.StatusCode);
+        using var availability = await restartedClient.PutAsJsonAsync($"{eventRoute}/availability/sam",
+            new { Status = "AVAILABLE" });
+        Assert.AreEqual(HttpStatusCode.OK, availability.StatusCode);
+        using var revisedAvailability = await restartedClient.PutAsJsonAsync($"{eventRoute}/availability/sam",
+            new { Status = "UNAVAILABLE" });
+        Assert.AreEqual(HttpStatusCode.OK, revisedAvailability.StatusCode);
+        var declarations = await restartedClient.GetFromJsonAsync<EventAvailability[]>($"{eventRoute}/availability");
+        Assert.AreEqual("UNAVAILABLE", declarations?.Single().Status);
+
+        await VerifyAssignmentWorkflowAsync(restartedClient, teamRoute, eventRoute);
+        await VerifyCrossTeamRollbackAsync(restartedClient, staleScope.ServiceProvider
+            .GetRequiredService<SchedulingDbContext>(), teamId, eventId);
+        var seedSlots = await restartedClient.GetFromJsonAsync<AssignmentDetails[]>(
+            "/teams/worship/events/service-1/assignments");
+        Assert.IsNotNull(seedSlots);
+        Assert.HasCount(4, seedSlots);
+        Assert.IsTrue(seedSlots.Any(slot => slot.MemberId is null && slot.Response == "PENDING"));
+
+        // Each host uses the same database so the test can verify persistence across restarts.
+        WebApplicationFactory<Program> CreateHost() => factory.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["ConnectionStrings:Scheduling"] = connection })));
+    }
+
+    /// <summary>Verifies that a cross-team foreign key failure rolls back an earlier write in the same transaction.</summary>
+    private static async Task VerifyCrossTeamRollbackAsync(
+        HttpClient client, SchedulingDbContext database, string teamId, string eventId)
+    {
+        await using (var transaction = await database.Database.BeginTransactionAsync())
+        {
+            await database.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO team_positions ("TeamId", "Id", "Name") VALUES ({teamId}, 'rollback-check', 'Rollback Check')
+                """);
+            var violation = await Assert.ThrowsExactlyAsync<PostgresException>(async () =>
+                await database.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO assignments ("Id", "TeamId", "EventId", "PositionId", "MemberId", "Response")
+                    VALUES ({Guid.NewGuid().ToString("N")}, {teamId}, {eventId}, 'greeter', 'sam', 'PENDING')
+                    """));
+            Assert.AreEqual(PostgresErrorCodes.ForeignKeyViolation, violation.SqlState);
+            Assert.AreEqual("FK_assignments_team_positions_TeamId_PositionId", violation.ConstraintName);
+        }
+
+        var positions = await client.GetFromJsonAsync<TeamPosition[]>($"/teams/{teamId}/positions");
+        Assert.IsNotNull(positions);
+        Assert.IsFalse(positions.Any(position => position.Id == "rollback-check"));
+    }
+
+    /// <summary>Exercises assignment creation, publication, responses, reassignment, schedule reads, and cancellation.</summary>
+    private static async Task VerifyAssignmentWorkflowAsync(HttpClient client, string teamRoute, string eventRoute)
+    {
+        using var member = await client.PutAsJsonAsync($"{teamRoute}/members/alex",
+            new { Name = "Alex Leader", Role = "LEADER" });
+        Assert.AreEqual(HttpStatusCode.OK, member.StatusCode);
+        var route = $"{eventRoute}/assignments";
+        using var wrongPosition = await client.PostAsJsonAsync(route,
+            new { PositionId = "greeter", MemberId = "sam" });
+        Assert.AreEqual(HttpStatusCode.NotFound, wrongPosition.StatusCode);
+        using var wrongMember = await client.PostAsJsonAsync(route,
+            new { PositionId = "vocals", MemberId = "member-4" });
+        Assert.AreEqual(HttpStatusCode.NotFound, wrongMember.StatusCode);
+        using var created = await client.PostAsJsonAsync(route, new { PositionId = "vocals", MemberId = "sam" });
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var slot = await created.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.AreEqual("PENDING", slot.GetProperty("response").GetString());
+        var assignment = $"{route}/{slot.GetProperty("id").GetString()}";
+
+        using var early = await client.PutAsJsonAsync($"{assignment}/response",
+            new { MemberId = "sam", Response = "CONFIRMED" });
+        Assert.AreEqual(HttpStatusCode.Conflict, early.StatusCode);
+        using var published = await client.PostAsync($"{eventRoute}/publish", null);
+        Assert.AreEqual(HttpStatusCode.OK, published.StatusCode);
+        using var duplicatePublish = await client.PostAsync($"{eventRoute}/publish", null);
+        Assert.AreEqual(HttpStatusCode.Conflict, duplicatePublish.StatusCode);
+        using var confirmed = await client.PutAsJsonAsync($"{assignment}/response",
+            new { MemberId = "sam", Response = "CONFIRMED" });
+        Assert.AreEqual(HttpStatusCode.NoContent, confirmed.StatusCode);
+        var schedule = await client.GetFromJsonAsync<JsonElement[]>("/members/sam/schedule");
+        Assert.IsNotNull(schedule);
+        Assert.IsTrue(schedule.Any(item => item.GetProperty("assignment").GetProperty("id").GetString()
+            == slot.GetProperty("id").GetString()));
+        using var reassigned = await client.PutAsJsonAsync($"{assignment}/assignee", new { MemberId = "alex" });
+        Assert.AreEqual(HttpStatusCode.NoContent, reassigned.StatusCode);
+        using var staleResponse = await client.PutAsJsonAsync($"{assignment}/response",
+            new { MemberId = "sam", Response = "DECLINED" });
+        Assert.AreEqual(HttpStatusCode.Conflict, staleResponse.StatusCode);
+        var assignments = await client.GetFromJsonAsync<AssignmentDetails[]>(route);
+        Assert.AreEqual("PENDING", assignments?.Single().Response);
+        Assert.AreEqual("Alex Leader", assignments?.Single().MemberName);
+        using var declined = await client.PutAsJsonAsync($"{assignment}/response",
+            new { MemberId = "alex", Response = "DECLINED" });
+        Assert.AreEqual(HttpStatusCode.NoContent, declined.StatusCode);
+        using var cancelled = await client.PostAsync($"{eventRoute}/cancel", null);
+        Assert.AreEqual(HttpStatusCode.OK, cancelled.StatusCode);
+        var afterCancellation = await client.GetFromJsonAsync<JsonElement[]>("/members/alex/schedule");
+        Assert.IsNotNull(afterCancellation);
+        Assert.IsFalse(afterCancellation.Any(item => item.GetProperty("assignment").GetProperty("id").GetString()
+            == slot.GetProperty("id").GetString()));
+        using var reopened = await client.PostAsync($"{eventRoute}/publish", null);
+        Assert.AreEqual(HttpStatusCode.Conflict, reopened.StatusCode);
+        using var late = await client.PutAsJsonAsync($"{assignment}/response",
+            new { MemberId = "alex", Response = "CONFIRMED" });
+        Assert.AreEqual(HttpStatusCode.Conflict, late.StatusCode);
+    }
+
+    /// <summary>Uses HTTPS for integration requests so the test client reaches the endpoints directly.</summary>
+    private static WebApplicationFactoryClientOptions ClientOptions() =>
+        new() { BaseAddress = new Uri("https://localhost") };
+}

@@ -4,6 +4,7 @@ namespace ChurchScheduler.Application;
 
 public sealed class ListTeamEvents(ITeamRepository teams, IEventRepository events, TimeProvider clock)
 {
+    /// <summary>Lists a team's events in schedule order, optionally starting at the current time, or returns null for a missing team.</summary>
     public async Task<IReadOnlyList<Event>?> ExecuteAsync(
         string teamId, bool upcoming, CancellationToken cancellationToken)
     {
@@ -12,11 +13,6 @@ public sealed class ListTeamEvents(ITeamRepository teams, IEventRepository event
             return null;
         }
 
-        var snapshot = await events.ListForTeamAsync(teamId, cancellationToken);
-        var now = clock.GetUtcNow();
-        return snapshot.Where(item => !upcoming || item.StartsAt >= now)
-            .OrderBy(item => item.StartsAt)
-            .ThenBy(item => item.Id, StringComparer.Ordinal)
-            .ToArray();
+        return await events.ListForTeamAsync(teamId, cancellationToken, upcoming ? clock.GetUtcNow() : null);
     }
 }

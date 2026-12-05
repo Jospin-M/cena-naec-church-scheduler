@@ -5,7 +5,8 @@
         public enum EventStatus
         {
             DRAFT,
-            PUBLISHED
+            PUBLISHED,
+            CANCELLED
         }
 
         public string Id { get; }
@@ -17,7 +18,17 @@
         public EventStatus Status { get; private set; }
         public string? Description { get; set; }
         public string? Location { get; private set; }
+
+        /// <summary>Returns a replacement event for an allowed lifecycle transition, or null for an invalid transition.</summary>
+        public Event? TransitionTo(EventStatus status) => (Status, status) switch
+        {
+            (EventStatus.DRAFT, EventStatus.PUBLISHED or EventStatus.CANCELLED) or
+            (EventStatus.PUBLISHED, EventStatus.CANCELLED) =>
+                new Event(Id, TeamId, Title, StartsAt, EndsAt, TimeZone, status, Description, Location),
+            _ => null
+        };
     
+        /// <summary>Creates an event and validates its identity, title, time zone, and duration.</summary>
         public Event(
             string id, 
             string teamId, 
