@@ -5,7 +5,8 @@
         public enum EventStatus
         {
             DRAFT,
-            PUBLISHED
+            PUBLISHED,
+            CANCELLED
         }
 
         public string Id { get; }
@@ -17,6 +18,14 @@
         public EventStatus Status { get; private set; }
         public string? Description { get; set; }
         public string? Location { get; private set; }
+
+        public Event? TransitionTo(EventStatus status) => (Status, status) switch
+        {
+            (EventStatus.DRAFT, EventStatus.PUBLISHED or EventStatus.CANCELLED) or
+            (EventStatus.PUBLISHED, EventStatus.CANCELLED) =>
+                new Event(Id, TeamId, Title, StartsAt, EndsAt, TimeZone, status, Description, Location),
+            _ => null
+        };
     
         public Event(
             string id, 

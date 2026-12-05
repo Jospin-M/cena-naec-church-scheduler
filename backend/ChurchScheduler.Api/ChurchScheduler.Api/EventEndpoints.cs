@@ -1,4 +1,5 @@
 using ChurchScheduler.Application;
+using ChurchScheduler.Domain;
 
 namespace ChurchScheduler.Api;
 
@@ -52,7 +53,28 @@ internal static class EventEndpoints
             input.Description, input.Location, cancellationToken);
         if (result.Conflict)
         {
-            return Results.Problem("The event changed during the update. Retry with a fresh read.", statusCode: 409);
+            return Results.Problem("The event was cancelled or changed during the update.", statusCode: 409);
+        }
+
+        return result.Event is null ? Results.NotFound() : Results.Ok(EventResponse.From(result.Event));
+    }
+
+    internal static Task<IResult> PublishAsync(
+        string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
+        TransitionAsync(teamId, eventId, Event.EventStatus.PUBLISHED, change, cancellationToken);
+
+    internal static Task<IResult> CancelAsync(
+        string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
+        TransitionAsync(teamId, eventId, Event.EventStatus.CANCELLED, change, cancellationToken);
+
+    private static async Task<IResult> TransitionAsync(
+        string teamId, string eventId, Event.EventStatus status, ChangeEventStatus change,
+        CancellationToken cancellationToken)
+    {
+        var result = await change.ExecuteAsync(teamId, eventId, status, cancellationToken);
+        if (result.Conflict)
+        {
+            return Results.Problem("The event changed or the transition is invalid.", statusCode: 409);
         }
 
         return result.Event is null ? Results.NotFound() : Results.Ok(EventResponse.From(result.Event));

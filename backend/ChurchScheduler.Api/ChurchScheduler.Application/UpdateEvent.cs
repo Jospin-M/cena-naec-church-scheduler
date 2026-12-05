@@ -14,6 +14,11 @@ public sealed class UpdateEvent(GetEvent getEvent, IEventRepository events)
             return new UpdateEventResult(null, Conflict: false);
         }
 
+        if (current.Status == Event.EventStatus.CANCELLED)
+        {
+            return new UpdateEventResult(null, Conflict: true);
+        }
+
         var replacement = new Event(
             current.Id, current.TeamId, title, startsAt, endsAt, timeZone, current.Status, description, location);
         var updated = await events.TryUpdateAsync(current, replacement, cancellationToken);
