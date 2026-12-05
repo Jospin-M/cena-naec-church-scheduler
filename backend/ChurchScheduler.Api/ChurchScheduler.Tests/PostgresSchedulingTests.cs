@@ -65,6 +65,30 @@ public sealed class PostgresSchedulingTests
         var updated = await restartedClient.GetFromJsonAsync<EventResponse>($"{route}/{eventId}");
         Assert.AreEqual("Updated", updated?.Title);
 
+        var teamRoute = $"/teams/{teamId}";
+        using var savedMember = await restartedClient.PutAsJsonAsync($"{teamRoute}/members/sam",
+            new { Name = "Sam Member", Role = "MEMBER" });
+        Assert.AreEqual(HttpStatusCode.OK, savedMember.StatusCode);
+        using var position = await restartedClient.PostAsJsonAsync($"{teamRoute}/positions",
+            new { Id = "vocals", Name = "Vocalist" });
+        Assert.AreEqual(HttpStatusCode.Created, position.StatusCode);
+        using var duplicatePosition = await restartedClient.PostAsJsonAsync($"{teamRoute}/positions",
+            new { Id = "vocals-2", Name = "Vocalist" });
+        Assert.AreEqual(HttpStatusCode.Conflict, duplicatePosition.StatusCode);
+
+        var eventRoute = $"{route}/{eventId}";
+        using var missingMember = await restartedClient.PutAsJsonAsync($"{eventRoute}/availability/outsider",
+            new { Status = "AVAILABLE" });
+        Assert.AreEqual(HttpStatusCode.NotFound, missingMember.StatusCode);
+        using var availability = await restartedClient.PutAsJsonAsync($"{eventRoute}/availability/sam",
+            new { Status = "AVAILABLE" });
+        Assert.AreEqual(HttpStatusCode.OK, availability.StatusCode);
+        using var revisedAvailability = await restartedClient.PutAsJsonAsync($"{eventRoute}/availability/sam",
+            new { Status = "UNAVAILABLE" });
+        Assert.AreEqual(HttpStatusCode.OK, revisedAvailability.StatusCode);
+        var declarations = await restartedClient.GetFromJsonAsync<EventAvailability[]>($"{eventRoute}/availability");
+        Assert.AreEqual("UNAVAILABLE", declarations?.Single().Status);
+
         WebApplicationFactory<Program> CreateHost() => factory.WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
                 new Dictionary<string, string?> { ["ConnectionStrings:Scheduling"] = connection })));
