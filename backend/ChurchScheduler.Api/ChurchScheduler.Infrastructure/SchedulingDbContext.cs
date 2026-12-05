@@ -31,6 +31,7 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
             scheduledEvent.Property(item => item.Id).UseCollation("C");
             scheduledEvent.HasIndex(item => item.TeamId);
         });
+        Migrations.TeamScheduling.Configure(modelBuilder, snapshot: false);
     }
 }
 
