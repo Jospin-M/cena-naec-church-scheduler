@@ -17,8 +17,8 @@ public sealed class SchedulingApiTests
     private const string EventsRoute = "/teams/ushers/events";
     private static readonly DateTimeOffset Start = new(2026, 11, 22, 9, 0, 0, TimeSpan.FromHours(-7));
 
-    [TestMethod]
     /// <summary>Verifies the basic event workflow across multiple API requests.</summary>
+    [TestMethod]
     public async Task CanCreateReadListAndUpdateAnEventAcrossRequests()
     {
         await using var host = new WebApplicationFactory<Program>();
@@ -46,8 +46,8 @@ public sealed class SchedulingApiTests
         Assert.AreEqual("Updated service", replacement.Title);
     }
 
-    [TestMethod]
     /// <summary>Verifies that an invalid event payload is rejected before writing.</summary>
+    [TestMethod]
     public async Task InvalidEventReturnsBadRequestAndDoesNotWrite()
     {
         await using var host = new WebApplicationFactory<Program>();
@@ -61,8 +61,8 @@ public sealed class SchedulingApiTests
         Assert.IsEmpty(listed);
     }
 
-    [TestMethod]
     /// <summary>Verifies that the API distinguishes missing teams from duplicate team IDs.</summary>
+    [TestMethod]
     public async Task MissingTeamAndDuplicateTeamReturnDifferentStatuses()
     {
         await using var host = new WebApplicationFactory<Program>();
@@ -76,8 +76,8 @@ public sealed class SchedulingApiTests
         Assert.AreEqual(HttpStatusCode.Conflict, duplicate.StatusCode);
     }
 
-    [TestMethod]
     /// <summary>Verifies that the in-memory test repositories are isolated between hosts.</summary>
+    [TestMethod]
     public async Task ANewHostStartsWithEmptyStorage()
     {
         await using (var firstHost = new WebApplicationFactory<Program>())
@@ -100,8 +100,8 @@ public sealed class SchedulingApiTests
         Assert.IsEmpty(events);
     }
 
-    [TestMethod]
     /// <summary>Verifies that event writes require explicit timestamp offsets.</summary>
+    [TestMethod]
     public async Task TimestampWithoutOffsetReturnsBadRequest()
     {
         await using var host = new WebApplicationFactory<Program>();
