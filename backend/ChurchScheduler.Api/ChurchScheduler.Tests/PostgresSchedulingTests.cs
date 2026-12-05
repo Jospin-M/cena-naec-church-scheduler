@@ -119,16 +119,27 @@ public sealed class PostgresSchedulingTests
         using var confirmed = await client.PutAsJsonAsync($"{assignment}/response",
             new { MemberId = "sam", Response = "CONFIRMED" });
         Assert.AreEqual(HttpStatusCode.NoContent, confirmed.StatusCode);
+        var schedule = await client.GetFromJsonAsync<JsonElement[]>("/members/sam/schedule");
+        Assert.IsNotNull(schedule);
+        Assert.IsTrue(schedule.Any(item => item.GetProperty("assignment").GetProperty("id").GetString()
+            == slot.GetProperty("id").GetString()));
         using var reassigned = await client.PutAsJsonAsync($"{assignment}/assignee", new { MemberId = "alex" });
         Assert.AreEqual(HttpStatusCode.NoContent, reassigned.StatusCode);
         using var staleResponse = await client.PutAsJsonAsync($"{assignment}/response",
             new { MemberId = "sam", Response = "DECLINED" });
         Assert.AreEqual(HttpStatusCode.Conflict, staleResponse.StatusCode);
+        var assignments = await client.GetFromJsonAsync<AssignmentDetails[]>(route);
+        Assert.AreEqual("PENDING", assignments?.Single().Response);
+        Assert.AreEqual("Alex Leader", assignments?.Single().MemberName);
         using var declined = await client.PutAsJsonAsync($"{assignment}/response",
             new { MemberId = "alex", Response = "DECLINED" });
         Assert.AreEqual(HttpStatusCode.NoContent, declined.StatusCode);
         using var cancelled = await client.PostAsync($"{eventRoute}/cancel", null);
         Assert.AreEqual(HttpStatusCode.OK, cancelled.StatusCode);
+        var afterCancellation = await client.GetFromJsonAsync<JsonElement[]>("/members/alex/schedule");
+        Assert.IsNotNull(afterCancellation);
+        Assert.IsFalse(afterCancellation.Any(item => item.GetProperty("assignment").GetProperty("id").GetString()
+            == slot.GetProperty("id").GetString()));
         using var reopened = await client.PostAsync($"{eventRoute}/publish", null);
         Assert.AreEqual(HttpStatusCode.Conflict, reopened.StatusCode);
         using var late = await client.PutAsJsonAsync($"{assignment}/response",
