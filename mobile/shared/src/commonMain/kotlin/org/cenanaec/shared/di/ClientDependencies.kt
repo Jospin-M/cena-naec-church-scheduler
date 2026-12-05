@@ -9,6 +9,7 @@ import org.cenanaec.shared.repository.local.DemoRepositoryData
 import org.cenanaec.shared.repository.local.InMemoryRepositories
 import org.cenanaec.shared.repository.local.LocalRepositoryData
 import org.cenanaec.shared.repository.local.appDemoData
+import org.cenanaec.shared.repository.remote.*
 import org.cenanaec.shared.state.*
 
 /**
@@ -144,6 +145,20 @@ class ClientDependencies(
 
     /** Explicit factory entry points; no global container is started or mutated. */
     companion object {
+        /**
+         * Creates one API-backed graph for an application session.
+         * @param baseUrl HTTP or HTTPS scheduling API origin.
+         * @param environment Clock and time-zone adapter used by the screen holders.
+         * @return A graph whose repositories share a connection and refresh after successful writes.
+         */
+        fun remote(baseUrl: String, environment: ClientEnvironment = SystemClientEnvironment()): ClientDependencies {
+            val http = SchedulingHttp(baseUrl)
+            val directory = RemoteDirectory(http)
+            val events = RemoteEvents(http, directory)
+            return ClientDependencies(directory, directory, events, RemoteAvailability(http, events),
+                directory, RemoteAssignments(http, events), environment)
+        }
+
         /**
          * Creates a graph whose six repository views share one isolated in-memory store.
          *

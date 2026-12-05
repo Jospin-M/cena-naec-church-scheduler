@@ -42,6 +42,7 @@ data class Availability(
     val endsAt: Instant,
     val status: AvailabilityStatus,
     val note: String? = null,
+    val eventId: String? = null,
 ) {
     init {
         requireNonBlankIdentifier(id, "Availability")
@@ -51,13 +52,14 @@ data class Availability(
     }
 
     /**
-     * Checks temporal intersection with an event in the same team.
+     * Matches an explicit event ID, or checks temporal intersection for a general declaration.
      * Touching endpoints are not overlap. The declaration status and user are not interpreted,
      * so true does not mean full coverage, availability, or eligibility for assignment.
      *
      * @param event Occurrence whose team and interval are compared.
-     * @return True only when teams match and the intervals have a strictly positive intersection.
+     * @return True for the declared event in the same team, or a general declaration with a positive intersection.
      */
     fun overlaps(event: Event): Boolean =
-        teamId == event.teamId && startsAt < event.endsAt && event.startsAt < endsAt
+        teamId == event.teamId && if (eventId != null) eventId == event.id
+        else startsAt < event.endsAt && event.startsAt < endsAt
 }
