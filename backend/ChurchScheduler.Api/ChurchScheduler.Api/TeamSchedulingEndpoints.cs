@@ -18,6 +18,9 @@ internal static class TeamSchedulingEndpoints
             async (string teamId, string eventId, ITeamScheduling scheduling, CancellationToken ct) =>
                 Read(await scheduling.ListAvailabilityAsync(teamId, eventId, ct)));
         team.MapPut("/events/{eventId}/availability/{memberId}", SaveAvailabilityAsync);
+        team.MapDelete("/events/{eventId}/availability/{memberId}",
+            async (string teamId, string eventId, string memberId, ITeamScheduling scheduling, CancellationToken ct) =>
+                Write(await scheduling.ClearAvailabilityAsync(teamId, eventId, memberId, ct), Results.NoContent()));
     }
 
     /// <summary>Validates and saves the member's name and role within the team.</summary>
