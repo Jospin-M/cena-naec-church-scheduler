@@ -1,14 +1,22 @@
 using ChurchScheduler.Api;
 using ChurchScheduler.Application;
 using ChurchScheduler.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-builder.Services.AddSingleton<IEventRepository, InMemoryEventRepository>();
-builder.Services.AddSingleton<ITeamRepository, InMemoryTeamRepository>();
+builder.Services.AddDbContext<SchedulingDbContext>((services, options) =>
+{
+    var configuration = services.GetRequiredService<IConfiguration>();
+    var connection = configuration.GetConnectionString("Scheduling")
+        ?? throw new InvalidOperationException("Set ConnectionStrings:Scheduling to use PostgreSQL.");
+    options.UseNpgsql(connection);
+});
+builder.Services.AddScoped<IEventRepository, PostgresEventRepository>();
+builder.Services.AddScoped<ITeamRepository, PostgresTeamRepository>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateEvent>();
 builder.Services.AddScoped<GetEvent>();
@@ -17,6 +25,13 @@ builder.Services.AddScoped<UpdateEvent>();
 builder.Services.AddScoped<TeamOperations>();
 
 var app = builder.Build();
+
+if (args is ["--migrate"])
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<SchedulingDbContext>().Database.MigrateAsync();
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

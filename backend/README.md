@@ -1,14 +1,18 @@
-# Phase 3 scheduling API
+# Scheduling API
 
-The .NET 10 backend runs locally as one ASP.NET Core process. Each host starts with empty team and event stores. The Kotlin Multiplatform client continues to use its fake repositories.
+The .NET 10 backend stores teams and events in PostgreSQL. The Kotlin Multiplatform client continues to use its fake repositories.
 
 ## Run locally
 
 From the repository root in PowerShell, run:
 
 ```powershell
+$env:ConnectionStrings__Scheduling = 'Host=localhost;Database=cena_scheduling;Username=YOUR_LOCAL_ROLE;Password=YOUR_LOCAL_PASSWORD'
+dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --no-launch-profile -- --migrate
 dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --launch-profile https
 ```
+
+Use a running local PostgreSQL server and a role that can create the schema. Create the database beforehand if the role lacks database creation permission.
 
 This starts the API and prints its listening URLs. The HTTPS profile normally listens on https://localhost:7264. Use the bundled [HTTP requests](ChurchScheduler.Api/ChurchScheduler.Api/ChurchScheduler.Api.http) to create a team, create an event, and then get, list, and update that event. Copy the created event ID into `@eventId` for the get and update requests. Stop the server with Ctrl+C.
 
@@ -17,6 +21,8 @@ Run the following from the repository root to compile the solution and run the D
 ```powershell
 dotnet test backend/ChurchScheduler.Api/ChurchScheduler.Api.slnx
 ```
+
+Set `CENA_POSTGRES_TEST_CONNECTION` to a dedicated disposable database to include the PostgreSQL integration test. It applies migrations and leaves uniquely named test records in that database.
 
 ## HTTP contract
 
@@ -38,7 +44,7 @@ Event writes require a nonblank title, start and end timestamps with offsets, an
 
 - The API owns the HTTP DTOs. `EventWriteRequest` is a record with nullable input fields so the endpoint can detect missing data. Description and location may remain null after validation. The endpoint resolves the zone ID to a `TimeZoneInfo`, and `EventResponse` exposes the identifier again.
 - Application depends on Domain and defines the repository interfaces. Infrastructure implements those interfaces. API registers the implementations and handles status codes. Domain has no project, framework, or package references.
-- The API registers repositories as singletons so requests handled by the same process see the same records. The collections are thread-safe and an event replacement compares against the version read by the use case. Starting a new host clears the data.
-- The create endpoint validates the JSON, calls `CreateEvent.ExecuteAsync`, and passes the request's cancellation token through to the repositories. The use case checks that the team exists, creates the Domain event, and awaits the insert. In-memory operations return completed tasks without adding delays. The endpoint maps the saved event to the response DTO and returns `201` with a GET URL.
-- `ListTeamEvents` filters and sorts a repository snapshot with LINQ. The query executes when `ToArray()` materializes it in Application.
+- The API uses a scoped EF Core context. PostgreSQL enforces the team foreign key and the event duration check. An event replacement compares against PostgreSQL's `xmin` row version from the original read.
+- The create endpoint validates the JSON and passes request cancellation through to the repositories. The use case checks that the team exists, creates the domain event, and awaits the insert. The endpoint maps the saved event to the response DTO and returns `201` with a GET URL.
+- PostgreSQL filters and sorts team events before EF Core materializes them. The database stores the start and end as UTC instants, with separate offset minutes to retain the original API representation and a zone ID for local scheduling rules.
 - `RequestTimingMiddleware` starts a stopwatch before calling the next delegate. Its response-completion callback logs the final status, elapsed time, and trace ID. The API reads `RequestTiming:Enabled` from configuration at startup. Set `RequestTiming__Enabled=false` in the environment to disable it.

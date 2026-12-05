@@ -1,4 +1,9 @@
 using System.Net;
+using ChurchScheduler.Application;
+using ChurchScheduler.Infrastructure;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System.Net.Http.Json;
 using ChurchScheduler.Api;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -111,7 +116,13 @@ public sealed class SchedulingApiTests
 
 
     private static HttpClient CreateClient(WebApplicationFactory<Program> host) =>
-        host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<ITeamRepository>();
+            services.RemoveAll<IEventRepository>();
+            services.AddSingleton<ITeamRepository, InMemoryTeamRepository>();
+            services.AddSingleton<IEventRepository, InMemoryEventRepository>();
+        })).CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
     private static async Task CreateTeamAsync(HttpClient client)
     {
