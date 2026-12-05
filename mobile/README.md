@@ -54,6 +54,26 @@ The provisional application ID is `org.cenanaec.app`; confirm it before publishi
 
 ## Android setup and execution
 
+### Connect to the scheduling API
+
+Start PostgreSQL, then run the backend development seed and the **http** launch profile. The Android debug build defaults to `http://10.0.2.2:5196`, which routes emulator requests to the host machine. See [backend setup and seed instructions](../backend/README.md).
+
+To open leader workflows with the seeded Worship team, install from the `mobile` directory:
+
+```powershell
+.\gradlew.bat :androidApp:installDebug -PcenaApiUserId=leader-1 -PcenaApiRole=LEADER
+```
+
+The default identity is `member-1` with the `MEMBER` role. Set `-PcenaApiTeamId=worship` to choose the active team and `-PcenaApiBaseUrl=https://your-api.example` to point at a different host. An explicitly empty URL selects the in-memory demo. Android release builds require an explicit API URL to select remote mode and keep the operating system's cleartext restrictions.
+
+For iOS, set `CENA_API_BASE_URL` in the Xcode Run scheme to a reachable API origin, using a trusted HTTPS endpoint for devices. The optional `CENA_API_USER_ID`, `CENA_API_TEAM_ID`, and `CENA_API_ROLE` environment variables select the same development session. An unset origin selects the demo.
+
+The remote session covers roster and position reads, team roles, Event List and Event Details, Create/Edit Event with assignment changes, publication, availability, and member scheduling and responses. The Phase 4 API has no account profile writes, email allowlists, unpublish action, or delete endpoints for teams, members, events, positions, or slots. Use the seeded member or leader identity with the local API, which runs without authentication.
+
+For a live JVM integration check, set `CENA_LIVE_API_URL` to a seeded development API and run `.\gradlew.bat :shared:jvmTest`. The live test creates scheduling records in that database.
+
+### Build and install
+
 Open the repository root in Android Studio and select JDK 21 as the Gradle JDK.
 Set `JAVA_HOME` to the same JDK for terminal builds. Configure the SDK with
 `ANDROID_HOME` or an ignored `local.properties` file:
