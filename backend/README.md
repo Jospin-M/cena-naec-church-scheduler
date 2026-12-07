@@ -1,6 +1,6 @@
 # Scheduling API
 
-The .NET 10 backend stores teams, members, events, positions, availability, and assignments in PostgreSQL. The Kotlin Multiplatform client continues to use its fake repositories. Run the unauthenticated API locally.
+The .NET 10 backend stores teams, members, events, positions, availability, and assignments in PostgreSQL. The Kotlin Multiplatform client can connect to this API or use its demo repositories. Run the unauthenticated API locally.
 
 ## Run locally
 
@@ -32,6 +32,20 @@ dotnet test backend/ChurchScheduler.Api/ChurchScheduler.Api.slnx
 ```
 
 Set `CENA_POSTGRES_TEST_CONNECTION` to a dedicated disposable database to include the PostgreSQL integration test. It applies migrations and leaves uniquely named test records in that database.
+
+## Event address autocomplete
+
+1. In a Google Cloud project with billing enabled, enable **Places API (New)** and create an API key restricted to that API. If the server has a fixed outbound IP address, restrict the key to that IP as well. See [Google's API key setup](https://developers.google.com/maps/documentation/places/web-service/get-api-key).
+2. Set the key in the shell where you start the backend. The committed placeholder leaves autocomplete unavailable.
+
+   ```powershell
+   $env:GooglePlaces__ApiKey = 'YOUR_REAL_SERVER_KEY'
+   dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --launch-profile http
+   ```
+
+3. Connect the mobile app to the API using the [mobile leader setup](../mobile/README.md#connect-to-the-scheduling-api). Open **Events → Create Event**, type at least seven characters in **Location**, pause, and select one of the suggestions. The filled address is editable and saves as the event location.
+
+The lookup routes are mapped in Development only because the scheduling API lacks server-side authentication. Run the development server on a trusted network. Before exposing these routes publicly, enforce authenticated leader authorization and rate limits. The key belongs on the backend. Review Google's [address storage and attribution policies](https://developers.google.com/maps/documentation/places/web-service/policies) before enabling the feature for public use.
 
 ## HTTP contract
 

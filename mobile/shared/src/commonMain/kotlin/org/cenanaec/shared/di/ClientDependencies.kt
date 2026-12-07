@@ -27,6 +27,7 @@ import org.cenanaec.shared.state.*
  * @property positions Scheduling-position binding shared within this session.
  * @property assignments Assignment and member-response binding shared within this session.
  * @property environment Injected wall-clock and current-zone boundary; defaults to the system adapter.
+ * @property eventAddresses Optional autocomplete binding for the event editor.
  */
 class ClientDependencies(
     val users: UserRepository,
@@ -36,6 +37,7 @@ class ClientDependencies(
     val positions: PositionRepository,
     val assignments: AssignmentRepository,
     val environment: ClientEnvironment = SystemClientEnvironment(),
+    val eventAddresses: EventAddressLookup? = null,
 ) {
     /**
      * Creates a fresh profile holder using this graph's profile binding.
@@ -156,7 +158,7 @@ class ClientDependencies(
             val directory = RemoteDirectory(http)
             val events = RemoteEvents(http, directory)
             return ClientDependencies(directory, directory, events, RemoteAvailability(http, events),
-                directory, RemoteAssignments(http, events), environment)
+                directory, RemoteAssignments(http, events), environment, RemoteEventAddressLookup(http))
         }
 
         /**
