@@ -4,11 +4,17 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -16,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.flowOf
@@ -37,11 +44,9 @@ import org.cenanaec.ui.theme.CenaTheme
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
-/** Fields edited in a dialog, with their input format shown independently of the summary. */
-private enum class EventInput(val label: String, val hint: String, val invalid: String) {
-    Date("Date", "YYYY-MM-DD", "Enter a date in YYYY-MM-DD format"),
-    Start("Start Time", "HH:mm", "Enter a time in 24-hour HH:mm format"),
-    End("End Time", "HH:mm", "Enter a time in 24-hour HH:mm format"),
+/** Fields edited in a dialog. */
+private enum class EventInput(val label: String) {
+    Date("Date"), Start("Start Time"), End("End Time"),
 }
 
 private val eventTypes = listOf("Church Service", "Tuesday of Impact", "Thursday of Transformation")
@@ -114,8 +119,8 @@ internal fun CenaEventEditor(
     val date = LocalDate.parse(dateText)
     val start = LocalDateTime(date, LocalTime.parse(startText))
     val end = LocalDateTime(date.plus(endDayOffset, DateTimeUnit.DAY), LocalTime.parse(endText))
-    val startsAt = original?.startsAt?.takeIf { start == originalStart } ?: start.toInstant(zone)
-    val endsAt = original?.endsAt?.takeIf { end == originalEnd } ?: end.toInstant(zone)
+    val startsAt = start.resolveEditorTime(zone, original?.startsAt)
+    val endsAt = end.resolveEditorTime(zone, original?.endsAt)
     val canSave = session.canManage(teamId)
     val editable = canSave && !saving
 
@@ -125,15 +130,11 @@ internal fun CenaEventEditor(
             CenaEditorAppBar(
                 if (original == null) "Create Event" else "Edit Event",
                 CenaBarAction("Cancel", onClose, enabled = !saving),
-                CenaBarAction("Save", enabled = editable && defaultsLoaded, onClick = {
-                    if (canSave && !saving && defaultsLoaded) {
-                        failure = when {
-                            startsAt >= endsAt -> "End time must be after start time"
-                            startsAt.toLocalDateTime(zone) != start || endsAt.toLocalDateTime(zone) != end ->
-                                "Choose times that exist on this date in your time zone"
-                            else -> null
-                        }
-                        if (failure == null) {
+                CenaBarAction(
+                    "Save", enabled = editable && defaultsLoaded && startsAt != null && endsAt != null && startsAt < endsAt,
+                    onClick = {
+                        if (canSave && !saving && defaultsLoaded && startsAt != null && endsAt != null && startsAt < endsAt) {
+                            failure = null
                             val description = if (original != null && notes == original.description.orEmpty()) {
                                 original.description
                             } else notes.trim().takeIf { it.isNotEmpty() }
@@ -170,8 +171,8 @@ internal fun CenaEventEditor(
                                 }
                             }
                         }
-                    }
-                }),
+                    },
+                ),
             )
         },
     ) {
@@ -233,23 +234,59 @@ internal fun CenaEventEditor(
         }
     }
 
-    input?.let { field ->
-        val value = when (field) {
-            EventInput.Date -> dateText
-            EventInput.Start -> startText
-            EventInput.End -> endText
-        }
-        EventInputDialog(field, value, onDismiss = { input = null }) {
-            when (field) {
-                EventInput.Date -> dateText = it
-                EventInput.Start -> startText = it
-                EventInput.End -> endText = it
-            }
-            failure = null
-            input = null
-        }
+    val dismissInput = { input = null }
+    when (input) {
+        EventInput.Date -> EventDateDialog(
+            date, onDismiss = dismissInput,
+            isAllowed = { selectedDate ->
+                val candidateStart = LocalDateTime(selectedDate, start.time).resolveEditorTime(zone, original?.startsAt)
+                val candidateEnd = LocalDateTime(selectedDate.plus(endDayOffset, DateTimeUnit.DAY), end.time)
+                    .resolveEditorTime(zone, original?.endsAt)
+                candidateStart != null && candidateEnd != null && candidateStart < candidateEnd
+            },
+            onConfirm = {
+                dateText = it.toString()
+                failure = null
+                dismissInput()
+            },
+        )
+        EventInput.Start -> EventTimeDialog(
+            EventInput.Start.label, start.time, "End time: ${homeTime(end)}", dismissInput,
+            isAllowed = { time ->
+                val candidate = LocalDateTime(date, time).resolveEditorTime(zone, original?.startsAt)
+                candidate != null && endsAt != null && candidate < endsAt
+            },
+            onConfirm = {
+                startText = it.toString()
+                failure = null
+                dismissInput()
+            },
+        )
+        EventInput.End -> EventTimeDialog(
+            EventInput.End.label, end.time, "Start time: ${homeTime(start)}", dismissInput,
+            isAllowed = { time ->
+                val candidate = LocalDateTime(end.date, time).resolveEditorTime(zone, original?.endsAt)
+                candidate != null && startsAt != null && candidate > startsAt
+            },
+            onConfirm = {
+                endText = it.toString()
+                failure = null
+                dismissInput()
+            },
+        )
+        null -> Unit
     }
 }
+
+/**
+ * Resolves a wall-clock date and time in an event's zone and rejects daylight-saving gaps.
+ * @param zone Event time zone used for edited values.
+ * @param original Saved instant, reused for an unchanged wall time to preserve overlap offsets.
+ * @return The resolved instant, or null when that local time does not exist.
+ */
+private fun LocalDateTime.resolveEditorTime(zone: TimeZone, original: Instant?): Instant? =
+    original?.takeIf { it.toLocalDateTime(zone) == this }
+        ?: toInstant(zone).takeIf { it.toLocalDateTime(zone) == this }
 
 /**
  * Renders a compact source selector with its visible caption and decorative artwork.
@@ -301,43 +338,84 @@ private fun EventFormCaption(label: String) {
 }
 
 /**
- * Edits one field without changing the form until a valid value is confirmed.
- * @param field Selects the label, input format, and validation rule.
- * @param initial Previously confirmed value.
+ * Edits the date without committing a change that would invalidate the current time range.
+ * @param initial Previously confirmed date.
  * @param onDismiss Closes the dialog and discards unconfirmed edits.
- * @param onConfirm Receives the trimmed, validated field value.
+ * @param isAllowed Checks that the selected date supports the current times.
+ * @param onConfirm Receives the validated date.
  */
 @Composable
-private fun EventInputDialog(
-    field: EventInput,
-    initial: String,
+private fun EventDateDialog(
+    initial: LocalDate,
     onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
+    isAllowed: (LocalDate) -> Boolean,
+    onConfirm: (LocalDate) -> Unit,
 ) {
-    var value by rememberSaveable { mutableStateOf(initial) }
-    var invalid by rememberSaveable { mutableStateOf(false) }
+    var value by rememberSaveable { mutableStateOf(initial.toString()) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(field.label) },
+        title = { Text(EventInput.Date.label) },
         text = {
             CenaTextField(value, {
                 value = it
-                invalid = false
-            }, field.hint,
-                modifier = Modifier.fillMaxWidth(), errorText = field.invalid.takeIf { invalid })
+                error = null
+            }, "YYYY-MM-DD", modifier = Modifier.fillMaxWidth(), errorText = error)
         },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
         confirmButton = {
             TextButton({
-                val trimmed = value.trim()
-                val valid = when (field) {
-                    EventInput.Date -> runCatching { LocalDate.parse(trimmed).year in 1..9999 }.getOrDefault(false)
-                    EventInput.Start, EventInput.End ->
-                        (trimmed == initial || trimmed.length == 5) &&
-                            runCatching { LocalTime.parse(trimmed) }.isSuccess
+                val selected = runCatching { LocalDate.parse(value.trim()) }.getOrNull()
+                when {
+                    selected == null || selected.year !in 1..9999 -> error = "Enter a date in YYYY-MM-DD format"
+                    !isAllowed(selected) -> error = "The selected times are unavailable on this date"
+                    else -> onConfirm(selected)
                 }
-                if (valid) onConfirm(trimmed) else invalid = true
             }) { Text("Done") }
+        },
+    )
+}
+
+/**
+ * Shows a clock picker with a confirmation button enabled only for a valid event time.
+ * @param title Field name displayed in the dialog.
+ * @param initial Time used to initialize the clock.
+ * @param context The other endpoint of the event range, shown for reference.
+ * @param onDismiss Closes the picker without changing the form.
+ * @param isAllowed Checks chronological ordering and whether the selected wall time exists.
+ * @param onConfirm Receives the valid time. An unchanged hour and minute preserve saved seconds.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EventTimeDialog(
+    title: String,
+    initial: LocalTime,
+    context: String,
+    onDismiss: () -> Unit,
+    isAllowed: (LocalTime) -> Boolean,
+    onConfirm: (LocalTime) -> Unit,
+) {
+    val clock = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = false)
+    val selected = if (clock.hour == initial.hour && clock.minute == initial.minute) initial
+        else LocalTime(clock.hour, clock.minute)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(context, style = CenaTheme.typography.regular14)
+                TimePicker(
+                    state = clock,
+                    colors = TimePickerDefaults.colors(
+                        periodSelectorSelectedContainerColor = CenaTheme.colors.divider,
+                        periodSelectorSelectedContentColor = CenaTheme.colors.inputText,
+                    ),
+                )
+            }
+        },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(selected) }, enabled = isAllowed(selected)) { Text("Done") }
         },
     )
 }

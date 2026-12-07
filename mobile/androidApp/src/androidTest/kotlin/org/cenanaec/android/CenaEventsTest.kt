@@ -157,7 +157,7 @@ class CenaEventsTest {
         compose.onNodeWithText("Sam Member").assertIsDisplayed()
     }
 
-    /** Rejects a reversed interval and confirms the leader's self-assignment when saving the corrected draft. */
+    /** Blocks reversed times in both pickers and saves a valid draft with the leader's self-assignment. */
     @Test
     fun leaderCreatesDraftAfterCorrectingEventTimes() {
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
@@ -176,22 +176,29 @@ class CenaEventsTest {
         compose.onNodeWithText("Church Service").performClick()
         compose.onNode(hasText("Church Service") and hasAnyAncestor(isPopup())).assertIsDisplayed()
         compose.onNodeWithText("Tuesday of Impact").assertIsDisplayed()
+        File(context.getExternalFilesDir(null), "event-type-dropdown.png").outputStream().use {
+            compose.onNode(isPopup()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
         compose.onNodeWithText("Thursday of Transformation").performClick()
+        compose.onNodeWithText("10:00 AM").performClick()
+        compose.onNodeWithText("PM").performClick()
+        compose.onNodeWithText("Done").assertIsNotEnabled()
+        compose.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText("12:00 PM").performClick()
-        compose.onNodeWithContentDescription("HH:mm").performTextReplacement("09:00")
-        compose.onNodeWithText("Done").performClick()
-        compose.onNodeWithText("Save").performClick()
-        compose.onNodeWithText("End time must be after start time").assertIsDisplayed()
-        compose.onNodeWithText("9:00 AM").performClick()
-        compose.onNodeWithContentDescription("HH:mm").performTextReplacement("11:30")
-        compose.onNodeWithText("Done").performClick()
+        File(context.getExternalFilesDir(null), "event-time-picker.png").outputStream().use {
+            compose.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("AM").performClick()
+        compose.onNodeWithText("Done").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("11", substring = true).performClick()
+        compose.onNodeWithText("Done").assertIsEnabled().performClick()
         compose.onNodeWithContentDescription("Location").performTextInput("Choir room")
         compose.onNodeWithContentDescription("Notes").performTextInput("Bring sheet music")
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText("Thursday of Transformation").performClick()
         compose.onNodeWithText("Choir room").assertIsDisplayed()
         compose.onNodeWithText("Bring sheet music").assertIsDisplayed()
-        compose.onNodeWithText("10:00 AM – 11:30 AM").assertIsDisplayed()
+        compose.onNodeWithText("10:00 AM – 11:00 AM").assertIsDisplayed()
         compose.onNodeWithText("Front Entrance").assertIsDisplayed()
         compose.onNodeWithText("Alex Leader").assertIsDisplayed()
         compose.onNodeWithContentDescription("Confirmed").assertIsDisplayed()
