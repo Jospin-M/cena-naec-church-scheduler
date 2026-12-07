@@ -68,6 +68,11 @@ internal static class EventEndpoints
         string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
         TransitionAsync(teamId, eventId, Event.EventStatus.PUBLISHED, change, cancellationToken);
 
+    /// <summary>Returns a published event to draft without removing its assignments.</summary>
+    internal static Task<IResult> UnpublishAsync(
+        string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
+        TransitionAsync(teamId, eventId, Event.EventStatus.DRAFT, change, cancellationToken);
+
     /// <summary>Requests cancellation of a draft or published event.</summary>
     internal static Task<IResult> CancelAsync(
         string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>

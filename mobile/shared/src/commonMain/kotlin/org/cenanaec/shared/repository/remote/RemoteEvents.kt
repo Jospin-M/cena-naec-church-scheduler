@@ -103,10 +103,14 @@ internal class RemoteEvents(private val http: SchedulingHttp, private val direct
     }
 
     /**
+     * Returns a published event to draft, preserving its existing assignments.
      * @param id Event identifier.
-     * @return Unsupported because publication cannot be reversed by this API.
+     * @return The draft event or the repository failure. Cancellation propagates.
      */
-    override suspend fun unpublishEvent(id: String): RepositoryResult<Event> = failure(RepositoryError.INVALID_INPUT)
+    override suspend fun unpublishEvent(id: String) = getEvent(id).andThen { event ->
+        if (event.status == EventStatus.DRAFT) RepositoryResult.Success(event)
+        else http.request(HttpMethod.Post, eventPath(event.teamId) + listOf(id, "unpublish")) { it.row().event() }
+    }
 
     /**
      * @param id Event identifier.

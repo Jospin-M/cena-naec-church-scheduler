@@ -177,6 +177,17 @@ public sealed class PostgresSchedulingTests
         Assert.IsNotNull(schedule);
         Assert.IsTrue(schedule.Any(item => item.GetProperty("assignment").GetProperty("id").GetString()
             == slot.GetProperty("id").GetString()));
+        using var unpublished = await client.PostAsync($"{eventRoute}/unpublish", null);
+        Assert.AreEqual(HttpStatusCode.OK, unpublished.StatusCode);
+        Assert.AreEqual("DRAFT", (await unpublished.Content.ReadFromJsonAsync<EventResponse>())?.Status);
+        var hiddenSchedule = await client.GetFromJsonAsync<JsonElement[]>("/members/sam/schedule");
+        Assert.IsNotNull(hiddenSchedule);
+        Assert.IsFalse(hiddenSchedule.Any(item => item.GetProperty("assignment").GetProperty("id").GetString()
+            == slot.GetProperty("id").GetString()));
+        var draftAssignments = await client.GetFromJsonAsync<AssignmentDetails[]>(route);
+        Assert.AreEqual("CONFIRMED", draftAssignments?.Single().Response);
+        using var republished = await client.PostAsync($"{eventRoute}/publish", null);
+        Assert.AreEqual(HttpStatusCode.OK, republished.StatusCode);
         using var reassigned = await client.PutAsJsonAsync($"{assignment}/assignee", new { MemberId = "alex" });
         Assert.AreEqual(HttpStatusCode.NoContent, reassigned.StatusCode);
         using var staleResponse = await client.PutAsJsonAsync($"{assignment}/response",
