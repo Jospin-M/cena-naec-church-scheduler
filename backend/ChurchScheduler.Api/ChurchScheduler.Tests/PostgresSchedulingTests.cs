@@ -104,6 +104,17 @@ public sealed class PostgresSchedulingTests
         Assert.HasCount(4, seedSlots);
         Assert.IsTrue(seedSlots.Any(slot => slot.MemberId is null && slot.Response == "PENDING"));
 
+        var seedSchedule = await restartedClient.GetFromJsonAsync<JsonElement[]>("/members/member-1/schedule");
+        Assert.IsNotNull(seedSchedule);
+        string[] previewEventIds = ["service-3", "service-4", "service-5"];
+        var previewEvents = seedSchedule
+            .Select(row => row.GetProperty("event").Deserialize<EventResponse>(JsonSerializerOptions.Web)!)
+            .Where(item => previewEventIds.Contains(item.Id) && item.TeamId == "worship" && item.Status == "PUBLISHED")
+            .ToArray();
+        CollectionAssert.AreEqual(previewEventIds, previewEvents.Select(item => item.Id).ToArray());
+        Assert.IsTrue(previewEvents[0].StartsAt < previewEvents[1].StartsAt
+            && previewEvents[1].StartsAt < previewEvents[2].StartsAt);
+
         // Each host uses the same database so the test can verify persistence across restarts.
         WebApplicationFactory<Program> CreateHost() => factory.WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
