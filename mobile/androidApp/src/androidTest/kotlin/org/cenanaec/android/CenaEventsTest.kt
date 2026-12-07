@@ -82,6 +82,24 @@ class CenaEventsTest {
         compose.onNodeWithText("Draft").assertIsDisplayed()
     }
 
+    /** Requires confirmation before removing an upcoming event and returning to the schedule. */
+    @Test
+    fun leaderCanCancelAndConfirmUpcomingEventDeletion() {
+        val dependencies = ClientDependencies.appDemo()
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("Seminar").performClick()
+        compose.onNodeWithText("Delete").performScrollTo().performClick()
+        compose.onNodeWithText("Delete event?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Seminar").assertIsDisplayed()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNodeWithText("Upcoming").assertIsSelected()
+        compose.onNodeWithText("Seminar").assertDoesNotExist()
+    }
+
     /** Leaders can open drafts and reach the guarded editor route from the list. */
     @Test
     fun leaderSeesDraftsAndCanOpenNewEvent() {

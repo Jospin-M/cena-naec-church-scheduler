@@ -42,10 +42,10 @@ class EventsStateHolder(
     /**
      * Requests removal of an item present in the latest retained scoped list.
      * Missing local content or an unknown ID produces INVALID_INPUT without a repository
-     * call. The repository still checks current references and deletion conflicts; no dependent
-     * records are removed implicitly. Observation supplies the resulting list.
+     * call. The repository checks the start time and removes dependent scheduling records
+     * with the event. Observation supplies the resulting list.
      *
-     * @param id Identity of the currently displayed item or membership to remove.
+     * @param id Identity of the currently displayed event to remove.
      * @return The accepted mutation Job, or null when busy or closed.
      */
     fun remove(id: String) = guardedMutation(contains(id)) { repository.removeEvent(id) }

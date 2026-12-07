@@ -78,6 +78,12 @@ internal static class EventEndpoints
         string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
         TransitionAsync(teamId, eventId, Event.EventStatus.CANCELLED, change, cancellationToken);
 
+    /// <summary>Deletes an upcoming event and its assignment and availability records.</summary>
+    internal static async Task<IResult> DeleteAsync(
+        string teamId, string eventId, IEventRepository events, TimeProvider clock, CancellationToken cancellationToken) =>
+        TeamSchedulingEndpoints.Write(
+            await events.DeleteUpcomingAsync(teamId, eventId, clock.GetUtcNow(), cancellationToken), Results.NoContent());
+
     /// <summary>Maps the application transition result to the corresponding HTTP response.</summary>
     private static async Task<IResult> TransitionAsync(
         string teamId, string eventId, Event.EventStatus status, ChangeEventStatus change,

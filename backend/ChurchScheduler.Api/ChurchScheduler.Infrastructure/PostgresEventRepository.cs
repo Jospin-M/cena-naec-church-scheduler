@@ -8,6 +8,32 @@ public sealed class PostgresEventRepository(SchedulingDbContext database) : IEve
 {
     private readonly Dictionary<Event, uint> snapshots = new();
 
+    /// <summary>Locks the event against concurrent assignment writes and removes its dependents in the same transaction.</summary>
+    public async Task<SchedulingResult> DeleteUpcomingAsync(
+        string teamId, string eventId, DateTimeOffset cutoff, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        if (await PostgresTeamScheduling.LockEventAsync(database, teamId, eventId, cancellationToken) is null)
+        {
+            return SchedulingResult.Missing;
+        }
+
+        var upcoming = database.Events.Where(item => item.TeamId == teamId && item.Id == eventId
+            && item.StartsAt >= cutoff.ToUniversalTime());
+        if (!await upcoming.AnyAsync(cancellationToken))
+        {
+            return SchedulingResult.Conflict;
+        }
+
+        await database.Set<ManualAssignment>().Where(item => item.TeamId == teamId && item.EventId == eventId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await database.Set<EventAvailability>().Where(item => item.TeamId == teamId && item.EventId == eventId)
+            .ExecuteDeleteAsync(cancellationToken);
+        await upcoming.ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return SchedulingResult.Saved;
+    }
+
     /// <summary>Inserts the event row and detaches it after the save attempt.</summary>
     public async Task AddAsync(Event scheduledEvent, CancellationToken cancellationToken)
     {

@@ -113,10 +113,13 @@ internal class RemoteEvents(private val http: SchedulingHttp, private val direct
     }
 
     /**
+     * Deletes an upcoming event and its dependent scheduling records through the API.
      * @param id Event identifier.
-     * @return Unsupported because this API retains cancelled events.
+     * @return Success after deletion or a typed failure. Cancellation propagates.
      */
-    override suspend fun removeEvent(id: String): RepositoryResult<Unit> = failure(RepositoryError.INVALID_INPUT)
+    override suspend fun removeEvent(id: String) = getEvent(id).andThen { event ->
+        http.request(HttpMethod.Delete, eventPath(event.teamId) + id) { Unit }
+    }
 }
 
 /**

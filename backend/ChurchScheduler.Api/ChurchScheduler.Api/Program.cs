@@ -71,6 +71,7 @@ app.MapGet("/teams/{teamId}/events/{eventId}", EventEndpoints.GetAsync);
 app.MapPut("/teams/{teamId}/events/{eventId}", EventEndpoints.UpdateAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/publish", EventEndpoints.PublishAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/unpublish", EventEndpoints.UnpublishAsync);
+app.MapDelete("/teams/{teamId}/events/{eventId}", EventEndpoints.DeleteAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/cancel", EventEndpoints.CancelAsync);
 app.MapPost("/teams/{teamId}/events/editor", EventEndpoints.CreateFromEditorAsync);
 app.MapPut("/teams/{teamId}/events/{eventId}/editor", EventEndpoints.UpdateFromEditorAsync);
