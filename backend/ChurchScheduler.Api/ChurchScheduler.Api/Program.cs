@@ -70,6 +70,7 @@ app.MapGet("/teams/{teamId}/events", EventEndpoints.ListAsync);
 app.MapGet("/teams/{teamId}/events/{eventId}", EventEndpoints.GetAsync);
 app.MapPut("/teams/{teamId}/events/{eventId}", EventEndpoints.UpdateAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/publish", EventEndpoints.PublishAsync);
+app.MapPost("/teams/{teamId}/events/{eventId}/unpublish", EventEndpoints.UnpublishAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/cancel", EventEndpoints.CancelAsync);
 app.MapPost("/teams/{teamId}/events/editor", EventEndpoints.CreateFromEditorAsync);
 app.MapPut("/teams/{teamId}/events/{eventId}/editor", EventEndpoints.UpdateFromEditorAsync);
