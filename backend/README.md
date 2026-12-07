@@ -1,6 +1,6 @@
 # Scheduling API
 
-The .NET 10 backend stores teams, members, events, positions, availability, and assignments in PostgreSQL. The Kotlin Multiplatform client continues to use its fake repositories. Run the unauthenticated API locally.
+The .NET 10 backend stores teams, members, events, positions, availability, and assignments in PostgreSQL. The Kotlin Multiplatform client can connect to the local API or use its demo repositories. Run the unauthenticated API locally.
 
 ## Run locally
 
@@ -65,19 +65,20 @@ Team routes below are relative to `/teams/{teamId}`. Event routes are relative t
 | Assignment response | Event `PUT /assignments/{id}/response` | Current `memberId` and `response` (`CONFIRMED` or `DECLINED`) |
 | My Schedule | `GET /members/{memberId}/schedule` | The member's assignments on published events across teams |
 
-Drafts may be published or cancelled. Published events may be edited or cancelled. Cancellation is terminal and blocks edits, availability changes, and assignment writes. Cancelled events remain in the team event list and leave My Schedule. Availability is advisory, with an absent record representing unknown availability. Multiple slots may use the same position. Reassigning a slot resets its response to pending. Members may update their response while the event is published.
+Drafts may be published or cancelled. Published events may be edited, returned to draft, or cancelled. Unpublishing removes the event from My Schedule and preserves its assignments. Cancellation is terminal and blocks edits, availability changes, and assignment writes. Cancelled events remain in the team event list and leave My Schedule. Availability is advisory, with an absent record representing unknown availability. Multiple slots may use the same position. Reassigning a slot resets its response to pending. Members may update their response while the event is published.
 
 Try the workflow locally by creating a team, adding a member and position, creating and editing a draft, recording availability, and assigning the member. Publish the event, submit a response, and read the event's assignments and the member's schedule. Restart the API with the same connection string to check persistence. The PostgreSQL integration test also exercises duplicate writes, cross-team references, invalid transitions, reassignment, and rollback after a constraint failure.
 
 ### Look up an event's assignments in PowerShell
 
-Set the API URL and the exact event title. Store each collection response in a variable before piping it so PowerShell enumerates its elements.
+Set the API URL and the exact event title. Parenthesize the collection request before piping it so PowerShell enumerates the events. A direct pipe from `Invoke-RestMethod` sends the entire response array as one item.
 
 ```powershell
 $api = 'http://localhost:5196'
 $eventTitle = 'Mobile API Test — Rehearsal'
-$events = Invoke-RestMethod "$api/teams/worship/events" -ErrorAction Stop
-$event = $events | Where-Object title -eq $eventTitle | Select-Object -First 1
+$event = (Invoke-RestMethod "$api/teams/worship/events" -ErrorAction Stop) |
+    Where-Object title -eq $eventTitle |
+    Select-Object -First 1
 if (-not $event) {
     throw "No Worship event found with title '$eventTitle'."
 }
@@ -87,6 +88,10 @@ $eventUrl = "$api/teams/worship/events/$($event.id)"
 $assignments = Invoke-RestMethod "$eventUrl/assignments" -ErrorAction Stop
 $assignments | Format-Table id, positionName, memberName, response
 ```
+
+### Unpublish or delete fails after updating the app
+
+Restart the development API from the same PowerShell session that supplied its database connection string. Once it starts, check `/openapi/v1.json` in Development for `POST /teams/{teamId}/events/{eventId}/unpublish` and `DELETE /teams/{teamId}/events/{eventId}`. If either route is absent, the app is reaching an older API build. A delete request can still return `409` when the event has already started.
 
 ## Design decisions
 
