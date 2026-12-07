@@ -69,6 +69,25 @@ Drafts may be published or cancelled. Published events may be edited or cancelle
 
 Try the workflow locally by creating a team, adding a member and position, creating and editing a draft, recording availability, and assigning the member. Publish the event, submit a response, and read the event's assignments and the member's schedule. Restart the API with the same connection string to check persistence. The PostgreSQL integration test also exercises duplicate writes, cross-team references, invalid transitions, reassignment, and rollback after a constraint failure.
 
+### Look up an event's assignments in PowerShell
+
+Set the API URL and the exact event title. Store each collection response in a variable before piping it so PowerShell enumerates its elements.
+
+```powershell
+$api = 'http://localhost:5196'
+$eventTitle = 'Mobile API Test — Rehearsal'
+$events = Invoke-RestMethod "$api/teams/worship/events" -ErrorAction Stop
+$event = $events | Where-Object title -eq $eventTitle | Select-Object -First 1
+if (-not $event) {
+    throw "No Worship event found with title '$eventTitle'."
+}
+
+$event | Format-List id, title, status, location
+$eventUrl = "$api/teams/worship/events/$($event.id)"
+$assignments = Invoke-RestMethod "$eventUrl/assignments" -ErrorAction Stop
+$assignments | Format-Table id, positionName, memberName, response
+```
+
 ## Design decisions
 
 - The API owns the HTTP DTOs. `EventWriteRequest` is a record with nullable input fields so the endpoint can detect missing data. Description and location may remain null after validation. The endpoint resolves the zone ID to a `TimeZoneInfo`, and `EventResponse` exposes the identifier again.
