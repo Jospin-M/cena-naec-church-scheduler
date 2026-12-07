@@ -31,6 +31,9 @@ public static class DevelopmentSchedulingSeed
             WITH schedules(id, team, title, day_offset, start_hour, status, location) AS (
                 VALUES ('service-1', 'worship', 'Sunday service', 6, 10, 'PUBLISHED', 'Main sanctuary'),
                        ('service-2', 'worship', 'Sunday service', 13, 10, 'DRAFT', 'Main sanctuary'),
+                       ('service-3', 'worship', 'Sunday service', 20, 10, 'PUBLISHED', 'Main sanctuary'),
+                       ('service-4', 'worship', 'Sunday service', 27, 10, 'PUBLISHED', 'Main sanctuary'),
+                       ('service-5', 'worship', 'Sunday service', 34, 10, 'PUBLISHED', 'Main sanctuary'),
                        ('rehearsal-1', 'worship', 'Worship rehearsal', 3, 19, 'CANCELLED', 'Rehearsal room'),
                        ('welcome-1', 'welcome', 'Sunday welcome', 6, 9, 'PUBLISHED', 'Main lobby')
             ), local_times AS (
@@ -62,7 +65,10 @@ public static class DevelopmentSchedulingSeed
                    ('assignment-2', 'worship', 'service-1', 'vocalist', NULL, 'PENDING'),
                    ('assignment-3', 'worship', 'service-1', 'keys', 'member-2', 'CONFIRMED'),
                    ('assignment-4', 'worship', 'service-1', 'sound', 'member-3', 'DECLINED'),
-                   ('assignment-5', 'welcome', 'welcome-1', 'greeter', 'member-1', 'CONFIRMED')
+                   ('assignment-5', 'welcome', 'welcome-1', 'greeter', 'member-1', 'CONFIRMED'),
+                   ('assignment-6', 'worship', 'service-3', 'vocalist', 'member-1', 'PENDING'),
+                   ('assignment-7', 'worship', 'service-4', 'vocalist', 'member-1', 'PENDING'),
+                   ('assignment-8', 'worship', 'service-5', 'vocalist', 'member-1', 'PENDING')
             ON CONFLICT DO NOTHING;
             """, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
