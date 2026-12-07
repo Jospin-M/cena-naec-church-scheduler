@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -37,11 +39,12 @@ import org.jetbrains.compose.resources.painterResource
 
 /** Fields edited in a dialog, with their input format shown independently of the summary. */
 private enum class EventInput(val label: String, val hint: String, val invalid: String) {
-    Title("Event Type", "Event title", "Enter an event title"),
     Date("Date", "YYYY-MM-DD", "Enter a date in YYYY-MM-DD format"),
     Start("Start Time", "HH:mm", "Enter a time in 24-hour HH:mm format"),
     End("End Time", "HH:mm", "Enter a time in 24-hour HH:mm format"),
 }
+
+private val eventTypes = listOf("Church Service", "Tuesday of Impact", "Thursday of Transformation")
 
 /**
  * Creates a draft in the device zone or edits an existing event in its saved zone.
@@ -71,7 +74,8 @@ internal fun CenaEventEditor(
     } else {
         0
     }
-    var title by rememberSaveable { mutableStateOf(original?.title ?: "Church Service") }
+    var title by rememberSaveable { mutableStateOf(original?.title ?: eventTypes.first()) }
+    var eventTypeExpanded by remember { mutableStateOf(false) }
     var dateText by rememberSaveable {
         val initialDate = originalStart?.date ?: environment.now().toLocalDateTime(zone).date.plus(1, DateTimeUnit.DAY)
         mutableStateOf(initialDate.toString())
@@ -172,8 +176,25 @@ internal fun CenaEventEditor(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            EventFormSelection(EventInput.Title.label, title, Res.drawable.chu39_chevron, editable,
-                { input = EventInput.Title }, Modifier.fillMaxWidth(), iconWidth = 18, textSize = 15)
+            Box {
+                EventFormSelection("Event Type", title, Res.drawable.chu39_chevron, editable,
+                    { eventTypeExpanded = true }, Modifier.fillMaxWidth(), iconWidth = 18, textSize = 15)
+                DropdownMenu(
+                    expanded = editable && eventTypeExpanded,
+                    onDismissRequest = { eventTypeExpanded = false },
+                ) {
+                    eventTypes.forEach { eventType ->
+                        DropdownMenuItem(
+                            text = { Text(eventType, style = CenaTheme.typography.regular14) },
+                            onClick = {
+                                title = eventType
+                                failure = null
+                                eventTypeExpanded = false
+                            },
+                        )
+                    }
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 EventFormSelection(EventInput.Date.label, homeDate(start, long = false),
                     Res.drawable.chu39_calendar, editable, { input = EventInput.Date }, Modifier.weight(139f))
@@ -214,14 +235,12 @@ internal fun CenaEventEditor(
 
     input?.let { field ->
         val value = when (field) {
-            EventInput.Title -> title
             EventInput.Date -> dateText
             EventInput.Start -> startText
             EventInput.End -> endText
         }
         EventInputDialog(field, value, onDismiss = { input = null }) {
             when (field) {
-                EventInput.Title -> title = it
                 EventInput.Date -> dateText = it
                 EventInput.Start -> startText = it
                 EventInput.End -> endText = it
@@ -312,7 +331,6 @@ private fun EventInputDialog(
             TextButton({
                 val trimmed = value.trim()
                 val valid = when (field) {
-                    EventInput.Title -> trimmed.isNotEmpty()
                     EventInput.Date -> runCatching { LocalDate.parse(trimmed).year in 1..9999 }.getOrDefault(false)
                     EventInput.Start, EventInput.End ->
                         (trimmed == initial || trimmed.length == 5) &&
