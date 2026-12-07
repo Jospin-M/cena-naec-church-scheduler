@@ -9,6 +9,9 @@ import java.io.File
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.repository.EventAddressLookup
+import org.cenanaec.shared.repository.EventAddressSuggestion
+import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.repository.local.DemoRepositoryData
 import org.cenanaec.ui.App
 import org.junit.Rule
@@ -17,6 +20,40 @@ import org.junit.Test
 /** Exercises the role-specific Schedule tab through the shared application navigation. */
 class CenaEventsTest {
     @get:Rule val compose = createComposeRule()
+
+    /** Searches at seven characters, caps the menu at five and fills the selected address. */
+    @Test
+    fun leaderCanChooseAnAutocompleteAddress() {
+        val demo = ClientDependencies.appDemo()
+        val lookup = object : EventAddressLookup {
+            /** Returns six rows so the editor's display limit is exercised. */
+            override suspend fun suggest(input: String, sessionToken: String) =
+                RepositoryResult.Success(List(6) { EventAddressSuggestion("place_$it", "Main Street $it") })
+
+            /** Resolves the selected fixture to the value expected in the field. */
+            override suspend fun resolve(placeId: String, sessionToken: String) =
+                RepositoryResult.Success("123 Main Street, Edmonton")
+        }
+        val dependencies = ClientDependencies(demo.users, demo.teams, demo.events, demo.availability,
+            demo.positions, demo.assignments, demo.environment, lookup)
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        val location = compose.onNodeWithContentDescription("Location")
+        location.performClick().performTextInput("123456")
+        compose.mainClock.advanceTimeBy(350)
+        compose.onNodeWithText("Main Street 0").assertDoesNotExist()
+        location.performTextInput("7")
+        compose.mainClock.advanceTimeBy(350)
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("Main Street 4").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Main Street 5").assertDoesNotExist()
+        compose.onNodeWithText("Main Street 0").performScrollTo().performClick()
+        location.assertTextEquals("123 Main Street, Edmonton")
+        compose.onNodeWithText("Main Street 0").assertDoesNotExist()
+    }
 
     /** Members see assignments and the Past empty state without leader controls or a second calendar tab. */
     @Test

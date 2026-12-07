@@ -8,6 +8,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddHttpClient<GooglePlacesAddresses>(client =>
+{
+    client.BaseAddress = new Uri("https://places.googleapis.com/v1/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddDbContext<SchedulingDbContext>((services, options) =>
 {
     var configuration = services.GetRequiredService<IConfiguration>();
@@ -53,6 +58,8 @@ if (args is ["--migrate"] or ["--seed"])
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapPost("/event-addresses/suggestions", GooglePlacesAddresses.SuggestAsync);
+    app.MapPost("/event-addresses/resolve", GooglePlacesAddresses.ResolveAsync);
 }
 
 if (app.Configuration.GetValue<bool>("RequestTiming:Enabled"))

@@ -11,12 +11,18 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.datetime.*
 import org.cenanaec.shared.di.ClientDependencies
@@ -25,6 +31,7 @@ import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.RepositoryError
 import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.repository.EventAssignmentSelection
+import org.cenanaec.shared.repository.EventAddressSuggestion
 import org.cenanaec.shared.state.TeamRosterStateHolder
 import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.home.homeDate
@@ -115,14 +122,34 @@ internal fun CenaEventEditor(
     val canSave = session.canManage(teamId)
     val editable = canSave && !saving
 
+    val addressLookup = dependencies.eventAddresses
+    var addressFocused by remember { mutableStateOf(false) }
+    var addressSearch by remember { mutableStateOf<String?>(null) }
+    var addressSession by remember { mutableStateOf<String?>(null) }
+    var addressSuggestions by remember { mutableStateOf(emptyList<EventAddressSuggestion>()) }
+    var addressError by remember { mutableStateOf(false) }
+    var resolvingAddress by remember { mutableStateOf(false) }
+    var addressResolution by remember { mutableStateOf<Job?>(null) }
+    val search = addressSearch?.takeIf { editable && addressFocused && it.length in 7..256 }
+    LaunchedEffect(addressLookup, search, addressSession) {
+        val token = addressSession
+        if (addressLookup != null && search != null && token != null) {
+            delay(300)
+            when (val result = addressLookup.suggest(search, token)) {
+                is RepositoryResult.Success -> addressSuggestions = result.value.take(5)
+                is RepositoryResult.Failure -> addressError = true
+            }
+        }
+    }
+
     CenaScreen(
         contentPadding = CenaScreenPadding.EventEditor,
         topBar = {
             CenaEditorAppBar(
                 if (original == null) "Create Event" else "Edit Event",
                 CenaBarAction("Cancel", onClose, enabled = !saving),
-                CenaBarAction("Save", enabled = editable && defaultsLoaded, onClick = {
-                    if (canSave && !saving && defaultsLoaded) {
+                CenaBarAction("Save", enabled = editable && defaultsLoaded && !resolvingAddress, onClick = {
+                    if (canSave && !saving && defaultsLoaded && !resolvingAddress) {
                         failure = when {
                             startsAt >= endsAt -> "End time must be after start time"
                             startsAt.toLocalDateTime(zone) != start || endsAt.toLocalDateTime(zone) != end ->
@@ -187,11 +214,67 @@ internal fun CenaEventEditor(
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 EventFormCaption("Location")
-                CenaTextField(location, { location = it }, "Location", Modifier.fillMaxWidth(),
+                CenaTextField(location, onValueChange = { value ->
+                    location = value
+                    addressResolution?.cancel()
+                    resolvingAddress = false
+                    val trimmed = value.trim()
+                    if (trimmed != addressSearch) {
+                        addressSuggestions = emptyList()
+                        addressError = false
+                        addressSearch = trimmed
+                        if (trimmed.length < 7) addressSession = null
+                        else if (addressSession == null) addressSession = Uuid.random().toString()
+                    }
+                }, "Location", Modifier.fillMaxWidth().onFocusChanged {
+                    addressFocused = it.hasFocus
+                    if (!it.hasFocus) {
+                        addressSuggestions = emptyList()
+                        addressError = false
+                        addressSession = null
+                        addressSearch = null
+                    }
+                },
                     placeholder = "Search for an address", enabled = editable, minHeight = 36.dp,
                     leadingIcon = {
                         Image(painterResource(Res.drawable.chu39_pin), null, Modifier.size(14.dp, 16.dp))
                     })
+                val token = addressSession
+                if (addressLookup != null && search != null && token != null && addressSuggestions.isNotEmpty()) {
+                    Column(Modifier.fillMaxWidth().border(1.dp, CenaTheme.colors.divider, CenaTheme.shapes.r5)) {
+                        addressSuggestions.forEach { suggestion ->
+                            Text(
+                                suggestion.label,
+                                Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                                    addressSearch = null
+                                    addressSession = null
+                                    addressSuggestions = emptyList()
+                                    resolvingAddress = true
+                                    addressResolution = scope.launch {
+                                        when (val result = addressLookup.resolve(suggestion.placeId, token)) {
+                                            is RepositoryResult.Success -> location = result.value
+                                            is RepositoryResult.Failure -> addressError = true
+                                        }
+                                        resolvingAddress = false
+                                    }
+                                }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp),
+                                style = CenaTheme.typography.regular13,
+                            )
+                        }
+                        Text(
+                            "Google Maps",
+                            Modifier.align(Alignment.End).padding(horizontal = 12.dp, vertical = 6.dp),
+                            color = Color(0xFF5E5E5E), fontSize = 12.sp,
+                            fontFamily = FontFamily.SansSerif, softWrap = false,
+                        )
+                    }
+                }
+                if (resolvingAddress) {
+                    Text("Getting address…", style = CenaTheme.typography.regular13)
+                } else if (addressError) {
+                    Text("Address lookup unavailable. You can enter the address manually.",
+                        style = CenaTheme.typography.regular13)
+                }
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 EventFormCaption("Notes (optional)")

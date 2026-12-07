@@ -40,6 +40,7 @@ internal class SchedulingHttp(baseUrl: String) {
      * @param method HTTP verb.
      * @param path Route segments relative to the configured origin.
      * @param body Optional JSON request object.
+     * @param refreshOnSuccess Whether a successful non-GET request invalidates scheduling snapshots.
      * @param decode Maps successful JSON to a domain value. Empty responses are represented by null.
      * @return The decoded response or an application error. Coroutine cancellation propagates.
      */
@@ -47,6 +48,7 @@ internal class SchedulingHttp(baseUrl: String) {
         method: HttpMethod,
         path: List<String>,
         body: JsonObject? = null,
+        refreshOnSuccess: Boolean = true,
         decode: (JsonElement?) -> T,
     ): RepositoryResult<T> {
         if (path.any { it.isBlank() }) return failure(RepositoryError.INVALID_INPUT)
@@ -77,7 +79,7 @@ internal class SchedulingHttp(baseUrl: String) {
             409, 412 -> RepositoryError.CONFLICT
             else -> RepositoryError.UNAVAILABLE
         })
-        if (method != HttpMethod.Get) revision.update { it + 1 }
+        if (method != HttpMethod.Get && refreshOnSuccess) revision.update { it + 1 }
         return try {
             RepositoryResult.Success(decode(payload.takeIf(String::isNotBlank)?.let(Json::parseToJsonElement)))
         } catch (_: IllegalArgumentException) {
