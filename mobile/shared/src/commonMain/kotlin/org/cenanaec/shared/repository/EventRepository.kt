@@ -119,15 +119,15 @@ interface EventRepository {
     suspend fun unpublishEvent(id: String): RepositoryResult<Event>
 
     /**
-     * Removes an existing event without silently deleting assignment slots.
-     * Missing events produce NOT_FOUND; referenced events produce CONFLICT.
+     * Removes an upcoming event and its assignment slots and event-specific availability.
+     * Missing events produce NOT_FOUND; events that have started produce CONFLICT.
      * The operation is suspending and must not block the caller thread. Expected storage failures
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
      * propagates; it does not roll back a write already committed before cancellation.
      *
      * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
      *
-     * @param id Event to remove after its assignments have been explicitly removed.
+     * @param id Upcoming event to remove.
      * @return Success(Unit) after removal, or an expected failure.
      */
     suspend fun removeEvent(id: String): RepositoryResult<Unit>

@@ -103,7 +103,10 @@ fun CenaEventDetails(
                         }
                     }
                     if (session.canManage(event.teamId)) {
-                        CenaEventPublicationActions(event, dependencies.events, status is SnapshotStatus.Current)
+                        CenaEventPublicationActions(
+                            event, dependencies.events, status is SnapshotStatus.Current,
+                            canDelete = event.startsAt >= dependencies.environment.now(), onDeleted = onBack,
+                        )
                     }
                 }
             },

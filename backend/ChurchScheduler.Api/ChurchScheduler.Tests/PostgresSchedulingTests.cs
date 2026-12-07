@@ -96,6 +96,7 @@ public sealed class PostgresSchedulingTests
         Assert.AreEqual("UNAVAILABLE", declarations?.Single().Status);
 
         await VerifyAssignmentWorkflowAsync(restartedClient, teamRoute, eventRoute);
+        await VerifyUpcomingDeletionAsync(restartedClient, teamRoute);
         await VerifyCrossTeamRollbackAsync(restartedClient, staleScope.ServiceProvider
             .GetRequiredService<SchedulingDbContext>(), teamId, eventId);
         var seedSlots = await restartedClient.GetFromJsonAsync<AssignmentDetails[]>(
@@ -210,6 +211,42 @@ public sealed class PostgresSchedulingTests
         using var late = await client.PutAsJsonAsync($"{assignment}/response",
             new { MemberId = "alex", Response = "CONFIRMED" });
         Assert.AreEqual(HttpStatusCode.Conflict, late.StatusCode);
+    }
+
+    /// <summary>Exercises deletion of draft and published events and rejects deleting started events.</summary>
+    private static async Task VerifyUpcomingDeletionAsync(HttpClient client, string teamRoute)
+    {
+        var start = DateTimeOffset.UtcNow.AddDays(1);
+        var request = new EventWriteRequest("Deletion check", start, start.AddHours(1), "UTC");
+        foreach (var shouldPublish in new[] { false, true })
+        {
+            using var created = await client.PostAsJsonAsync($"{teamRoute}/events", request);
+            var saved = await created.Content.ReadFromJsonAsync<EventResponse>();
+            Assert.IsNotNull(saved);
+            var route = $"{teamRoute}/events/{saved.Id}";
+            using var availability = await client.PutAsJsonAsync($"{route}/availability/sam", new { Status = "AVAILABLE" });
+            Assert.AreEqual(HttpStatusCode.OK, availability.StatusCode);
+            using var assignment = await client.PostAsJsonAsync($"{route}/assignments",
+                new { PositionId = "vocals", MemberId = "sam" });
+            Assert.AreEqual(HttpStatusCode.Created, assignment.StatusCode);
+            if (shouldPublish)
+            {
+                using var published = await client.PostAsync($"{route}/publish", null);
+                Assert.AreEqual(HttpStatusCode.OK, published.StatusCode);
+            }
+
+            using var deleted = await client.DeleteAsync(route);
+            Assert.AreEqual(HttpStatusCode.NoContent, deleted.StatusCode);
+            using var missing = await client.GetAsync(route);
+            Assert.AreEqual(HttpStatusCode.NotFound, missing.StatusCode);
+        }
+
+        using var past = await client.PostAsJsonAsync($"{teamRoute}/events",
+            request with { StartsAt = start.AddDays(-2), EndsAt = start.AddDays(-2).AddHours(1) });
+        var pastEvent = await past.Content.ReadFromJsonAsync<EventResponse>();
+        Assert.IsNotNull(pastEvent);
+        using var conflict = await client.DeleteAsync($"{teamRoute}/events/{pastEvent.Id}");
+        Assert.AreEqual(HttpStatusCode.Conflict, conflict.StatusCode);
     }
 
     /// <summary>Uses HTTPS for integration requests so the test client reaches the endpoints directly.</summary>
