@@ -39,7 +39,7 @@ Before working on a new Linear issue, create and switch to a dedicated issue bra
 for example `chu-18-availability-position-assignment-models`. Do not include `codex`
 in branch names. Preserve unrelated local changes.
 
-There is no commit history from which to infer a message convention. Use concise, imperative commit subjects, such as `Add application scaffold`, and keep each commit focused on one change.
+Follow the repository-wide granular commit rules in [AGENTS.md](../AGENTS.md).
 
 Commit your changes and open a pull request when work is complete. Run applicable
 checks first, review the diff, and stage only files belonging to the task. Push the
