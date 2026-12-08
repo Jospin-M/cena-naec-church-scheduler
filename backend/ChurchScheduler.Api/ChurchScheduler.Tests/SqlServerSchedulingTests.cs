@@ -305,6 +305,9 @@ public sealed class SqlServerSchedulingTests
     private static async Task VerifyThursdayEligibilityAsync(HttpClient client, SchedulingDbContext database)
     {
         const string pastoralEvents = "/teams/pastoral/events";
+        var seededRoster = await client.GetFromJsonAsync<TeamMember[]>("/teams/pastoral/members");
+        Assert.IsNotNull(seededRoster);
+        Assert.IsTrue(seededRoster.Any(member => member.MemberId == "pastoral-leader" && member.Role == "LEADER"));
         using var team = await client.PostAsJsonAsync("/teams", new CreateTeamRequest("pastoral", "Pastoral"));
         Assert.IsTrue(team.StatusCode is HttpStatusCode.Created or HttpStatusCode.Conflict);
 

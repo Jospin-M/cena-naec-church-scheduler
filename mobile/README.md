@@ -64,6 +64,14 @@ To open leader workflows with the seeded Worship team, install from the `mobile`
 .\gradlew.bat :androidApp:installDebug -PcenaApiUserId=leader-1 -PcenaApiRole=LEADER
 ```
 
+To test Thursday of Transformation, rerun the backend development seed and install as the seeded Pastoral leader:
+
+```powershell
+.\gradlew.bat :androidApp:installDebug -PcenaApiTeamId=pastoral -PcenaApiUserId=pastoral-leader -PcenaApiRole=LEADER
+```
+
+Thursday of Transformation appears in the Create/Edit Event type picker. Manage Team → Roles lists assignment positions, including the seeded Pastoral Host position.
+
 The default identity is `member-1` with the `MEMBER` role. Set `-PcenaApiTeamId=worship` to choose the active team and `-PcenaApiBaseUrl=https://your-api.example` to point at a different host. An explicitly empty URL selects the in-memory demo. Android release builds require an explicit API URL to select remote mode and keep the operating system's cleartext restrictions.
 
 For iOS, set `CENA_API_BASE_URL` in the Xcode Run scheme to a reachable API origin, using a trusted HTTPS endpoint for devices. The optional `CENA_API_USER_ID`, `CENA_API_TEAM_ID`, and `CENA_API_ROLE` environment variables select the same development session. An unset origin selects the demo.
