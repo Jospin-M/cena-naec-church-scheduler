@@ -58,7 +58,7 @@ interface EventRepository {
 
     /**
      * Creates or replaces an event by ID without sending notifications.
-     * Practice events require the editor save with a Worship leader identity.
+     * Restricted event types require the editor save with an eligible team leader identity.
      * The team must exist (INVALID_REFERENCE), and an existing event cannot change teams (CONFLICT).
      * The operation is suspending and must not block the caller thread. Expected storage failures
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
@@ -73,7 +73,7 @@ interface EventRepository {
      * Replaces event details only if the stored event still matches the editor's baseline.
      * The check and write are atomic. Missing records return NOT_FOUND and changed records
      * return CONFLICT. Changing identity, ownership, or publication state returns INVALID_INPUT.
-     * Practice events require the editor save with a Worship leader identity.
+     * Restricted event types require the editor save with an eligible team leader identity.
      * Expected storage failures leave data intact. Cancellation propagates without rolling back a committed write.
      * @param expected Snapshot loaded when the editor opened.
      * @param event Validated replacement details for that snapshot.
@@ -90,7 +90,7 @@ interface EventRepository {
      * @param expected Existing editor baseline, or null when creating a new event.
      * @param event Event details to store.
      * @param selections Only the positions or slots whose assignee changed.
-     * @param editorUserId Editing identity required for Practice and checked when self-confirming locally.
+     * @param editorUserId Editing identity required for restricted types and checked for local self-confirmation.
      * @return The stored event or a typed failure.
      */
     suspend fun saveEventWithAssignments(
