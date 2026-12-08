@@ -1,6 +1,5 @@
 package org.cenanaec.android
 
-import org.cenanaec.shared.model.EventStatus
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.local.DemoRepositoryData
@@ -105,21 +104,6 @@ class CenaNavigationStateTest {
         assertFalse(state.perform(CenaLeaderAction.DeleteEvent) { callbacks++ })
         assertTrue(state.cancelEdit())
         assertEquals(CenaRoute.EventDetails(events[1]), state.currentEntry.route)
-    }
-
-    /** Rejects edit requests for both a cancelled preview and a cancellation received after the preview opened. */
-    @Test
-    fun cancelledEventsCannotOpenTheEditor() {
-        val state = CenaNavigationState(leader)
-        val event = events.first()
-        val cancelled = event.copy(status = EventStatus.CANCELLED)
-        assertTrue(state.openEvent(cancelled))
-        assertFalse(state.isAvailable(CenaLeaderAction.EditEvent))
-        assertFalse(state.open(CenaLeaderAction.EditEvent))
-        assertTrue(state.back())
-        assertTrue(state.openEvent(event))
-        assertFalse(state.open(CenaLeaderAction.EditEvent, cancelled))
-        assertEquals(CenaRoute.EventDetails(event), state.currentEntry.route)
     }
 
     /** Common settings are member-accessible; management and roles require leader context and their approved origin. */

@@ -175,7 +175,7 @@ fun CenaScheduleAssignmentRow(
 }
 
 /** Selects the styling of status text and optional artwork in the Events list. */
-enum class CenaEventPublication { Published, Draft, Cancelled }
+enum class CenaEventPublication { Published, Draft }
 
 /**
  * Renders the source Events list item with its status label and the original chevron for drafts.

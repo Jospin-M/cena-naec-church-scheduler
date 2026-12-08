@@ -129,11 +129,18 @@ internal class RemoteEvents(private val http: SchedulingHttp, private val direct
  */
 internal fun eventPath(teamId: String) = listOf("teams", teamId, "events")
 
-/** @return The scheduling event represented by the server DTO. */
-internal fun JsonObject.event() = Event(
-    text("id"), text("teamId"), text("title"), Instant.parse(text("startsAt")), Instant.parse(text("endsAt")),
-    TimeZone.of(text("timeZoneId")), EventStatus.valueOf(text("status")), optional("description"), optional("location"),
-)
+/**
+ * Decodes an event, treating legacy cancelled responses as unpublished during upgrades.
+ * @return The scheduling event represented by the server DTO.
+ */
+internal fun JsonObject.event(): Event {
+    val status = text("status")
+    return Event(
+        text("id"), text("teamId"), text("title"), Instant.parse(text("startsAt")), Instant.parse(text("endsAt")),
+        TimeZone.of(text("timeZoneId")), if (status == "CANCELLED") EventStatus.DRAFT else EventStatus.valueOf(status),
+        optional("description"), optional("location"),
+    )
+}
 
 /** @return Event write fields in the format expected by ASP.NET Core. */
 private fun Event.toBody() = buildJsonObject {

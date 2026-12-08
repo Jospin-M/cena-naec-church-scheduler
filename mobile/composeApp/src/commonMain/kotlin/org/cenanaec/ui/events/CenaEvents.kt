@@ -102,7 +102,6 @@ internal fun CenaEvents(
                     val (publication, publicationLabel) = when (event.status) {
                         EventStatus.DRAFT -> CenaEventPublication.Draft to "Draft"
                         EventStatus.PUBLISHED -> CenaEventPublication.Published to "Published"
-                        EventStatus.CANCELLED -> CenaEventPublication.Cancelled to "Cancelled"
                     }
                     CenaEventListItem(
                         date = CenaDateLabels(

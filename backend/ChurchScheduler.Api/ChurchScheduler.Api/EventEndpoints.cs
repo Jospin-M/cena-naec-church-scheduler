@@ -67,7 +67,7 @@ internal static class EventEndpoints
             input.Description, input.Location, cancellationToken);
         if (result.Conflict)
         {
-            return Results.Problem("The event was cancelled or changed during the update.", statusCode: 409);
+            return Results.Problem("The event changed during the update.", statusCode: 409);
         }
 
         return result.Event is null ? Results.NotFound() : Results.Ok(EventResponse.From(result.Event));
@@ -82,11 +82,6 @@ internal static class EventEndpoints
     internal static Task<IResult> UnpublishAsync(
         string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
         TransitionAsync(teamId, eventId, Event.EventStatus.DRAFT, change, cancellationToken);
-
-    /// <summary>Requests cancellation of a draft or published event.</summary>
-    internal static Task<IResult> CancelAsync(
-        string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
-        TransitionAsync(teamId, eventId, Event.EventStatus.CANCELLED, change, cancellationToken);
 
     /// <summary>Deletes an upcoming event and its assignment and availability records.</summary>
     internal static async Task<IResult> DeleteAsync(

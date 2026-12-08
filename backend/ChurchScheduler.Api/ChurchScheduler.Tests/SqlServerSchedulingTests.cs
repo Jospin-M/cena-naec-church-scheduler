@@ -5,6 +5,8 @@ using ChurchScheduler.Api;
 using ChurchScheduler.Application;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ChurchScheduler.Infrastructure;
@@ -36,7 +38,7 @@ public sealed class SqlServerSchedulingTests
         {
             await using var scope = firstHost.Services.CreateAsyncScope();
             var database = scope.ServiceProvider.GetRequiredService<SchedulingDbContext>();
-            await database.Database.MigrateAsync();
+            await VerifyLegacyEventsMigrateToDraftAsync(database);
             await DevelopmentSchedulingSeed.ApplyAsync(database);
             await DevelopmentSchedulingSeed.ApplyAsync(database);
             using var client = firstHost.CreateClient(ClientOptions());
@@ -95,13 +97,13 @@ public sealed class SqlServerSchedulingTests
         var declarations = await restartedClient.GetFromJsonAsync<EventAvailability[]>($"{eventRoute}/availability");
         Assert.AreEqual("UNAVAILABLE", declarations?.Single().Status);
 
+        await VerifyCrossTeamRollbackAsync(restartedClient, staleScope.ServiceProvider
+            .GetRequiredService<SchedulingDbContext>(), teamId, eventId);
         await VerifyAssignmentWorkflowAsync(restartedClient, teamRoute, eventRoute);
         await VerifyUpcomingDeletionAsync(restartedClient, teamRoute);
         await VerifyPracticeEligibilityAsync(restartedClient);
         await VerifyThursdayEligibilityAsync(restartedClient, staleScope.ServiceProvider
             .GetRequiredService<SchedulingDbContext>());
-        await VerifyCrossTeamRollbackAsync(restartedClient, staleScope.ServiceProvider
-            .GetRequiredService<SchedulingDbContext>(), teamId, eventId);
         var seedSlots = await restartedClient.GetFromJsonAsync<AssignmentDetails[]>(
             "/teams/worship/events/service-1/assignments");
         Assert.IsNotNull(seedSlots);
@@ -148,7 +150,33 @@ public sealed class SqlServerSchedulingTests
         Assert.IsFalse(positions.Any(position => position.Id == "rollback-check"));
     }
 
-    /// <summary>Exercises assignment creation, publication, responses, reassignment, schedule reads, and cancellation.</summary>
+    /// <summary>Upgrades an old cancelled row and checks that the event and its assignment are preserved.</summary>
+    private static async Task VerifyLegacyEventsMigrateToDraftAsync(SchedulingDbContext database)
+    {
+        const string migration = "20261208090000_RemoveCancelledEvents";
+        if (!(await database.Database.GetPendingMigrationsAsync()).Contains(migration))
+        {
+            await database.Database.MigrateAsync();
+            return;
+        }
+
+        await database.GetService<IMigrator>().MigrateAsync("20261208031503_InitialSqlServerScheduling");
+        await DevelopmentSchedulingSeed.ApplyAsync(database);
+        await database.Database.ExecuteSqlRawAsync("""
+            UPDATE dbo.events SET [Status] = 'CANCELLED' WHERE [Id] = 'service-1';
+            """);
+        await database.Database.MigrateAsync();
+        var events = new SqlServerEventRepository(database);
+        var migrated = await events.GetAsync("service-1", CancellationToken.None);
+        Assert.AreEqual(ChurchScheduler.Domain.Event.EventStatus.DRAFT, migrated?.Status);
+        Assert.IsTrue(await database.Set<ChurchScheduler.Domain.ManualAssignment>()
+            .AnyAsync(row => row.EventId == "service-1"));
+        await database.Database.ExecuteSqlRawAsync("""
+            UPDATE dbo.events SET [Status] = 'PUBLISHED' WHERE [Id] = 'service-1';
+            """);
+    }
+
+    /// <summary>Exercises assignment creation, publication, responses, reassignment, schedule reads, and deletion.</summary>
     private static async Task VerifyAssignmentWorkflowAsync(HttpClient client, string teamRoute, string eventRoute)
     {
         using var member = await client.PutAsJsonAsync($"{teamRoute}/members/alex",
@@ -203,17 +231,19 @@ public sealed class SqlServerSchedulingTests
         using var declined = await client.PutAsJsonAsync($"{assignment}/response",
             new { MemberId = "alex", Response = "DECLINED" });
         Assert.AreEqual(HttpStatusCode.NoContent, declined.StatusCode);
-        using var cancelled = await client.PostAsync($"{eventRoute}/cancel", null);
-        Assert.AreEqual(HttpStatusCode.OK, cancelled.StatusCode);
-        var afterCancellation = await client.GetFromJsonAsync<JsonElement[]>("/members/alex/schedule");
-        Assert.IsNotNull(afterCancellation);
-        Assert.IsFalse(afterCancellation.Any(item => item.GetProperty("assignment").GetProperty("id").GetString()
+        using var obsoleteAction = await client.PostAsync($"{eventRoute}/cancel", null);
+        Assert.AreEqual(HttpStatusCode.NotFound, obsoleteAction.StatusCode);
+        using var deleted = await client.DeleteAsync(eventRoute);
+        Assert.AreEqual(HttpStatusCode.NoContent, deleted.StatusCode);
+        var afterDeletion = await client.GetFromJsonAsync<JsonElement[]>("/members/alex/schedule");
+        Assert.IsNotNull(afterDeletion);
+        Assert.IsFalse(afterDeletion.Any(item => item.GetProperty("assignment").GetProperty("id").GetString()
             == slot.GetProperty("id").GetString()));
         using var reopened = await client.PostAsync($"{eventRoute}/publish", null);
-        Assert.AreEqual(HttpStatusCode.Conflict, reopened.StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, reopened.StatusCode);
         using var late = await client.PutAsJsonAsync($"{assignment}/response",
             new { MemberId = "alex", Response = "CONFIRMED" });
-        Assert.AreEqual(HttpStatusCode.Conflict, late.StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, late.StatusCode);
     }
 
     /// <summary>Exercises deletion of draft and published events and rejects deleting started events.</summary>
@@ -304,23 +334,14 @@ public sealed class SqlServerSchedulingTests
         };
         using var editedPublished = await client.PutAsJsonAsync($"{eventRoute}/editor", publishedEdit);
         Assert.AreEqual(HttpStatusCode.OK, editedPublished.StatusCode);
-        using var cancelled = await client.PostAsync($"{eventRoute}/cancel", null);
-        Assert.AreEqual(HttpStatusCode.OK, cancelled.StatusCode);
-        using var cancelledEdit = await client.PutAsJsonAsync($"{eventRoute}/editor", publishedEdit with
-        {
-            Expected = publishedEdit.Event,
-            ExpectedStatus = "CANCELLED",
-            Event = publishedEdit.Event with { Description = "Rejected edit" }
-        });
-        Assert.AreEqual(HttpStatusCode.Conflict, cancelledEdit.StatusCode);
-        var afterCancel = await client.GetFromJsonAsync<EventResponse>(eventRoute);
-        Assert.AreEqual("CANCELLED", afterCancel?.Status);
-        Assert.AreEqual("Published Practice notes", afterCancel?.Description);
+        var persisted = await client.GetFromJsonAsync<EventResponse>(eventRoute);
+        Assert.AreEqual("PUBLISHED", persisted?.Status);
+        Assert.AreEqual("Published Practice notes", persisted?.Description);
 
         using var demoted = await client.PutAsJsonAsync(membershipRoute,
             new { Name = "Practice test member", Role = "MEMBER" });
         Assert.AreEqual(HttpStatusCode.OK, demoted.StatusCode);
-        using var forbidden = await client.PutAsJsonAsync($"{eventRoute}/editor", update with { Expected = update.Event });
+        using var forbidden = await client.PutAsJsonAsync($"{eventRoute}/editor", publishedEdit with { Expected = publishedEdit.Event });
         Assert.AreEqual(HttpStatusCode.Forbidden, forbidden.StatusCode);
     }
 
