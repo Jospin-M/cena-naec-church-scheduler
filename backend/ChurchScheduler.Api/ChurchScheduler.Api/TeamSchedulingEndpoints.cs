@@ -72,12 +72,13 @@ internal static class TeamSchedulingEndpoints
     internal static IResult Read<T>(T? value) where T : class =>
         value is null ? Results.NotFound() : Results.Ok(value);
 
-    /// <summary>Maps a scheduling write outcome to a success, not-found, or conflict response.</summary>
+    /// <summary>Maps a scheduling write outcome to its HTTP status.</summary>
     internal static IResult Write(SchedulingResult result, IResult success) => result switch
     {
         SchedulingResult.Saved => success,
         SchedulingResult.Missing => Results.NotFound(),
         SchedulingResult.Conflict => Results.Conflict(),
+        SchedulingResult.Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden),
         _ => throw new ArgumentOutOfRangeException(nameof(result))
     };
 

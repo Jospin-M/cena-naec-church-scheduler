@@ -56,8 +56,7 @@ object CenaTheme {
  *
  * Material slots are a compatibility mapping; screen-specific APIs should use
  * [CenaTheme] extensions for exact observed variants, including the auth gradient.
- * Unspecified Material error/container roles retain library defaults and are not
- * approved product tokens. See docs/design/theme.md for the mapping and open gaps.
+ * Material dialog and menu containers use the white screen surface.
  * Recomposition preserves fonts and does not create application state or platform services.
  * Presses have no background flash. Keyboard focus and hover feedback remain available.
  *
@@ -78,8 +77,17 @@ fun CenaTheme(content: @Composable () -> Unit) {
                 background = CenaColors.screen,
                 onBackground = CenaColors.text,
                 surface = CenaColors.screen,
+                surfaceContainerLowest = CenaColors.screen,
+                surfaceContainerLow = CenaColors.screen,
+                surfaceContainer = CenaColors.screen,
+                surfaceContainerHigh = CenaColors.screen,
+                surfaceContainerHighest = CenaColors.screen,
                 onSurface = CenaColors.text,
                 onSurfaceVariant = CenaColors.secondaryText,
+                primaryContainer = CenaColors.divider,
+                onPrimaryContainer = CenaColors.inputText,
+                secondaryContainer = CenaColors.divider,
+                onSecondaryContainer = CenaColors.inputText,
                 outline = CenaColors.authBorder,
                 outlineVariant = CenaColors.divider,
                 surfaceTint = Color.Transparent,

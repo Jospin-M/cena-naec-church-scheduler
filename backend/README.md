@@ -1,6 +1,6 @@
 # Scheduling API
 
-The .NET 10 backend stores teams, members, events, positions, availability, and assignments in PostgreSQL. The Kotlin Multiplatform client can connect to this API or use its demo repositories. Run the unauthenticated API locally.
+The .NET 10 backend stores teams, members, events, positions, availability, and assignments in PostgreSQL. The Kotlin Multiplatform client can connect to the local API or use its demo repositories. Run the unauthenticated API locally.
 
 ## Run locally
 
@@ -65,11 +65,14 @@ Event writes require a nonblank title, start and end timestamps with offsets, an
 
 Team routes below are relative to `/teams/{teamId}`. Event routes are relative to `/teams/{teamId}/events/{eventId}`.
 
+Practice is reserved for leaders of the `worship` team. Use an editor route and include `editorUserId` for a Practice write. The API checks the persisted role in `team_members`, keyed by team ID and member ID, and returns `403` when that relationship does not grant eligibility. The local unauthenticated API uses the supplied development identity.
+
 | Screen or workflow | Request | Body fields or returned data |
 | --- | --- | --- |
 | Team Roster and Manage Team | Team `GET /members`, `PUT /members/{memberId}` | Member ID, name and role (`LEADER` or `MEMBER`) |
 | Manage Team positions | Team `GET /positions`, `POST /positions` | Position ID and name |
-| Event publication | Event `POST /publish`, `POST /cancel` | Updated event |
+| Event publication | Event `POST /publish`, `POST /unpublish`, `POST /cancel` | Updated event |
+| Event deletion | `DELETE /teams/{teamId}/events/{eventId}` | `204` for an upcoming event and its assignments and availability, `409` once it has started |
 | Event Details availability | Event `GET /availability`, `PUT /availability/{memberId}` | Status (`AVAILABLE` or `UNAVAILABLE`) |
 | Clear availability | Event `DELETE /availability/{memberId}` | Clears the member's event declaration |
 | Atomic mobile editor | Team `POST /events/editor`, Event `PUT /editor` | Event details and assignment selections. An update also includes the expected event fields and status. |
@@ -78,9 +81,33 @@ Team routes below are relative to `/teams/{teamId}`. Event routes are relative t
 | Assignment response | Event `PUT /assignments/{id}/response` | Current `memberId` and `response` (`CONFIRMED` or `DECLINED`) |
 | My Schedule | `GET /members/{memberId}/schedule` | The member's assignments on published events across teams |
 
-Drafts may be published or cancelled. Published events may be edited or cancelled. Cancellation is terminal and blocks edits, availability changes, and assignment writes. Cancelled events remain in the team event list and leave My Schedule. Availability is advisory, with an absent record representing unknown availability. Multiple slots may use the same position. Reassigning a slot resets its response to pending. Members may update their response while the event is published.
+Drafts may be published or cancelled. Published events may be edited, returned to draft, or cancelled. Unpublishing removes the event from My Schedule and preserves its assignments. Cancellation is terminal and blocks edits, availability changes, and assignment writes. Cancelled events remain in the team event list and leave My Schedule. Availability is advisory, with an absent record representing unknown availability. Multiple slots may use the same position. Reassigning a slot resets its response to pending. Members may update their response while the event is published.
 
 Try the workflow locally by creating a team, adding a member and position, creating and editing a draft, recording availability, and assigning the member. Publish the event, submit a response, and read the event's assignments and the member's schedule. Restart the API with the same connection string to check persistence. The PostgreSQL integration test also exercises duplicate writes, cross-team references, invalid transitions, reassignment, and rollback after a constraint failure.
+
+### Look up an event's assignments in PowerShell
+
+Set the API URL and the exact event title. Parenthesize the collection request before piping it so PowerShell enumerates the events. A direct pipe from `Invoke-RestMethod` sends the entire response array as one item.
+
+```powershell
+$api = 'http://localhost:5196'
+$eventTitle = 'Mobile API Test — Rehearsal'
+$event = (Invoke-RestMethod "$api/teams/worship/events" -ErrorAction Stop) |
+    Where-Object title -eq $eventTitle |
+    Select-Object -First 1
+if (-not $event) {
+    throw "No Worship event found with title '$eventTitle'."
+}
+
+$event | Format-List id, title, status, location
+$eventUrl = "$api/teams/worship/events/$($event.id)"
+$assignments = Invoke-RestMethod "$eventUrl/assignments" -ErrorAction Stop
+$assignments | Format-Table id, positionName, memberName, response
+```
+
+### Unpublish or delete fails after updating the app
+
+Restart the development API from the same PowerShell session that supplied its database connection string. Once it starts, check `/openapi/v1.json` in Development for `POST /teams/{teamId}/events/{eventId}/unpublish` and `DELETE /teams/{teamId}/events/{eventId}`. If either route is absent, the app is reaching an older API build. A delete request can still return `409` when the event has already started.
 
 ## Design decisions
 

@@ -292,14 +292,18 @@ class StateHolderTest {
     }
 
     /**
-     * Exercises create, publication, and deletion through a team-bound holder. Live state must follow stored results, while deletion of a referenced event must surface a mutation conflict.
+     * Exercises create, publication, and deletion through a team-bound holder.
+     * Live state follows stored results, and deleting a past event surfaces a mutation conflict.
      */
     @Test
     fun eventsCanBeCreatedPublishedAndDeletedThroughTheirTeamHolder() = runTest {
-        val repositories = InMemoryRepositories(seed)
+        val repositories = InMemoryRepositories(seed) { event.endsAt }
         val holder = EventsStateHolder(team.id, repositories.events, backgroundScope)
         runCurrent()
-        val created = event.copy(id = "new", status = EventStatus.DRAFT)
+        val created = event.copy(
+            id = "new", status = EventStatus.DRAFT, startsAt = event.endsAt,
+            endsAt = event.endsAt + (event.endsAt - event.startsAt),
+        )
         holder.save(created)!!.join()
         runCurrent()
         holder.publish(created.id)!!.join()
