@@ -2,9 +2,11 @@ package org.cenanaec.ui.events
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,17 +20,22 @@ import org.cenanaec.ui.layout.cenaReadStatus
 import org.cenanaec.ui.theme.CenaTheme
 
 /**
- * Shows the publication actions for a leader viewing an event. The available action follows
- * the observed event status. Leaving the screen cancels an in-flight request.
+ * Shows event management actions for a leader. Deletion requires confirmation.
+ * Leaving the screen cancels an in-flight request.
  * @param event Event snapshot observed by the details screen.
  * @param repository Shared event store.
  * @param enabled Whether the event snapshot is current enough to act on.
+ * @param canDelete Whether the event start is still upcoming.
+ * @param onDeleted Returns to the originating screen after successful deletion.
  */
 @Composable
-internal fun CenaEventPublicationActions(event: Event, repository: EventRepository, enabled: Boolean) {
+internal fun CenaEventPublicationActions(
+    event: Event, repository: EventRepository, enabled: Boolean, canDelete: Boolean, onDeleted: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var saving by remember(event.id) { mutableStateOf(false) }
     var failure by remember(event.id) { mutableStateOf<String?>(null) }
+    var confirmDelete by remember(event.id) { mutableStateOf(false) }
     val draft = event.status == EventStatus.DRAFT
     Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)) {
         val updatePublication: () -> Unit = {
@@ -47,11 +54,51 @@ internal fun CenaEventPublicationActions(event: Event, repository: EventReposito
                 }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             PublicationButton("Publish", true, enabled && draft && !saving, updatePublication)
-            PublicationButton("Unpublish", false, enabled && !draft && !saving, updatePublication)
+            PublicationButton("Unpublish", false, enabled && event.status == EventStatus.PUBLISHED && !saving, updatePublication)
+            if (canDelete) {
+                Button(
+                    onClick = { confirmDelete = true },
+                    enabled = enabled && !saving,
+                    modifier = Modifier.widthIn(min = 94.dp).heightIn(min = 46.dp),
+                    shape = CenaTheme.shapes.r4,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CenaTheme.colors.screen, contentColor = CenaTheme.colors.secondaryText,
+                    ),
+                    border = BorderStroke(1.5.dp, CenaTheme.colors.divider),
+                ) { Text("Delete", style = CenaTheme.typography.semiBold15) }
+            }
         }
         failure?.let { Text(it, Modifier.cenaReadStatus(), style = CenaTheme.typography.regular14) }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete event?") },
+            text = { Text("This permanently deletes the event, its assignments, and event availability.") },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            confirmButton = {
+                TextButton(
+                    enabled = enabled && canDelete && !saving,
+                    onClick = {
+                        confirmDelete = false
+                        saving = true
+                        failure = null
+                        scope.launch {
+                            try {
+                                when (repository.removeEvent(event.id)) {
+                                    is RepositoryResult.Success -> onDeleted()
+                                    is RepositoryResult.Failure -> failure = "Could not delete this event"
+                                }
+                            } finally {
+                                saving = false
+                            }
+                        }
+                    },
+                ) { Text("Delete") }
+            },
+        )
     }
 }
 

@@ -23,7 +23,7 @@
         public Event? TransitionTo(EventStatus status) => (Status, status) switch
         {
             (EventStatus.DRAFT, EventStatus.PUBLISHED or EventStatus.CANCELLED) or
-            (EventStatus.PUBLISHED, EventStatus.CANCELLED) =>
+            (EventStatus.PUBLISHED, EventStatus.DRAFT or EventStatus.CANCELLED) =>
                 new Event(Id, TeamId, Title, StartsAt, EndsAt, TimeZone, status, Description, Location),
             _ => null
         };

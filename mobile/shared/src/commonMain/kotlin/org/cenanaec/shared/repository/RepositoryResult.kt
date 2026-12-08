@@ -23,6 +23,10 @@ enum class RepositoryError {
      */
     CONFLICT,
     /**
+     * The acting member's current team role does not permit the operation.
+     */
+    FORBIDDEN,
+    /**
      * A temporary service/storage failure or simulated local outage prevents the operation.
      */
     UNAVAILABLE,

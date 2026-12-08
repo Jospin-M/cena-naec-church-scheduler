@@ -65,7 +65,7 @@ internal class RemoteEvents(private val http: SchedulingHttp, private val direct
      * @param expected Existing editor baseline, or null for creation.
      * @param event Edited event details.
      * @param selections Assignment edits requiring a server-side transaction.
-     * @param editorUserId Local editor identity. The API initializes all newly assigned slots as pending.
+     * @param editorUserId Local editor identity checked against team membership when saving Practice.
      * @return Saved event or a failure returned by the editor endpoint.
      */
     override suspend fun saveEventWithAssignments(
@@ -78,6 +78,7 @@ internal class RemoteEvents(private val http: SchedulingHttp, private val direct
         val method = if (expected == null) HttpMethod.Post else HttpMethod.Put
         return http.request(method, path, buildJsonObject {
             put("event", event.toBody())
+            if (editorUserId != null) put("editorUserId", editorUserId)
             if (expected != null) {
                 put("expected", expected.toBody())
                 put("expectedStatus", expected.status.name)
@@ -103,16 +104,23 @@ internal class RemoteEvents(private val http: SchedulingHttp, private val direct
     }
 
     /**
+     * Returns a published event to draft, preserving its existing assignments.
      * @param id Event identifier.
-     * @return Unsupported because publication cannot be reversed by this API.
+     * @return The draft event or the repository failure. Cancellation propagates.
      */
-    override suspend fun unpublishEvent(id: String): RepositoryResult<Event> = failure(RepositoryError.INVALID_INPUT)
+    override suspend fun unpublishEvent(id: String) = getEvent(id).andThen { event ->
+        if (event.status == EventStatus.DRAFT) RepositoryResult.Success(event)
+        else http.request(HttpMethod.Post, eventPath(event.teamId) + listOf(id, "unpublish")) { it.row().event() }
+    }
 
     /**
+     * Deletes an upcoming event and its dependent scheduling records through the API.
      * @param id Event identifier.
-     * @return Unsupported because this API retains cancelled events.
+     * @return Success after deletion or a typed failure. Cancellation propagates.
      */
-    override suspend fun removeEvent(id: String): RepositoryResult<Unit> = failure(RepositoryError.INVALID_INPUT)
+    override suspend fun removeEvent(id: String) = getEvent(id).andThen { event ->
+        http.request(HttpMethod.Delete, eventPath(event.teamId) + id) { Unit }
+    }
 }
 
 /**

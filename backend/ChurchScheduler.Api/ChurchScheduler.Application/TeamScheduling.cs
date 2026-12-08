@@ -8,7 +8,8 @@ public enum SchedulingResult
 {
     Saved,
     Missing,
-    Conflict
+    Conflict,
+    Forbidden
 }
 
 public interface ITeamScheduling

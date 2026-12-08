@@ -68,7 +68,7 @@ The default identity is `member-1` with the `MEMBER` role. Set `-PcenaApiTeamId=
 
 For iOS, set `CENA_API_BASE_URL` in the Xcode Run scheme to a reachable API origin, using a trusted HTTPS endpoint for devices. The optional `CENA_API_USER_ID`, `CENA_API_TEAM_ID`, and `CENA_API_ROLE` environment variables select the same development session. An unset origin selects the demo.
 
-The remote session covers roster and position reads, team roles, Event List and Event Details, Create/Edit Event with assignment changes, publication, availability, and member scheduling and responses. The Phase 4 API has no account profile writes, email allowlists, unpublish action, or delete endpoints for teams, members, events, positions, or slots. Use the seeded member or leader identity with the local API, which runs without authentication.
+The remote session covers roster and position reads, team roles, Event List and Event Details, Create/Edit Event with assignment changes, publication, upcoming event deletion, availability, and member scheduling and responses. The Phase 4 API has no account profile writes, email allowlists, or general-purpose deletion for teams, members, positions, or slots. Use the seeded member or leader identity with the local API, which runs without authentication.
 
 For a live JVM integration check, set `CENA_LIVE_API_URL` to a seeded development API and run `.\gradlew.bat :shared:jvmTest`. The live test creates scheduling records in that database.
 

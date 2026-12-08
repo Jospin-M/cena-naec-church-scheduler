@@ -1,5 +1,7 @@
 package org.cenanaec.shared.repository.local
 
+import kotlin.time.Clock
+import kotlin.time.Instant
 import org.cenanaec.shared.model.*
 import org.cenanaec.shared.repository.*
 import org.cenanaec.shared.repository.RepositoryError.*
@@ -15,8 +17,12 @@ import org.cenanaec.shared.repository.RepositoryResult.Success
  * @throws IllegalArgumentException if seed identifiers or cross-record references are invalid.
  *
  * @param seed Snapshot graph to copy and validate; defaults to an empty store.
+ * @param now Clock used to determine whether an event is still upcoming.
  */
-class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
+class InMemoryRepositories(
+    seed: LocalRepositoryData = LocalRepositoryData(),
+    private val now: () -> Instant = Clock.System::now,
+) {
     private val store = LocalStore(seed)
 
     /**
@@ -286,7 +292,8 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.
          *
-         * Creates or replaces an event by ID without sending notifications.
+         * Creates or replaces an ordinary event by ID without sending notifications.
+         * Practice requires a Worship leader identity on the editor save path.
          * The team must exist (INVALID_REFERENCE), and an existing event cannot change teams (CONFLICT).
          * The operation is suspending and must not block the caller thread. Expected storage failures
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
@@ -296,6 +303,7 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * @return The stored event, or an expected failure.
          */
         override suspend fun saveEvent(event: Event) = store.write {
+            if (PracticeEventType.matches(event.title)) return@write failed(FORBIDDEN)
             if (event.teamId !in teams) return@write failed(INVALID_REFERENCE)
             if (events[event.id]?.let { it.teamId != event.teamId } == true) return@write failed(CONFLICT)
             saved(event, copy(events = events + (event.id to event)))
@@ -320,7 +328,7 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
          * @param expected Event baseline, or null for a new event.
          * @param event Event details to save.
          * @param selections Slot changes with their previous assignee IDs.
-         * @param editorUserId Optional editor checked against the current team leadership.
+         * @param editorUserId Editor checked against current leadership for Practice and self-assignment.
          * @return The stored event or a typed failure with no partial writes.
          */
         override suspend fun saveEventWithAssignments(
@@ -340,8 +348,12 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
             if (selections.distinctBy { it.positionId to it.slotId }.size != selections.size) {
                 return@write failed(INVALID_INPUT)
             }
+            val editorRole = editorUserId?.let { memberships[event.teamId to it]?.role }
+            if (PracticeEventType.matches(event.title) && !PracticeEventType.isAllowed(event.teamId, editorRole)) {
+                return@write failed(FORBIDDEN)
+            }
             if (selections.isEmpty()) return@write saved(event, copy(events = events + (event.id to event)))
-            val editorIsLeader = editorUserId != null && memberships[event.teamId to editorUserId]?.role == TeamRole.LEADER
+            val editorIsLeader = editorRole == TeamRole.LEADER
             val updated = assignments.toMutableMap()
             for (selection in selections) {
                 if (positions[selection.positionId]?.teamId != event.teamId ||
@@ -409,21 +421,25 @@ class InMemoryRepositories(seed: LocalRepositoryData = LocalRepositoryData()) {
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.
          *
-         * Removes an existing event without silently deleting assignment slots.
-         * Missing events produce NOT_FOUND; referenced events produce CONFLICT.
+         * Atomically removes an upcoming event, its assignments and event-specific declarations.
+         * Missing events produce NOT_FOUND; events with a start before the current time produce CONFLICT.
          * The operation is suspending and must not block the caller thread. Expected storage failures
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
          * propagates; it does not roll back a write already committed before cancellation.
          *
          * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
          *
-         * @param id Event to remove after its assignments have been explicitly removed.
+         * @param id Upcoming event to remove.
          * @return Success(Unit) after removal, or an expected failure.
          */
         override suspend fun removeEvent(id: String) = store.write(id) {
-            if (id !in events) return@write failed(NOT_FOUND)
-            if (assignments.values.any { it.eventId == id }) return@write failed(CONFLICT)
-            saved(Unit, copy(events = events - id))
+            val event = events[id] ?: return@write failed(NOT_FOUND)
+            if (event.startsAt < now()) return@write failed(CONFLICT)
+            saved(Unit, copy(
+                events = events - id,
+                assignments = assignments.filterValues { it.eventId != id },
+                availability = availability.filterValues { it.eventId != id },
+            ))
         }
     }
 

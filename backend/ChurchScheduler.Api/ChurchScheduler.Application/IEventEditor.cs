@@ -8,7 +8,7 @@ public sealed record EditorAssignment(string PositionId, string? SlotId, string?
 /// <summary>Saves the event and assignment edits in a single transaction.</summary>
 public interface IEventEditor
 {
-    /// <summary>Commits all edits together if the baseline and team references are still valid.</summary>
+    /// <summary>Commits all edits together after checking the baseline, team references, and eligibility for Practice.</summary>
     Task<(SchedulingResult Result, Event? Event)> SaveAsync(
-        Event? expected, Event replacement, IReadOnlyList<EditorAssignment> selections, CancellationToken ct);
+        Event? expected, Event replacement, IReadOnlyList<EditorAssignment> selections, string? editorUserId, CancellationToken ct);
 }

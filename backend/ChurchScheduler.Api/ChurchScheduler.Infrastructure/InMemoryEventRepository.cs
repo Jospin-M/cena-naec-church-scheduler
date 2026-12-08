@@ -47,4 +47,18 @@ public sealed class InMemoryEventRepository : IEventRepository
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(events.TryUpdate(replacement.Id, replacement, current));
     }
+
+    /// <summary>Checks team, start time, and snapshot identity before removing the event.</summary>
+    public Task<SchedulingResult> DeleteUpcomingAsync(
+        string teamId, string eventId, DateTimeOffset cutoff, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!events.TryGetValue(eventId, out var current) || current.TeamId != teamId)
+        {
+            return Task.FromResult(SchedulingResult.Missing);
+        }
+
+        var deleted = current.StartsAt >= cutoff && events.TryRemove(new KeyValuePair<string, Event>(eventId, current));
+        return Task.FromResult(deleted ? SchedulingResult.Saved : SchedulingResult.Conflict);
+    }
 }

@@ -173,7 +173,7 @@ class ClientDependencies(
             seed: LocalRepositoryData = LocalRepositoryData(),
             environment: ClientEnvironment = SystemClientEnvironment(),
         ): ClientDependencies {
-            val repositories = InMemoryRepositories(seed)
+            val repositories = InMemoryRepositories(seed, environment::now)
             return ClientDependencies(
                 repositories.users, repositories.teams, repositories.events,
                 repositories.availability, repositories.positions, repositories.assignments,
