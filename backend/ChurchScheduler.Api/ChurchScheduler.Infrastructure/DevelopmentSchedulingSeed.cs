@@ -11,7 +11,8 @@ public static class DevelopmentSchedulingSeed
         await database.Database.ExecuteSqlRawAsync("""
             MERGE teams WITH (HOLDLOCK) AS target
             USING (VALUES ('worship', 'Worship team', 'Music and production for Sunday services'),
-                   ('welcome', 'Welcome team', 'Hospitality and guest support')) AS source ([Id], [Name], [Description])
+                   ('welcome', 'Welcome team', 'Hospitality and guest support'),
+                   ('pastoral', 'Pastoral team', 'Pastoral care and Thursday gatherings')) AS source ([Id], [Name], [Description])
             ON target.[Id] = source.[Id]
             WHEN NOT MATCHED THEN INSERT ([Id], [Name], [Description]) VALUES (source.[Id], source.[Name], source.[Description]);
 
@@ -21,13 +22,15 @@ public static class DevelopmentSchedulingSeed
                    ('worship', 'member-2', 'Jordan Lee', 'MEMBER'),
                    ('worship', 'member-3', 'Taylor Brooks', 'MEMBER'),
                    ('welcome', 'member-1', 'Sam Member', 'MEMBER'),
-                   ('welcome', 'member-4', 'Casey Morgan', 'LEADER')) AS source ([TeamId], [MemberId], [Name], [Role])
+                   ('welcome', 'member-4', 'Casey Morgan', 'LEADER'),
+                   ('pastoral', 'pastoral-leader', 'Morgan Pastor', 'LEADER'),
+                   ('pastoral', 'pastoral-member', 'Jamie Member', 'MEMBER')) AS source ([TeamId], [MemberId], [Name], [Role])
             ON target.[TeamId] = source.[TeamId] AND target.[MemberId] = source.[MemberId]
             WHEN NOT MATCHED THEN INSERT ([TeamId], [MemberId], [Name], [Role]) VALUES (source.[TeamId], source.[MemberId], source.[Name], source.[Role]);
 
             MERGE team_positions WITH (HOLDLOCK) AS target
             USING (VALUES ('worship', 'vocalist', 'Vocalist'), ('worship', 'keys', 'Keyboard'),
-                   ('worship', 'sound', 'Sound technician'), ('welcome', 'greeter', 'Greeter')) AS source ([TeamId], [Id], [Name])
+                   ('worship', 'sound', 'Sound technician'), ('welcome', 'greeter', 'Greeter'), ('pastoral', 'host', 'Host')) AS source ([TeamId], [Id], [Name])
             ON target.[TeamId] = source.[TeamId] AND target.[Id] = source.[Id]
             WHEN NOT MATCHED THEN INSERT ([TeamId], [Id], [Name]) VALUES (source.[TeamId], source.[Id], source.[Name]);
 
