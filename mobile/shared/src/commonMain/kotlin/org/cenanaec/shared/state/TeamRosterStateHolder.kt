@@ -5,10 +5,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.model.User
 import org.cenanaec.shared.repository.RepositoryResult
+import org.cenanaec.shared.repository.map
+import org.cenanaec.shared.repository.remote.RemoteDirectory
 
 /** Profile and role in the selected team. */
 data class RosterPerson(val profile: User, val role: TeamRole)
@@ -23,7 +26,10 @@ data class RosterPerson(val profile: User, val role: TeamRole)
 @OptIn(ExperimentalCoroutinesApi::class)
 class TeamRosterStateHolder(dependencies: ClientDependencies, teamId: String, scope: CoroutineScope) :
     RepositoryStateHolder<List<RosterPerson>>(scope, {
-        dependencies.teams.observeMembers(teamId).flatMapLatest { result ->
+        val remote = dependencies.teams as? RemoteDirectory
+        remote?.observeRoster(teamId)?.let { roster ->
+            roster.map { result -> result.map { members -> members.map { RosterPerson(it.user, it.membership.role) } } }
+        } ?: dependencies.teams.observeMembers(teamId).flatMapLatest { result ->
             when (result) {
                 is RepositoryResult.Failure -> flowOf(result)
                 is RepositoryResult.Success -> {

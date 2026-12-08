@@ -11,6 +11,13 @@ internal data class RemoteMember(val membership: TeamMembership, val user: User)
 
 /** The Phase 4 directory API exposes teams, memberships, display names, and positions. */
 internal class RemoteDirectory(private val http: SchedulingHttp) : TeamRepository, UserRepository, PositionRepository {
+    /**
+     * Observes roster display profiles and roles from the same team endpoint.
+     * @param teamId Team whose roster is requested.
+     * @return Roster snapshots refreshed after writes in the session.
+     */
+    fun observeRoster(teamId: String) = http.observe { roster(teamId) }
+
     /** @return All teams visible to the local API. */
     suspend fun allTeams(): RepositoryResult<List<Team>> =
         http.request(HttpMethod.Get, listOf("teams")) { it.rows().map(JsonObject::team) }
