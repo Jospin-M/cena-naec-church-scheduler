@@ -66,23 +66,10 @@ internal fun EventTimeDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(context, style = CenaTheme.typography.regular14)
-                Row {
-                    listOf("Hour", "Minute", "AM/PM").forEach { label ->
-                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                            Text(label, color = CenaTheme.colors.secondaryText, style = CenaTheme.typography.medium13)
-                        }
-                    }
-                }
-                Box(contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier.fillMaxWidth().height(wheelRowHeight)
-                            .background(CenaTheme.colors.divider, CenaTheme.shapes.r8),
-                    )
-                    Row {
-                        TimeWheel("Hour", hourLabels, hours, hourIndex, Modifier.weight(1f))
-                        TimeWheel("Minute", minuteLabels, minutes, minute, Modifier.weight(1f))
-                        TimeWheel("AM/PM", periodLabels, periods, period, Modifier.weight(1f))
-                    }
+                EventPickerWheels(listOf("Hour", "Minute", "AM/PM")) {
+                    EventPickerWheel("Hour", hourLabels, hours, hourIndex, Modifier.weight(1f))
+                    EventPickerWheel("Minute", minuteLabels, minutes, minute, Modifier.weight(1f))
+                    EventPickerWheel("AM/PM", periodLabels, periods, period, Modifier.weight(1f))
                 }
             }
         },
@@ -94,7 +81,30 @@ internal fun EventTimeDialog(
 }
 
 /**
- * Displays one scrollable time column. A fling or tap centers an item in the shared selection band.
+ * Aligns wheel captions with their columns and draws the shared center selection band.
+ * @param labels Captions in the same order as the wheel columns.
+ * @param wheels Weighted wheel content in the selection band.
+ */
+@Composable
+internal fun EventPickerWheels(labels: List<String>, wheels: @Composable RowScope.() -> Unit) {
+    Row {
+        labels.forEach { label ->
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Text(label, color = CenaTheme.colors.secondaryText, style = CenaTheme.typography.medium13)
+            }
+        }
+    }
+    Box(contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxWidth().height(wheelRowHeight)
+                .background(CenaTheme.colors.divider, CenaTheme.shapes.r8),
+        )
+        Row(content = wheels)
+    }
+}
+
+/**
+ * Displays one scrollable picker column. A fling or tap centers an item in the shared selection band.
  * @param label Screen-reader name of the wheel.
  * @param labels Ordered choices.
  * @param state Scroll position retained for the lifetime of the dialog.
@@ -102,7 +112,7 @@ internal fun EventTimeDialog(
  * @param modifier Width allocation in the picker row.
  */
 @Composable
-private fun TimeWheel(
+internal fun EventPickerWheel(
     label: String,
     labels: List<String>,
     state: LazyListState,
@@ -145,7 +155,7 @@ private fun TimeWheel(
  * @return The nearest visible item's index, or the initial index before layout.
  */
 @Composable
-private fun centeredIndex(state: LazyListState, initialIndex: Int): Int {
+internal fun centeredIndex(state: LazyListState, initialIndex: Int): Int {
     val index by remember(state, initialIndex) {
         derivedStateOf {
             val layout = state.layoutInfo

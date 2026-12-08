@@ -4,11 +4,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -132,6 +130,7 @@ internal fun CenaEventEditor(
     val end = LocalDateTime(date.plus(endDayOffset, DateTimeUnit.DAY), LocalTime.parse(endText))
     val startsAt = start.resolveEditorTime(zone, original?.startsAt)
     val endsAt = end.resolveEditorTime(zone, original?.endsAt)
+    val today = environment.now().toLocalDateTime(zone).date
     val editable = session.canManage(teamId) && !saving
     val canSave = editable && defaultsLoaded && restrictedType?.isAllowed(teamId, editorRole) != false
 
@@ -164,7 +163,9 @@ internal fun CenaEventEditor(
         }
     }
 
-    val saveEnabled = canSave && !resolvingAddress && startsAt != null && endsAt != null && startsAt < endsAt
+    val scheduleUnchanged = original != null && startsAt == original.startsAt && endsAt == original.endsAt
+    val saveEnabled = canSave && !resolvingAddress && startsAt != null && endsAt != null && startsAt < endsAt &&
+        (date >= today || scheduleUnchanged)
     CenaScreen(
         contentPadding = CenaScreenPadding.EventEditor,
         topBar = {
@@ -175,6 +176,10 @@ internal fun CenaEventEditor(
                     "Save", enabled = saveEnabled,
                     onClick = {
                         if (saveEnabled && !saving && !resolvingAddress) {
+                            if (!scheduleUnchanged && date < environment.now().toLocalDateTime(zone).date) {
+                                failure = "Choose a date of today or later."
+                                return@CenaBarAction
+                            }
                             failure = null
                             val description = if (original != null && notes == original.description.orEmpty()) {
                                 original.description
@@ -348,12 +353,13 @@ internal fun CenaEventEditor(
     val dismissInput = { input = null }
     when (input) {
         EventInput.Date -> EventDateDialog(
-            date, onDismiss = dismissInput,
+            date, today, onDismiss = dismissInput,
             isAllowed = { selectedDate ->
                 val candidateStart = LocalDateTime(selectedDate, start.time).resolveEditorTime(zone, original?.startsAt)
                 val candidateEnd = LocalDateTime(selectedDate.plus(endDayOffset, DateTimeUnit.DAY), end.time)
                     .resolveEditorTime(zone, original?.endsAt)
-                candidateStart != null && candidateEnd != null && candidateStart < candidateEnd
+                selectedDate >= environment.now().toLocalDateTime(zone).date &&
+                    candidateStart != null && candidateEnd != null && candidateStart < candidateEnd
             },
             onConfirm = {
                 dateText = it.toString()
@@ -365,7 +371,8 @@ internal fun CenaEventEditor(
             EventInput.Start.label, start.time, "End time: ${homeTime(end)}", dismissInput,
             isAllowed = { time ->
                 val candidate = LocalDateTime(date, time).resolveEditorTime(zone, original?.startsAt)
-                candidate != null && endsAt != null && candidate < endsAt
+                candidate != null && endsAt != null && candidate < endsAt &&
+                    (date >= environment.now().toLocalDateTime(zone).date || candidate == original?.startsAt)
             },
             onConfirm = {
                 startText = it.toString()
@@ -377,7 +384,8 @@ internal fun CenaEventEditor(
             EventInput.End.label, end.time, "Start time: ${homeTime(start)}", dismissInput,
             isAllowed = { time ->
                 val candidate = LocalDateTime(end.date, time).resolveEditorTime(zone, original?.endsAt)
-                candidate != null && startsAt != null && candidate > startsAt
+                candidate != null && startsAt != null && candidate > startsAt &&
+                    (date >= environment.now().toLocalDateTime(zone).date || candidate == original?.endsAt)
             },
             onConfirm = {
                 endText = it.toString()
@@ -446,43 +454,4 @@ private fun EventFormSelection(
 @Composable
 private fun EventFormCaption(label: String) {
     Text(label, color = CenaTheme.colors.inputText, style = CenaTheme.typography.medium13)
-}
-
-/**
- * Edits the date without committing a change that would invalidate the current time range.
- * @param initial Previously confirmed date.
- * @param onDismiss Closes the dialog and discards unconfirmed edits.
- * @param isAllowed Checks that the selected date supports the current times.
- * @param onConfirm Receives the validated date.
- */
-@Composable
-private fun EventDateDialog(
-    initial: LocalDate,
-    onDismiss: () -> Unit,
-    isAllowed: (LocalDate) -> Boolean,
-    onConfirm: (LocalDate) -> Unit,
-) {
-    var value by rememberSaveable { mutableStateOf(initial.toString()) }
-    var error by rememberSaveable { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(EventInput.Date.label) },
-        text = {
-            CenaTextField(value, {
-                value = it
-                error = null
-            }, "YYYY-MM-DD", modifier = Modifier.fillMaxWidth(), errorText = error)
-        },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
-        confirmButton = {
-            TextButton({
-                val selected = runCatching { LocalDate.parse(value.trim()) }.getOrNull()
-                when {
-                    selected == null || selected.year !in 1..9999 -> error = "Enter a date in YYYY-MM-DD format"
-                    !isAllowed(selected) -> error = "The selected times are unavailable on this date"
-                    else -> onConfirm(selected)
-                }
-            }) { Text("Done") }
-        },
-    )
 }
