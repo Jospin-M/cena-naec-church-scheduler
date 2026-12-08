@@ -294,6 +294,29 @@ public sealed class SqlServerSchedulingTests
         };
         using var updated = await client.PutAsJsonAsync($"{eventRoute}/editor", update);
         Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
+        using var published = await client.PostAsync($"{eventRoute}/publish", null);
+        Assert.AreEqual(HttpStatusCode.OK, published.StatusCode);
+        var publishedEdit = update with
+        {
+            Expected = update.Event,
+            ExpectedStatus = "PUBLISHED",
+            Event = update.Event with { Description = "Published Practice notes" }
+        };
+        using var editedPublished = await client.PutAsJsonAsync($"{eventRoute}/editor", publishedEdit);
+        Assert.AreEqual(HttpStatusCode.OK, editedPublished.StatusCode);
+        using var cancelled = await client.PostAsync($"{eventRoute}/cancel", null);
+        Assert.AreEqual(HttpStatusCode.OK, cancelled.StatusCode);
+        using var cancelledEdit = await client.PutAsJsonAsync($"{eventRoute}/editor", publishedEdit with
+        {
+            Expected = publishedEdit.Event,
+            ExpectedStatus = "CANCELLED",
+            Event = publishedEdit.Event with { Description = "Rejected edit" }
+        });
+        Assert.AreEqual(HttpStatusCode.Conflict, cancelledEdit.StatusCode);
+        var afterCancel = await client.GetFromJsonAsync<EventResponse>(eventRoute);
+        Assert.AreEqual("CANCELLED", afterCancel?.Status);
+        Assert.AreEqual("Published Practice notes", afterCancel?.Description);
+
         using var demoted = await client.PutAsJsonAsync(membershipRoute,
             new { Name = "Practice test member", Role = "MEMBER" });
         Assert.AreEqual(HttpStatusCode.OK, demoted.StatusCode);

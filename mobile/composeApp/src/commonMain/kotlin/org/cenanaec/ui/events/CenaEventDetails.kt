@@ -15,6 +15,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.AvailabilityStatus
 import org.cenanaec.shared.model.Event
+import org.cenanaec.shared.model.EventStatus
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.state.*
 import org.cenanaec.ui.components.CenaAssignmentAvailability
@@ -55,7 +56,7 @@ fun CenaEventDetails(
     val presentation = state.toReadPresentation()
     CenaScreen(topBar = {
         val event = if (presentation is ReadPresentation.Content) presentation.data.event else null
-        val edit = if (onEdit != null && event != null && session.canManage(event.teamId)) {
+        val edit = if (onEdit != null && event != null && session.canEdit(event)) {
             CenaBarAction("Edit", { onEdit(event) })
         } else {
             null
@@ -77,6 +78,9 @@ fun CenaEventDetails(
                     EventReadMessage("This event is no longer available")
                 } else {
                     EventHeader(event)
+                    if (event.status == EventStatus.CANCELLED) {
+                        EventReadMessage("Cancelled event. Editing is unavailable.")
+                    }
                     if (status is SnapshotStatus.Failed) EventReadMessage("Could not refresh event details") { holder.refresh() }
                     Text("Assignments", Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)
                         .semantics { heading() }, color = CenaTheme.colors.rosterText, style = CenaTheme.typography.bold16)

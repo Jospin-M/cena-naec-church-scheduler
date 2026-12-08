@@ -106,7 +106,9 @@ class CenaNavigationState(initialSession: FakeNavigationSession) {
             CenaLeaderAction.EditEvent -> {
                 val selected = (currentEntry.route as CenaRoute.EventDetails).event
                 if (event != null && (event.id != selected.id || event.teamId != selected.teamId)) return false
-                CenaRoute.EventEditor(event ?: selected)
+                val latest = event ?: selected
+                if (!session.canEdit(latest)) return false
+                CenaRoute.EventEditor(latest)
             }
             CenaLeaderAction.ManageTeam -> CenaRoute.ManageTeam
             CenaLeaderAction.ManageRoles -> CenaRoute.ManageRoles
@@ -137,6 +139,7 @@ class CenaNavigationState(initialSession: FakeNavigationSession) {
         val route = currentEntry.route
         return when (action) {
             CenaLeaderAction.NewEvent -> route == CenaRoute.Root(CenaDestination.Schedule)
+            CenaLeaderAction.EditEvent -> route is CenaRoute.EventDetails && session.canEdit(route.event)
             CenaLeaderAction.ManageTeam -> route == CenaRoute.Root(CenaDestination.Settings)
             CenaLeaderAction.ManageRoles -> route == CenaRoute.ManageTeam
             else -> route is CenaRoute.EventDetails && session.canManage(route.event.teamId)
