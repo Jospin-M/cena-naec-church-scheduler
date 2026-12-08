@@ -34,11 +34,4 @@ data class FakeNavigationSession(val userId: String, val teamId: String, val rol
      * @return True only for a leader acting within the active team.
      */
     fun canManage(targetTeamId: String = teamId): Boolean = role == TeamRole.LEADER && targetTeamId == teamId
-
-    /**
-     * Checks whether the event's lifecycle and team allow the editor to open.
-     * @param event Current event snapshot from the details screen.
-     * @return True for leaders of the owning team when the event is a draft or published.
-     */
-    fun canEdit(event: Event): Boolean = event.status != EventStatus.CANCELLED && canManage(event.teamId)
 }

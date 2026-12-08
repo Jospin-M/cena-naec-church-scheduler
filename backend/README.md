@@ -35,7 +35,7 @@ $env:ASPNETCORE_ENVIRONMENT = 'Development'
 dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --no-launch-profile -- --seed
 ```
 
-The seed reuses the mobile demo's Worship team, Alex, Sam, Sunday services, Vocalist position, and filled and unfilled slots. It adds a second team, a cancelled rehearsal, and examples of each assignment response. The first run places services in upcoming weeks in Edmonton. Reruns preserve existing rows and dates.
+The seed reuses the mobile demo's Worship team, Alex, Sam, Sunday services, Vocalist position, and filled and unfilled slots. It adds a second team, a draft rehearsal, and examples of each assignment response. The first run places services in upcoming weeks in Edmonton. Reruns preserve existing rows and dates.
 
 This starts the API and prints its listening URLs. The HTTPS profile normally listens on https://localhost:7264. Use the bundled [HTTP requests](ChurchScheduler.Api/ChurchScheduler.Api/ChurchScheduler.Api.http) to create a team, create an event, and then get, list, and update that event. Copy the created event ID into `@eventId` for the get and update requests. Stop the server with Ctrl+C.
 
@@ -87,7 +87,7 @@ Thursday of Transformation is reserved for leaders of the `pastoral` team. Apply
 | --- | --- | --- |
 | Team Roster and Manage Team | Team `GET /members`, `PUT /members/{memberId}` | Member ID, name and role (`LEADER` or `MEMBER`) |
 | Manage Team positions | Team `GET /positions`, `POST /positions` | Position ID and name |
-| Event publication | Event `POST /publish`, `POST /unpublish`, `POST /cancel` | Updated event |
+| Event publication | Event `POST /publish`, `POST /unpublish` | Updated event |
 | Event deletion | `DELETE /teams/{teamId}/events/{eventId}` | `204` for an upcoming event and its assignments and availability, `409` once it has started |
 | Event Details availability | Event `GET /availability`, `PUT /availability/{memberId}` | Status (`AVAILABLE` or `UNAVAILABLE`) |
 | Clear availability | Event `DELETE /availability/{memberId}` | Clears the member's event declaration |
@@ -97,7 +97,7 @@ Thursday of Transformation is reserved for leaders of the `pastoral` team. Apply
 | Assignment response | Event `PUT /assignments/{id}/response` | Current `memberId` and `response` (`CONFIRMED` or `DECLINED`) |
 | My Schedule | `GET /members/{memberId}/schedule` | The member's assignments on published events across teams |
 
-Drafts may be published or cancelled. Published events may be edited, returned to draft, or cancelled. Unpublishing removes the event from My Schedule and preserves its assignments. Cancellation is terminal and blocks edits, availability changes, and assignment writes. Cancelled events remain in the team event list and leave My Schedule. Availability is advisory, with an absent record representing unknown availability. Multiple slots may use the same position. Reassigning a slot resets its response to pending. Members may update their response while the event is published.
+Events are either draft or published. Unpublishing removes an event from My Schedule and preserves its assignments. Leaders use Delete to remove upcoming events and their dependent records. The migration converts former cancelled events to drafts and preserves their assignments and availability. Availability is advisory, with an absent record representing unknown availability. Multiple slots may use the same position. Reassigning a slot resets its response to pending. Members may update their response while the event is published.
 
 Try the workflow locally by creating a team, adding a member and position, creating and editing a draft, recording availability, and assigning the member. Publish the event, submit a response, and read the event's assignments and the member's schedule. Restart the API with the same connection string to check persistence. The SQL Server integration test also exercises duplicate writes, cross-team references, invalid transitions, reassignment, and rollback after a constraint failure.
 

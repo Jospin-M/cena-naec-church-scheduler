@@ -68,11 +68,6 @@ public sealed class SqlServerAssignmentScheduling(SchedulingDbContext database) 
             return SchedulingResult.Missing;
         }
 
-        if (status == Event.EventStatus.CANCELLED)
-        {
-            return SchedulingResult.Conflict;
-        }
-
         var result = await change(status.Value);
         if (result == SchedulingResult.Saved)
         {

@@ -132,7 +132,7 @@ internal fun CenaEventEditor(
     val end = LocalDateTime(date.plus(endDayOffset, DateTimeUnit.DAY), LocalTime.parse(endText))
     val startsAt = start.resolveEditorTime(zone, original?.startsAt)
     val endsAt = end.resolveEditorTime(zone, original?.endsAt)
-    val editable = !saving && (original?.let(session::canEdit) ?: session.canManage(teamId))
+    val editable = session.canManage(teamId) && !saving
     val canSave = editable && defaultsLoaded && restrictedType?.isAllowed(teamId, editorRole) != false
 
     val addressLookup = dependencies.eventAddresses
