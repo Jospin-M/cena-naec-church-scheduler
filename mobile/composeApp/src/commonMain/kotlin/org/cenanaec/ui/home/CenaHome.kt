@@ -66,7 +66,11 @@ fun CenaHomeContent(
     CenaScreen(modifier, CenaScreenPadding.Home, windowInsets = windowInsets) {
         Column(verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s14)) {
             Box(Modifier.fillMaxWidth().height(46.dp), contentAlignment = Alignment.Center) {
-                Image(painterResource(Res.drawable.chu32_home_logo), "CENA | NAEC", Modifier.size(178.dp, 46.dp))
+                // The 3× export has 38 more transparent pixels on the right than on the left.
+                Image(
+                    painterResource(Res.drawable.chu32_home_logo), "CENA | NAEC",
+                    Modifier.absoluteOffset(x = (19f / 3).dp).size(178.dp, 46.dp),
+                )
             }
             CenaReadContent(
                 state.toReadPresentation(),
