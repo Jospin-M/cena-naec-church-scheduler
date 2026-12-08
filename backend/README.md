@@ -1,18 +1,32 @@
 # Scheduling API
 
-The .NET 10 backend stores teams, members, events, positions, availability, and assignments in PostgreSQL. The Kotlin Multiplatform client can connect to the local API or use its demo repositories. Run the unauthenticated API locally.
+The .NET 10 backend stores teams, members, events, positions, availability, and assignments in SQL Server. The Kotlin Multiplatform client can connect to the local API or use its demo repositories. Run the unauthenticated API locally.
 
 ## Run locally
 
 From the repository root in PowerShell, run:
 
 ```powershell
-$env:ConnectionStrings__Scheduling = 'Host=localhost;Database=cena_scheduling;Username=YOUR_LOCAL_ROLE;Password=YOUR_LOCAL_PASSWORD'
+$env:ConnectionStrings__Scheduling = 'Server=.;Database=cena_scheduling;Integrated Security=True;Encrypt=True;TrustServerCertificate=True'
 dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --no-launch-profile -- --migrate
 dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --launch-profile https
 ```
 
-Use a running local PostgreSQL server and a role that can create the schema. Create the database beforehand if the role lacks database creation permission.
+Use a running SQL Server 2022 or later Database Engine. The example uses Windows Authentication on the local default instance and trusts its development certificate. For a named instance, substitute its name in both the connection string and SSMS. The migration identity needs permission to create the database and schema. If it lacks database creation permission, have an administrator create the empty database first.
+
+### Inspect the database in SSMS 22
+
+1. Open SSMS and connect Object Explorer to **Database Engine**. Use **.** as the server name for the local default instance and **Windows Authentication**.
+2. Under **Connection Security**, keep **Mandatory** encryption. For a local self-signed development certificate, enable **Trust server certificate**. For a remote server, use its trusted certificate.
+3. After running the migration or seed command, refresh **Databases**, expand **cena_scheduling → Tables**, and open **New Query**. Select `cena_scheduling` in the database dropdown and run:
+
+```sql
+SELECT DB_NAME() AS current_database;
+SELECT [MigrationId] FROM dbo.__EFMigrationsHistory;
+SELECT [Id], [Title], [Status], [StartsAt] FROM dbo.events ORDER BY [StartsAt], [Id];
+```
+
+[Microsoft SSMS connection guide](https://learn.microsoft.com/en-us/ssms/quickstarts/ssms-connect)
 
 To populate a development database with fictional teams and scheduling scenarios, run:
 
@@ -31,7 +45,7 @@ Run the following from the repository root to compile the solution and run the D
 dotnet test backend/ChurchScheduler.Api/ChurchScheduler.Api.slnx
 ```
 
-Set `CENA_POSTGRES_TEST_CONNECTION` to a dedicated disposable database to include the PostgreSQL integration test. It applies migrations and leaves uniquely named test records in that database.
+Set `CENA_SQLSERVER_TEST_CONNECTION` to a dedicated disposable database to include the SQL Server integration test. It applies migrations and leaves uniquely named test records in that database.
 
 ## Event address autocomplete
 
@@ -67,7 +81,7 @@ Team routes below are relative to `/teams/{teamId}`. Event routes are relative t
 
 Practice is reserved for leaders of the `worship` team. Use an editor route and include `editorUserId` for a Practice write. The API checks the persisted role in `team_members`, keyed by team ID and member ID, and returns `403` when that relationship does not grant eligibility. The local unauthenticated API uses the supplied development identity.
 
-Thursday of Transformation is reserved for leaders of the `pastoral` team. Apply the migrations before running the updated API. The editor uses the persisted leader role, and a PostgreSQL trigger enforces eligibility for inserts and changes to the event type or owning team. Existing events retain their titles and remain readable.
+Thursday of Transformation is reserved for leaders of the `pastoral` team. Apply the migrations before running the updated API. The editor uses the persisted leader role, and a SQL Server trigger enforces eligibility for inserts and changes to the event type or owning team. Existing events retain their titles and remain readable.
 
 | Screen or workflow | Request | Body fields or returned data |
 | --- | --- | --- |
@@ -85,7 +99,7 @@ Thursday of Transformation is reserved for leaders of the `pastoral` team. Apply
 
 Drafts may be published or cancelled. Published events may be edited, returned to draft, or cancelled. Unpublishing removes the event from My Schedule and preserves its assignments. Cancellation is terminal and blocks edits, availability changes, and assignment writes. Cancelled events remain in the team event list and leave My Schedule. Availability is advisory, with an absent record representing unknown availability. Multiple slots may use the same position. Reassigning a slot resets its response to pending. Members may update their response while the event is published.
 
-Try the workflow locally by creating a team, adding a member and position, creating and editing a draft, recording availability, and assigning the member. Publish the event, submit a response, and read the event's assignments and the member's schedule. Restart the API with the same connection string to check persistence. The PostgreSQL integration test also exercises duplicate writes, cross-team references, invalid transitions, reassignment, and rollback after a constraint failure.
+Try the workflow locally by creating a team, adding a member and position, creating and editing a draft, recording availability, and assigning the member. Publish the event, submit a response, and read the event's assignments and the member's schedule. Restart the API with the same connection string to check persistence. The SQL Server integration test also exercises duplicate writes, cross-team references, invalid transitions, reassignment, and rollback after a constraint failure.
 
 ### Look up an event's assignments in PowerShell
 
@@ -115,14 +129,14 @@ Restart the development API from the same PowerShell session that supplied its d
 
 - The API owns the HTTP DTOs. `EventWriteRequest` is a record with nullable input fields so the endpoint can detect missing data. Description and location may remain null after validation. The endpoint resolves the zone ID to a `TimeZoneInfo`, and `EventResponse` exposes the identifier again.
 - Application depends on Domain and defines the repository interfaces. Infrastructure implements those interfaces. API registers the implementations and handles status codes. Domain has no project, framework, or package references.
-- The API uses a scoped EF Core context. PostgreSQL enforces the team foreign key and the event duration check. An event replacement compares against PostgreSQL's `xmin` row version from the original read.
+- The API uses a scoped EF Core context. SQL Server enforces the team foreign key and the event duration check. An event replacement compares against SQL Server's `rowversion` from the original read.
 - The create endpoint validates the JSON and passes request cancellation through to the repositories. The use case checks that the team exists, creates the domain event, and awaits the insert. The endpoint maps the saved event to the response DTO and returns `201` with a GET URL.
-- PostgreSQL filters and sorts team events before EF Core materializes them. The database stores the start and end as UTC instants, with separate offset minutes to retain the original API representation and a zone ID for local scheduling rules.
+- SQL Server filters and sorts team events before EF Core materializes them. The database stores the start and end as UTC instants, with separate offset minutes to retain the original API representation and a zone ID for local scheduling rules.
 - `RequestTimingMiddleware` starts a stopwatch before calling the next delegate. Its response-completion callback logs the final status, elapsed time, and trace ID. The API reads `RequestTiming:Enabled` from configuration at startup. Set `RequestTiming__Enabled=false` in the environment to disable it.
 
-## Upcoming events benchmark
+## Historical PostgreSQL benchmark
 
-Run `psql -X -d cena_scheduling -f backend/benchmark-upcoming-events.sql` against a migrated development database. Use the same host, port, and user as your API connection. The script uses temporary tables, loads 120,000 synthetic events, and prints a representative execution plan and 30 measured samples per variant after five warm-ups. The cutoff returned 841 events from the 60,000-event team.
+Run `psql -X -d cena_scheduling -f backend/benchmark-upcoming-events.sql` against a PostgreSQL database on the pre-migration branch. Use the same host, port, and user as your API connection. The script uses temporary tables, loads 120,000 synthetic events, and prints a representative execution plan and 30 measured samples per variant after five warm-ups. The cutoff returned 841 events from the 60,000-event team.
 
 | Local PostgreSQL 17 plan | Median execution time | p95 execution time |
 | --- | ---: | ---: |
@@ -130,3 +144,7 @@ Run `psql -X -d cena_scheduling -f backend/benchmark-upcoming-events.sql` agains
 | Composite team, start time and event ID index | 0.365 ms | 0.413 ms |
 
 The composite index let PostgreSQL scan the matching range in display order. The baseline plan filtered 59,159 rows and sorted the result. These are database execution times from a synthetic temporary-table workload. The experiment did not measure the index's write overhead or API latency.
+
+## Existing PostgreSQL records
+
+The SQL Server migration creates a fresh schema and records its own migration history. It does not copy PostgreSQL data. For retained records, rehearse a consistent PostgreSQL export and staging import, preserve IDs and event offsets, load parent tables before dependents, and validate counts and values before switching the API. SQL Server generates fresh row versions. Existing restricted Pastoral event titles require a reviewed import procedure that preserves history and restores trigger enforcement before reopening writes.
