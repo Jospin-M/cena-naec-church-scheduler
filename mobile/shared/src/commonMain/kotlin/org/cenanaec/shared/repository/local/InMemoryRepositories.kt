@@ -1,8 +1,8 @@
 package org.cenanaec.shared.repository.local
 
-import kotlin.time.Clock
 import kotlin.time.Instant
 import org.cenanaec.shared.model.*
+import org.cenanaec.shared.platform.system.SystemClientEnvironment
 import org.cenanaec.shared.repository.*
 import org.cenanaec.shared.repository.RepositoryError.*
 import org.cenanaec.shared.repository.RepositoryResult.Success
@@ -21,7 +21,7 @@ import org.cenanaec.shared.repository.RepositoryResult.Success
  */
 class InMemoryRepositories(
     seed: LocalRepositoryData = LocalRepositoryData(),
-    private val now: () -> Instant = Clock.System::now,
+    private val now: () -> Instant = SystemClientEnvironment()::now,
 ) {
     private val store = LocalStore(seed)
 
