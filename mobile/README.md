@@ -56,7 +56,7 @@ The provisional application ID is `org.cenanaec.app`; confirm it before publishi
 
 ### Connect to the scheduling API
 
-Start PostgreSQL, then run the backend development seed and the **http** launch profile. The Android debug build defaults to `http://10.0.2.2:5196`, which routes emulator requests to the host machine. See [backend setup and seed instructions](../backend/README.md).
+Start SQL Server, then run the backend development seed and the **http** launch profile. The Android debug build defaults to `http://10.0.2.2:5196`, which routes emulator requests to the host machine. See [backend setup and seed instructions](../backend/README.md).
 
 To open leader workflows with the seeded Worship team, install from the `mobile` directory:
 
