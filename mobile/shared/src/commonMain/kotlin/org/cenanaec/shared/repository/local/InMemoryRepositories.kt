@@ -293,7 +293,7 @@ class InMemoryRepositories(
          * Executes the repository operation against this bundle's isolated in-memory store.
          *
          * Creates or replaces an ordinary event by ID without sending notifications.
-         * Practice requires a Worship leader identity on the editor save path.
+         * Restricted types require an eligible team leader identity on the editor save path.
          * The team must exist (INVALID_REFERENCE), and an existing event cannot change teams (CONFLICT).
          * The operation is suspending and must not block the caller thread. Expected storage failures
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
@@ -303,7 +303,7 @@ class InMemoryRepositories(
          * @return The stored event, or an expected failure.
          */
         override suspend fun saveEvent(event: Event) = store.write {
-            if (PracticeEventType.matches(event.title)) return@write failed(FORBIDDEN)
+            if (RestrictedEventType.forTitle(event.title) != null) return@write failed(FORBIDDEN)
             if (event.teamId !in teams) return@write failed(INVALID_REFERENCE)
             if (events[event.id]?.let { it.teamId != event.teamId } == true) return@write failed(CONFLICT)
             saved(event, copy(events = events + (event.id to event)))
@@ -328,7 +328,7 @@ class InMemoryRepositories(
          * @param expected Event baseline, or null for a new event.
          * @param event Event details to save.
          * @param selections Slot changes with their previous assignee IDs.
-         * @param editorUserId Editor checked against current leadership for Practice and self-assignment.
+         * @param editorUserId Editor checked against current leadership for restricted types and self-assignment.
          * @return The stored event or a typed failure with no partial writes.
          */
         override suspend fun saveEventWithAssignments(
@@ -349,7 +349,7 @@ class InMemoryRepositories(
                 return@write failed(INVALID_INPUT)
             }
             val editorRole = editorUserId?.let { memberships[event.teamId to it]?.role }
-            if (PracticeEventType.matches(event.title) && !PracticeEventType.isAllowed(event.teamId, editorRole)) {
+            if (RestrictedEventType.forTitle(event.title)?.isAllowed(event.teamId, editorRole) == false) {
                 return@write failed(FORBIDDEN)
             }
             if (selections.isEmpty()) return@write saved(event, copy(events = events + (event.id to event)))

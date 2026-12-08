@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.*
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.Event
-import org.cenanaec.shared.model.PracticeEventType
+import org.cenanaec.shared.model.RestrictedEventType
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.RepositoryError
 import org.cenanaec.shared.repository.RepositoryResult
@@ -51,7 +51,7 @@ private enum class EventInput(val label: String) {
     Date("Date"), Start("Start Time"), End("End Time"),
 }
 
-private val eventTypes = listOf("Church Service", "Tuesday of Impact", "Thursday of Transformation")
+private val eventTypes = listOf("Church Service", "Tuesday of Impact")
 
 /**
  * Creates a draft in the device zone or edits an existing event in its saved zone.
@@ -102,9 +102,9 @@ internal fun CenaEventEditor(
     val rosterHolder = remember(dependencies, teamId, scope) { TeamRosterStateHolder(dependencies, teamId, scope) }
     DisposableEffect(rosterHolder) { onDispose { rosterHolder.close() } }
     val roster by rosterHolder.state.collectAsState()
-    val editorRole = roster.data?.firstOrNull { it.profile.id == session.userId }?.role
-    val canSavePractice = roster.error == null && PracticeEventType.isAllowed(teamId, editorRole)
-    val isPractice = PracticeEventType.matches(title)
+    val editorRole = roster.data?.takeIf { roster.error == null }
+        ?.firstOrNull { it.profile.id == session.userId }?.role
+    val restrictedType = RestrictedEventType.forTitle(title)
     val positions by remember(dependencies, teamId) { dependencies.positions.observePositions(teamId) }
         .collectAsState(initial = null)
     var defaultsLoaded by rememberSaveable { mutableStateOf(original != null) }
@@ -127,7 +127,7 @@ internal fun CenaEventEditor(
     val startsAt = start.resolveEditorTime(zone, original?.startsAt)
     val endsAt = end.resolveEditorTime(zone, original?.endsAt)
     val editable = session.canManage(teamId) && !saving
-    val canSave = editable && defaultsLoaded && (!isPractice || canSavePractice)
+    val canSave = editable && defaultsLoaded && restrictedType?.isAllowed(teamId, editorRole) != false
 
     val addressLookup = dependencies.eventAddresses
     var addressFocused by remember { mutableStateOf(false) }
@@ -177,7 +177,7 @@ internal fun CenaEventEditor(
                             scope.launch {
                                 try {
                                     val result = when {
-                                        isPractice || selections.isNotEmpty() ->
+                                        restrictedType != null || selections.isNotEmpty() ->
                                             dependencies.events.saveEventWithAssignments(original, event, selections, session.userId)
                                         original == null -> dependencies.events.saveEvent(event)
                                         else -> dependencies.events.updateEvent(original, event)
@@ -188,7 +188,7 @@ internal fun CenaEventEditor(
                                             RepositoryError.NOT_FOUND -> "This event is no longer available"
                                             RepositoryError.CONFLICT -> "This event changed. Reopen it to make edits."
                                             RepositoryError.INVALID_REFERENCE -> "An assignment option is no longer available"
-                                            RepositoryError.FORBIDDEN -> "Only Worship team leaders can save a Practice event"
+                                            RepositoryError.FORBIDDEN -> "Your team role does not allow this event type"
                                             else -> "Could not save event. Try again."
                                         }
                                     }
@@ -210,7 +210,9 @@ internal fun CenaEventEditor(
                     expanded = editable && eventTypeExpanded,
                     onDismissRequest = { eventTypeExpanded = false },
                 ) {
-                    val availableTypes = if (canSavePractice) eventTypes + PracticeEventType.TITLE else eventTypes
+                    val availableTypes = eventTypes + RestrictedEventType.entries
+                        .filter { it.isAllowed(teamId, editorRole) }
+                        .map { it.title }
                     availableTypes.forEach { eventType ->
                         DropdownMenuItem(
                             text = { Text(eventType, style = CenaTheme.typography.regular14) },

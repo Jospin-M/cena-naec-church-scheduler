@@ -65,7 +65,7 @@ internal class RemoteEvents(private val http: SchedulingHttp, private val direct
      * @param expected Existing editor baseline, or null for creation.
      * @param event Edited event details.
      * @param selections Assignment edits requiring a server-side transaction.
-     * @param editorUserId Local editor identity checked against team membership when saving Practice.
+     * @param editorUserId Local editor identity checked against team membership for restricted event types.
      * @return Saved event or a failure returned by the editor endpoint.
      */
     override suspend fun saveEventWithAssignments(

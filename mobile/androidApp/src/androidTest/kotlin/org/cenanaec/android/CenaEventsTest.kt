@@ -167,7 +167,7 @@ class CenaEventsTest {
         compose.onNodeWithText("Upcoming").assertIsSelected()
     }
 
-    /** A stored Worship leader can select Practice and save it without choosing assignees. */
+    /** A Worship leader can save Practice, and the dropdown excludes the Pastoral event type. */
     @Test
     fun worshipLeaderCanCreatePractice() {
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
@@ -179,6 +179,7 @@ class CenaEventsTest {
         compose.onNodeWithText("Church Service").performClick()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         compose.onNodeWithText("Practice").assertIsDisplayed()
+        compose.onNodeWithText("Thursday of Transformation").assertDoesNotExist()
         File(context.getExternalFilesDir(null), "worship-practice-dropdown.png").outputStream().use {
             compose.onNode(isPopup()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
@@ -187,7 +188,7 @@ class CenaEventsTest {
         compose.onNodeWithText("Practice").assertIsDisplayed()
     }
 
-    /** A leader in another team sees the ordinary event types in the same editor. */
+    /** A leader in another team sees the ordinary choices without either restricted event type. */
     @Test
     fun otherTeamLeaderDoesNotSeePractice() {
         val seed = DemoRepositoryData.create()
@@ -202,8 +203,33 @@ class CenaEventsTest {
         compose.onNodeWithText("+ New Event").performClick()
         compose.onNodeWithText("Church Service").performClick()
         compose.onNodeWithText("Tuesday of Impact").assertIsDisplayed()
-        compose.onNodeWithText("Thursday of Transformation").assertIsDisplayed()
+        compose.onNodeWithText("Thursday of Transformation").assertDoesNotExist()
         compose.onNodeWithText("Practice").assertDoesNotExist()
+    }
+
+    /** A stored Pastoral leader can choose and save Thursday of Transformation without selecting assignees. */
+    @Test
+    fun pastoralLeaderCanCreateThursdayOfTransformation() {
+        val seed = DemoRepositoryData.create()
+        val team = Team("pastoral", "Pastoral")
+        val leader = FakeNavigationSession("leader-1", team.id, TeamRole.LEADER)
+        val dependencies = ClientDependencies.local(seed.copy(
+            teams = seed.teams + team,
+            memberships = seed.memberships + TeamMembership(leader.userId, team.id, TeamRole.LEADER),
+        ))
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        compose.onNodeWithText("Save").assertIsEnabled()
+        compose.onNodeWithText("Church Service").performClick()
+        compose.onNodeWithText("Practice").assertDoesNotExist()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "pastoral-event-type-dropdown.png").outputStream().use {
+            compose.onNode(isPopup()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Thursday of Transformation").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Thursday of Transformation").assertIsDisplayed()
     }
 
     /** Saves edits to a published event and discards pending details and assignment changes on Cancel. */
@@ -258,7 +284,7 @@ class CenaEventsTest {
         File(context.getExternalFilesDir(null), "event-type-dropdown.png").outputStream().use {
             compose.onNode(isPopup()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
-        compose.onNodeWithText("Thursday of Transformation").performClick()
+        compose.onNodeWithText("Tuesday of Impact").performClick()
         compose.onNodeWithText("10:00 AM").performClick()
         compose.onNodeWithContentDescription("AM/PM").performTouchInput { swipeUp() }
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "PM"))
@@ -278,7 +304,7 @@ class CenaEventsTest {
         compose.onNodeWithContentDescription("Location").performTextInput("Choir room")
         compose.onNodeWithContentDescription("Notes").performTextInput("Bring sheet music")
         compose.onNodeWithText("Save").performClick()
-        compose.onNodeWithText("Thursday of Transformation").performClick()
+        compose.onNodeWithText("Tuesday of Impact").performClick()
         compose.onNodeWithText("Choir room").assertIsDisplayed()
         compose.onNodeWithText("Bring sheet music").assertIsDisplayed()
         compose.onNodeWithText("10:00 AM – 11:30 AM").assertIsDisplayed()
