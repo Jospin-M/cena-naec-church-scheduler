@@ -98,6 +98,8 @@ public sealed class PostgresSchedulingTests
         await VerifyAssignmentWorkflowAsync(restartedClient, teamRoute, eventRoute);
         await VerifyUpcomingDeletionAsync(restartedClient, teamRoute);
         await VerifyPracticeEligibilityAsync(restartedClient);
+        await VerifyThursdayEligibilityAsync(restartedClient, staleScope.ServiceProvider
+            .GetRequiredService<SchedulingDbContext>());
         await VerifyCrossTeamRollbackAsync(restartedClient, staleScope.ServiceProvider
             .GetRequiredService<SchedulingDbContext>(), teamId, eventId);
         var seedSlots = await restartedClient.GetFromJsonAsync<AssignmentDetails[]>(
@@ -297,6 +299,64 @@ public sealed class PostgresSchedulingTests
         Assert.AreEqual(HttpStatusCode.OK, demoted.StatusCode);
         using var forbidden = await client.PutAsJsonAsync($"{eventRoute}/editor", update with { Expected = update.Event });
         Assert.AreEqual(HttpStatusCode.Forbidden, forbidden.StatusCode);
+    }
+
+    /// <summary>Checks the editor and direct database writes against Pastoral leadership.</summary>
+    private static async Task VerifyThursdayEligibilityAsync(HttpClient client, SchedulingDbContext database)
+    {
+        const string pastoralEvents = "/teams/pastoral/events";
+        using var team = await client.PostAsJsonAsync("/teams", new CreateTeamRequest("pastoral", "Pastoral"));
+        Assert.IsTrue(team.StatusCode is HttpStatusCode.Created or HttpStatusCode.Conflict);
+
+        var leaderId = $"pastoral-leader-{Guid.NewGuid():N}";
+        using var membership = await client.PutAsJsonAsync($"/teams/pastoral/members/{leaderId}",
+            new { Name = "Pastoral test leader", Role = "LEADER" });
+        Assert.AreEqual(HttpStatusCode.OK, membership.StatusCode);
+        var start = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeSeconds());
+        var request = new EventWriteRequest("Thursday of Transformation", start, start.AddHours(1), "UTC");
+
+        using var worship = await client.PostAsJsonAsync("/teams/worship/events/editor",
+            new { Event = request, EditorUserId = "leader-1" });
+        Assert.AreEqual(HttpStatusCode.Forbidden, worship.StatusCode);
+        using var wrongTeam = await client.PostAsJsonAsync("/teams/worship/events/editor",
+            new { Event = request, EditorUserId = leaderId });
+        Assert.AreEqual(HttpStatusCode.Forbidden, wrongTeam.StatusCode);
+        using var direct = await client.PostAsJsonAsync(pastoralEvents, request);
+        Assert.AreEqual(HttpStatusCode.Forbidden, direct.StatusCode);
+        using var created = await client.PostAsJsonAsync($"{pastoralEvents}/editor",
+            new { Event = request, EditorUserId = leaderId });
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var saved = await created.Content.ReadFromJsonAsync<EventResponse>();
+        Assert.IsNotNull(saved);
+
+        using var ordinary = await client.PostAsJsonAsync(pastoralEvents, request with { Title = "Ordinary event" });
+        var ordinaryEvent = await ordinary.Content.ReadFromJsonAsync<EventResponse>();
+        Assert.IsNotNull(ordinaryEvent);
+        const string alternateTitle = "\tTHURSDAY OF TRANSFORMATION ";
+        var updateError = await Assert.ThrowsExactlyAsync<PostgresException>(() =>
+            database.Database.ExecuteSqlInterpolatedAsync(
+                $"""UPDATE events SET "Title" = {alternateTitle} WHERE "Id" = {ordinaryEvent.Id}"""));
+        Assert.AreEqual(PostgresErrorCodes.InsufficientPrivilege, updateError.SqlState);
+
+        var newId = Guid.NewGuid().ToString("N");
+        var insertError = await Assert.ThrowsExactlyAsync<PostgresException>(() =>
+            database.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO events ("Id", "TeamId", "Title", "StartsAt", "EndsAt", "StartOffsetMinutes",
+                                    "EndOffsetMinutes", "TimeZoneId", "Status")
+                VALUES ({newId}, 'pastoral', {request.Title}, {start}, {start.AddHours(1)}, 0, 0, 'UTC', 'DRAFT')
+                """));
+        Assert.AreEqual(PostgresErrorCodes.InsufficientPrivilege, insertError.SqlState);
+
+        var eventRoute = $"{pastoralEvents}/{saved.Id}";
+        var update = new { Event = request with { Location = "Sanctuary" }, Expected = request,
+            ExpectedStatus = "DRAFT", EditorUserId = leaderId };
+        using var allowed = await client.PutAsJsonAsync($"{eventRoute}/editor", update);
+        Assert.AreEqual(HttpStatusCode.OK, allowed.StatusCode);
+        using var demoted = await client.PutAsJsonAsync($"/teams/pastoral/members/{leaderId}",
+            new { Name = "Pastoral test member", Role = "MEMBER" });
+        Assert.AreEqual(HttpStatusCode.OK, demoted.StatusCode);
+        using var denied = await client.PutAsJsonAsync($"{eventRoute}/editor", update with { Expected = update.Event });
+        Assert.AreEqual(HttpStatusCode.Forbidden, denied.StatusCode);
     }
 
     /// <summary>Uses HTTPS for integration requests so the test client reaches the endpoints directly.</summary>
