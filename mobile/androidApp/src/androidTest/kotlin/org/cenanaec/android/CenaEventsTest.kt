@@ -8,13 +8,16 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.datetime.TimeZone
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.model.Team
 import org.cenanaec.shared.model.TeamMembership
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.platform.FixedClientEnvironment
 import org.cenanaec.shared.repository.EventAddressLookup
 import org.cenanaec.shared.repository.EventAddressSuggestion
 import org.cenanaec.shared.repository.EventRepository
@@ -330,6 +333,45 @@ class CenaEventsTest {
         compose.onNodeWithText("Main hall").assertIsDisplayed()
         compose.onNodeWithText("Side hall").assertDoesNotExist()
         compose.onNodeWithText("Daniel Agyemang").assertIsDisplayed()
+    }
+
+    /** Creates an event today and reschedules it with date wheels that skip all earlier dates. */
+    @Test
+    fun dateWheelsOfferTodayOrLaterWhenCreatingAndRescheduling() {
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        val environment = FixedClientEnvironment(Instant.parse("2032-02-28T10:00:00Z"), TimeZone.of("America/Edmonton"))
+        compose.setContent { App(ClientDependencies.appDemo(environment), session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        compose.onNodeWithText("Church Service").performClick()
+        compose.onNodeWithText("Tuesday of Impact").performClick()
+        compose.onNodeWithText("Feb 29, 2032").performClick()
+        compose.onNodeWithContentDescription("Month").performScrollToIndex(0)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Feb"))
+        compose.onNodeWithContentDescription("Day").performScrollToIndex(0)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "28"))
+        compose.onNode(hasText("27") and hasAnyAncestor(isDialog())).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Year").performScrollToIndex(0)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2032"))
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "event-date-picker.png").outputStream().use {
+            compose.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Done").assertIsEnabled().performClick()
+        compose.onNodeWithText("Feb 28, 2032").assertIsDisplayed()
+        compose.onNodeWithText("Save").performClick()
+
+        compose.onNodeWithText("Tuesday of Impact").performScrollTo().performClick()
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithText("Feb 28, 2032").performClick()
+        compose.onNodeWithContentDescription("Month").performScrollToIndex(1)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Mar"))
+        compose.onNodeWithContentDescription("Day").performScrollToIndex(0)
+        compose.onNodeWithText("Done").assertIsEnabled().performClick()
+        compose.onNodeWithText("Mar 1, 2032").assertIsDisplayed()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Edit Event").assertDoesNotExist()
+        compose.onNodeWithText("Monday, March 1, 2032").assertIsDisplayed()
     }
 
     /** Scrolls the time wheels, blocks reversed or equal times, and saves the valid draft. */
