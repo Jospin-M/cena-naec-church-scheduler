@@ -39,8 +39,11 @@ class LiveSchedulingApiTest {
         val stored = dependencies.events.saveEventWithAssignments(null, event,
             listOf(EventAssignmentSelection("vocalist", null, null, member))).value()
         assertTrue(stored.id != event.id)
-        val edited = dependencies.events.updateEvent(stored, stored.copy(title = "Mobile API updated")).value()
-        assertEquals("Mobile API updated", edited.title)
+        val replacement = stored.copy(title = "Mobile API updated", description = "Saved preview notes",
+            location = "Updated venue")
+        val edited = dependencies.events.updateEvent(stored, replacement).value()
+        assertEquals(replacement, edited)
+        assertEquals(edited, dependencies.events.getEvent(stored.id).value())
         assertEquals(RepositoryResult.Failure(RepositoryError.CONFLICT),
             dependencies.events.updateEvent(stored, stored.copy(title = "Stale update")))
 

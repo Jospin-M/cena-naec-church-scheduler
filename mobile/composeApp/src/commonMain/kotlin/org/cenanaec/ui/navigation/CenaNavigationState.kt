@@ -174,6 +174,26 @@ class CenaNavigationState(initialSession: FakeNavigationSession) {
     fun cancelEdit(): Boolean = currentEntry.route is CenaRoute.EventEditor && back()
 
     /**
+     * Completes an editor save and returns to its origin. An edit replaces the preview's snapshot
+     * with the persisted event and keeps the original Back destination.
+     * @param event Event returned by the repository after a successful save.
+     * @return True when the active editor was completed for this event.
+     */
+    internal fun finishEventSave(event: Event): Boolean {
+        val editor = currentEntry.route as? CenaRoute.EventEditor ?: return false
+        if (!session.canManage(event.teamId)) return false
+        val original = editor.event ?: return back()
+        if (original.id != event.id || original.teamId != event.teamId) return false
+
+        val stack = stacks.getValue(activeDestination)
+        val preview = stack.getOrNull(stack.lastIndex - 1) ?: return false
+        val previousEvent = (preview.route as? CenaRoute.EventDetails)?.event ?: return false
+        if (previousEvent.id != event.id || previousEvent.teamId != event.teamId) return false
+        stacks = stacks + (activeDestination to (stack.dropLast(2) + preview.copy(route = CenaRoute.EventDetails(event))))
+        return true
+    }
+
+    /**
      * Appends one validated route with a fresh state identity; callers must guard before entering.
      * @param route Route already approved by the public entry method.
      */

@@ -188,9 +188,11 @@ fun App(
                 },
                 onBack = { navigation.back() },
             )
-            is CenaRoute.EventEditor -> CenaEventEditor(dependencies, navigation.session, route.event) {
-                if (navigation.currentEntry.id == entry.id) navigation.cancelEdit()
-            }
+            is CenaRoute.EventEditor -> CenaEventEditor(
+                dependencies, navigation.session, route.event,
+                onClose = { if (navigation.currentEntry.id == entry.id) navigation.cancelEdit() },
+                onSaved = { event -> if (navigation.currentEntry.id == entry.id) navigation.finishEventSave(event) },
+            )
             CenaRoute.ManageTeam, CenaRoute.ManageRoles -> CenaManageTeam(
                 dependencies, navigation.session,
                 onBack = { if (navigation.currentEntry.id == entry.id) navigation.back() },

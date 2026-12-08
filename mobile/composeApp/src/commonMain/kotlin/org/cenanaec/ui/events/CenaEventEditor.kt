@@ -60,7 +60,8 @@ private val eventTypes = listOf("Church Service", "Tuesday of Impact")
  * @param dependencies Local event repository and clock.
  * @param session Active viewer and owning team. Only team leaders can save.
  * @param original Current event snapshot for editing, or null for creation.
- * @param onClose Pops the current editor after cancellation or a successful save.
+ * @param onClose Pops the current editor after cancellation.
+ * @param onSaved Receives the persisted event only after the repository confirms the write.
  */
 @OptIn(ExperimentalUuidApi::class)
 @Composable
@@ -69,6 +70,7 @@ internal fun CenaEventEditor(
     session: FakeNavigationSession,
     original: Event?,
     onClose: () -> Unit,
+    onSaved: (Event) -> Unit,
 ) {
     val environment = dependencies.environment
     val zoneId = rememberSaveable { original?.timeZone?.id ?: environment.currentTimeZone().id }
@@ -149,6 +151,7 @@ internal fun CenaEventEditor(
         }
     }
 
+    val saveEnabled = canSave && !resolvingAddress && startsAt != null && endsAt != null && startsAt < endsAt
     CenaScreen(
         contentPadding = CenaScreenPadding.EventEditor,
         topBar = {
@@ -156,9 +159,9 @@ internal fun CenaEventEditor(
                 if (original == null) "Create Event" else "Edit Event",
                 CenaBarAction("Cancel", onClose, enabled = !saving),
                 CenaBarAction(
-                    "Save", enabled = canSave && !resolvingAddress && startsAt != null && endsAt != null && startsAt < endsAt,
+                    "Save", enabled = saveEnabled,
                     onClick = {
-                        if (canSave && !saving && !resolvingAddress && startsAt != null && endsAt != null && startsAt < endsAt) {
+                        if (saveEnabled && !saving && !resolvingAddress) {
                             failure = null
                             val description = if (original != null && notes == original.description.orEmpty()) {
                                 original.description
@@ -183,10 +186,10 @@ internal fun CenaEventEditor(
                                         else -> dependencies.events.updateEvent(original, event)
                                     }
                                     when (result) {
-                                        is RepositoryResult.Success -> onClose()
+                                        is RepositoryResult.Success -> onSaved(result.value)
                                         is RepositoryResult.Failure -> failure = when (result.error) {
                                             RepositoryError.NOT_FOUND -> "This event is no longer available"
-                                            RepositoryError.CONFLICT -> "This event changed. Reopen it to make edits."
+                                            RepositoryError.CONFLICT -> "Could not save your edits. Review the latest event details and try again."
                                             RepositoryError.INVALID_REFERENCE -> "An assignment option is no longer available"
                                             RepositoryError.FORBIDDEN -> "Your team role does not allow this event type"
                                             else -> "Could not save event. Try again."
