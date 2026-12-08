@@ -4,17 +4,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -378,50 +372,6 @@ private fun EventDateDialog(
                     else -> onConfirm(selected)
                 }
             }) { Text("Done") }
-        },
-    )
-}
-
-/**
- * Shows a clock picker with a confirmation button enabled only for a valid event time.
- * @param title Field name displayed in the dialog.
- * @param initial Time used to initialize the clock.
- * @param context The other endpoint of the event range, shown for reference.
- * @param onDismiss Closes the picker without changing the form.
- * @param isAllowed Checks chronological ordering and whether the selected wall time exists.
- * @param onConfirm Receives the valid time. An unchanged hour and minute preserve saved seconds.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun EventTimeDialog(
-    title: String,
-    initial: LocalTime,
-    context: String,
-    onDismiss: () -> Unit,
-    isAllowed: (LocalTime) -> Boolean,
-    onConfirm: (LocalTime) -> Unit,
-) {
-    val clock = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = false)
-    val selected = if (clock.hour == initial.hour && clock.minute == initial.minute) initial
-        else LocalTime(clock.hour, clock.minute)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(context, style = CenaTheme.typography.regular14)
-                TimePicker(
-                    state = clock,
-                    colors = TimePickerDefaults.colors(
-                        periodSelectorSelectedContainerColor = CenaTheme.colors.divider,
-                        periodSelectorSelectedContentColor = CenaTheme.colors.inputText,
-                    ),
-                )
-            }
-        },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(selected) }, enabled = isAllowed(selected)) { Text("Done") }
         },
     )
 }
