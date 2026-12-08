@@ -97,6 +97,7 @@ public sealed class PostgresSchedulingTests
 
         await VerifyAssignmentWorkflowAsync(restartedClient, teamRoute, eventRoute);
         await VerifyUpcomingDeletionAsync(restartedClient, teamRoute);
+        await VerifyPracticeEligibilityAsync(restartedClient);
         await VerifyCrossTeamRollbackAsync(restartedClient, staleScope.ServiceProvider
             .GetRequiredService<SchedulingDbContext>(), teamId, eventId);
         var seedSlots = await restartedClient.GetFromJsonAsync<AssignmentDetails[]>(
@@ -247,6 +248,55 @@ public sealed class PostgresSchedulingTests
         Assert.IsNotNull(pastEvent);
         using var conflict = await client.DeleteAsync($"{teamRoute}/events/{pastEvent.Id}");
         Assert.AreEqual(HttpStatusCode.Conflict, conflict.StatusCode);
+    }
+
+    /// <summary>Checks the persisted team role on Practice creation and updates, including after demotion.</summary>
+    private static async Task VerifyPracticeEligibilityAsync(HttpClient client)
+    {
+        const string worshipEvents = "/teams/worship/events";
+        var editorId = $"practice-leader-{Guid.NewGuid():N}";
+        var membershipRoute = $"/teams/worship/members/{editorId}";
+        using var membership = await client.PutAsJsonAsync(membershipRoute,
+            new { Name = "Practice test leader", Role = "LEADER" });
+        Assert.AreEqual(HttpStatusCode.OK, membership.StatusCode);
+
+        var start = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.AddDays(1).ToUnixTimeSeconds());
+        var practice = new EventWriteRequest("Practice", start, start.AddHours(1), "UTC");
+        using var direct = await client.PostAsJsonAsync(worshipEvents, practice with { Title = " practice " });
+        Assert.AreEqual(HttpStatusCode.Forbidden, direct.StatusCode);
+        using var missingEditor = await client.PostAsJsonAsync($"{worshipEvents}/editor", new { Event = practice });
+        Assert.AreEqual(HttpStatusCode.Forbidden, missingEditor.StatusCode);
+        using var member = await client.PostAsJsonAsync($"{worshipEvents}/editor",
+            new { Event = practice, EditorUserId = "member-1" });
+        Assert.AreEqual(HttpStatusCode.Forbidden, member.StatusCode);
+        using var differentTeam = await client.PostAsJsonAsync("/teams/welcome/events/editor",
+            new { Event = practice, EditorUserId = "member-4" });
+        Assert.AreEqual(HttpStatusCode.Forbidden, differentTeam.StatusCode);
+
+        using var created = await client.PostAsJsonAsync($"{worshipEvents}/editor",
+            new { Event = practice, EditorUserId = editorId });
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var saved = await created.Content.ReadFromJsonAsync<EventResponse>();
+        Assert.IsNotNull(saved);
+        Assert.AreEqual("Practice", saved.Title);
+        var eventRoute = $"{worshipEvents}/{saved.Id}";
+        using var directUpdate = await client.PutAsJsonAsync(eventRoute, practice with { Title = "PRACTICE" });
+        Assert.AreEqual(HttpStatusCode.Forbidden, directUpdate.StatusCode);
+
+        var update = new
+        {
+            Event = practice with { Location = "Choir room" },
+            Expected = practice,
+            ExpectedStatus = "DRAFT",
+            EditorUserId = editorId
+        };
+        using var updated = await client.PutAsJsonAsync($"{eventRoute}/editor", update);
+        Assert.AreEqual(HttpStatusCode.OK, updated.StatusCode);
+        using var demoted = await client.PutAsJsonAsync(membershipRoute,
+            new { Name = "Practice test member", Role = "MEMBER" });
+        Assert.AreEqual(HttpStatusCode.OK, demoted.StatusCode);
+        using var forbidden = await client.PutAsJsonAsync($"{eventRoute}/editor", update with { Expected = update.Event });
+        Assert.AreEqual(HttpStatusCode.Forbidden, forbidden.StatusCode);
     }
 
     /// <summary>Uses HTTPS for integration requests so the test client reaches the endpoints directly.</summary>

@@ -73,6 +73,7 @@ internal class SchedulingHttp(baseUrl: String) {
         val (status, payload) = response
         if (status !in 200..299) return failure(when (status) {
             400, 422 -> RepositoryError.INVALID_INPUT
+            403 -> RepositoryError.FORBIDDEN
             404 -> RepositoryError.NOT_FOUND
             409, 412 -> RepositoryError.CONFLICT
             else -> RepositoryError.UNAVAILABLE

@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.cenanaec.shared.di.ClientDependencies
+import org.cenanaec.shared.model.Team
+import org.cenanaec.shared.model.TeamMembership
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.local.DemoRepositoryData
@@ -125,6 +127,45 @@ class CenaEventsTest {
         compose.onNodeWithText("Create Event").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Upcoming").assertIsSelected()
+    }
+
+    /** A stored Worship leader can select Practice and save it without choosing assignees. */
+    @Test
+    fun worshipLeaderCanCreatePractice() {
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        val dependencies = ClientDependencies.appDemo()
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        compose.onNodeWithText("Save").assertIsEnabled()
+        compose.onNodeWithText("Church Service").performClick()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText("Practice").assertIsDisplayed()
+        File(context.getExternalFilesDir(null), "worship-practice-dropdown.png").outputStream().use {
+            compose.onNode(isPopup()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Practice").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Practice").assertIsDisplayed()
+    }
+
+    /** A leader in another team sees the ordinary event types in the same editor. */
+    @Test
+    fun otherTeamLeaderDoesNotSeePractice() {
+        val seed = DemoRepositoryData.create()
+        val team = Team("welcome", "Welcome")
+        val leader = FakeNavigationSession("leader-1", team.id, TeamRole.LEADER)
+        val dependencies = ClientDependencies.local(seed.copy(
+            teams = seed.teams + team,
+            memberships = seed.memberships + TeamMembership(leader.userId, team.id, TeamRole.LEADER),
+        ))
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        compose.onNodeWithText("Church Service").performClick()
+        compose.onNodeWithText("Tuesday of Impact").assertIsDisplayed()
+        compose.onNodeWithText("Thursday of Transformation").assertIsDisplayed()
+        compose.onNodeWithText("Practice").assertDoesNotExist()
     }
 
     /** Saves edits to a published event and discards pending details and assignment changes on Cancel. */

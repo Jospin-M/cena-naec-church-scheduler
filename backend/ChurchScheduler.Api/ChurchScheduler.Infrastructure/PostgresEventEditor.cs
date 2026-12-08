@@ -9,9 +9,17 @@ public sealed class PostgresEventEditor(SchedulingDbContext database) : IEventEd
 {
     /// <inheritdoc />
     public async Task<(SchedulingResult Result, Event? Event)> SaveAsync(
-        Event? expected, Event replacement, IReadOnlyList<EditorAssignment> selections, CancellationToken ct)
+        Event? expected, Event replacement, IReadOnlyList<EditorAssignment> selections, string? editorUserId,
+        CancellationToken ct)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(ct);
+        if (PracticeEventType.Matches(replacement.Title) &&
+            (replacement.TeamId != PracticeEventType.TeamId || editorUserId is null ||
+             !await LockLeadershipAsync(replacement.TeamId, editorUserId, ct)))
+        {
+            return (SchedulingResult.Forbidden, null);
+        }
+
         if (expected is null)
         {
             if (!await database.Teams.AnyAsync(team => team.Id == replacement.TeamId, ct))
@@ -48,6 +56,17 @@ public sealed class PostgresEventEditor(SchedulingDbContext database) : IEventEd
         await database.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return (SchedulingResult.Saved, replacement);
+    }
+
+    /// <summary>Checks the team membership and locks it against role changes until the save finishes.</summary>
+    private async Task<bool> LockLeadershipAsync(string teamId, string userId, CancellationToken ct)
+    {
+        var leaders = await database.Database.SqlQuery<int>($"""
+            SELECT 1 AS "Value" FROM team_members
+            WHERE "TeamId" = {teamId} AND "MemberId" = {userId} AND "Role" = 'LEADER'
+            FOR SHARE
+            """).ToListAsync(ct);
+        return leaders.Count != 0;
     }
 
     /// <summary>Checks the original event fields that the editor used as its baseline.</summary>
