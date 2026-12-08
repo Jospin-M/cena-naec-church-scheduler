@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ChurchScheduler.Infrastructure;
 
-public sealed class PostgresSchedulingQueries(SchedulingDbContext database) : ISchedulingQueries
+public sealed class SqlServerSchedulingQueries(SchedulingDbContext database) : ISchedulingQueries
 {
     /// <summary>Projects the event's slots with position and optional assignee details.</summary>
     public async Task<IReadOnlyList<AssignmentDetails>?> ListAssignmentsAsync(

@@ -56,13 +56,21 @@ The provisional application ID is `org.cenanaec.app`; confirm it before publishi
 
 ### Connect to the scheduling API
 
-Start PostgreSQL, then run the backend development seed and the **http** launch profile. The Android debug build defaults to `http://10.0.2.2:5196`, which routes emulator requests to the host machine. See [backend setup and seed instructions](../backend/README.md).
+Start SQL Server, then run the backend development seed and the **http** launch profile. The Android debug build defaults to `http://10.0.2.2:5196`, which routes emulator requests to the host machine. See [backend setup and seed instructions](../backend/README.md).
 
 To open leader workflows with the seeded Worship team, install from the `mobile` directory:
 
 ```powershell
 .\gradlew.bat :androidApp:installDebug -PcenaApiUserId=leader-1 -PcenaApiRole=LEADER
 ```
+
+To test Thursday of Transformation, rerun the backend development seed and install as the seeded Pastoral leader:
+
+```powershell
+.\gradlew.bat :androidApp:installDebug -PcenaApiTeamId=pastoral -PcenaApiUserId=pastoral-leader -PcenaApiRole=LEADER
+```
+
+Thursday of Transformation appears in the Create/Edit Event type picker. Manage Team → Roles lists assignment positions, including the seeded Pastoral Host position.
 
 The default identity is `member-1` with the `MEMBER` role. Set `-PcenaApiTeamId=worship` to choose the active team and `-PcenaApiBaseUrl=https://your-api.example` to point at a different host. An explicitly empty URL selects the in-memory demo. Android release builds require an explicit API URL to select remote mode and keep the operating system's cleartext restrictions.
 

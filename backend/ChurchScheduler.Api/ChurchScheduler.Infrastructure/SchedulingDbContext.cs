@@ -8,14 +8,15 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
     internal DbSet<Team> Teams => Set<Team>();
     internal DbSet<EventRow> Events => Set<EventRow>();
 
-    /// <summary>Configures the PostgreSQL table mappings, constraints, indexes, and event concurrency token.</summary>
+    /// <summary>Configures the SQL Server table mappings, constraints, indexes, and event concurrency token.</summary>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasDefaultSchema("dbo");
         modelBuilder.Entity<Team>(team =>
         {
             team.ToTable("teams");
             team.HasKey(item => item.Id);
-            team.Property(item => item.Id);
+            team.Property(item => item.Id).HasMaxLength(128);
             team.Property(item => item.Description);
             team.Property(item => item.Name).IsRequired();
         });
@@ -23,18 +24,27 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
         modelBuilder.Entity<EventRow>(scheduledEvent =>
         {
             scheduledEvent.ToTable("events", table =>
-                table.HasCheckConstraint("CK_events_duration", "\"EndsAt\" > \"StartsAt\""));
+            {
+                table.HasCheckConstraint("CK_events_duration", "[EndsAt] > [StartsAt]");
+                table.HasTrigger("enforce_thursday_event_access");
+            });
             scheduledEvent.HasKey(item => item.Id);
             scheduledEvent.Property(item => item.Version).IsRowVersion();
             scheduledEvent.Property(item => item.Status).HasConversion<string>();
             scheduledEvent.HasOne<Team>().WithMany().HasForeignKey(item => item.TeamId)
                 .OnDelete(DeleteBehavior.Restrict);
-            scheduledEvent.Property(item => item.Id).UseCollation("C");
+            scheduledEvent.Property(item => item.Id).HasMaxLength(128);
+            scheduledEvent.Property(item => item.TeamId).HasMaxLength(128);
             scheduledEvent.HasIndex(item => item.TeamId);
             scheduledEvent.HasIndex(item => new { item.TeamId, item.StartsAt, item.Id });
         });
-        Migrations.TeamScheduling.Configure(modelBuilder, snapshot: false);
-        Migrations.Assignments.Configure(modelBuilder, snapshot: false);
+        SqlServerSchedulingModel.ConfigureTeam(modelBuilder);
+        SqlServerSchedulingModel.ConfigureAssignments(modelBuilder);
+        foreach (var property in modelBuilder.Model.GetEntityTypes()
+            .SelectMany(entity => entity.GetProperties()).Where(property => property.ClrType == typeof(string)))
+        {
+            property.SetCollation("Latin1_General_100_BIN2");
+        }
     }
 }
 
@@ -51,7 +61,7 @@ internal sealed class EventRow
     public Event.EventStatus Status { get; set; }
     public string? Description { get; set; }
     public string? Location { get; set; }
-    public uint Version { get; private set; }
+    public byte[] Version { get; private set; } = [];
 
     /// <summary>Restores the original offsets and time-zone identifier when mapping a database row to an event.</summary>
     public Event ToDomain() => new(
