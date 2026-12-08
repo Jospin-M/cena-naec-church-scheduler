@@ -100,7 +100,8 @@ public sealed class SqlServerSchedulingTests
         await VerifyCrossTeamRollbackAsync(restartedClient, staleScope.ServiceProvider
             .GetRequiredService<SchedulingDbContext>(), teamId, eventId);
         await VerifyAssignmentWorkflowAsync(restartedClient, teamRoute, eventRoute);
-        await VerifyUpcomingDeletionAsync(restartedClient, teamRoute);
+        await VerifyUpcomingDeletionAsync(restartedClient, teamRoute, staleScope.ServiceProvider
+            .GetRequiredService<SchedulingDbContext>());
         await VerifyPracticeEligibilityAsync(restartedClient);
         await VerifyThursdayEligibilityAsync(restartedClient, staleScope.ServiceProvider
             .GetRequiredService<SchedulingDbContext>());
@@ -247,7 +248,8 @@ public sealed class SqlServerSchedulingTests
     }
 
     /// <summary>Exercises deletion of draft and published events and rejects deleting started events.</summary>
-    private static async Task VerifyUpcomingDeletionAsync(HttpClient client, string teamRoute)
+    private static async Task VerifyUpcomingDeletionAsync(
+        HttpClient client, string teamRoute, SchedulingDbContext database)
     {
         var start = DateTimeOffset.UtcNow.AddDays(1);
         var request = new EventWriteRequest("Deletion check", start, start.AddHours(1), "UTC");
@@ -274,10 +276,13 @@ public sealed class SqlServerSchedulingTests
             Assert.AreEqual(HttpStatusCode.NotFound, missing.StatusCode);
         }
 
-        using var past = await client.PostAsJsonAsync($"{teamRoute}/events",
-            request with { StartsAt = start.AddDays(-2), EndsAt = start.AddDays(-2).AddHours(1) });
+        using var past = await client.PostAsJsonAsync($"{teamRoute}/events", request);
         var pastEvent = await past.Content.ReadFromJsonAsync<EventResponse>();
         Assert.IsNotNull(pastEvent);
+        await database.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE dbo.events SET [StartsAt] = {start.AddDays(-2)}, [EndsAt] = {start.AddDays(-2).AddHours(1)}
+            WHERE [Id] = {pastEvent.Id};
+            """);
         using var conflict = await client.DeleteAsync($"{teamRoute}/events/{pastEvent.Id}");
         Assert.AreEqual(HttpStatusCode.Conflict, conflict.StatusCode);
     }
