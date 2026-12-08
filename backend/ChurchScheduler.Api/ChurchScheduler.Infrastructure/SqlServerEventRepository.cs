@@ -4,16 +4,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ChurchScheduler.Infrastructure;
 
-public sealed class PostgresEventRepository(SchedulingDbContext database) : IEventRepository
+public sealed class SqlServerEventRepository(SchedulingDbContext database) : IEventRepository
 {
-    private readonly Dictionary<Event, uint> snapshots = new();
+    private readonly Dictionary<Event, byte[]> snapshots = new();
 
     /// <summary>Locks the event against concurrent assignment writes and removes its dependents in the same transaction.</summary>
     public async Task<SchedulingResult> DeleteUpcomingAsync(
         string teamId, string eventId, DateTimeOffset cutoff, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        if (await PostgresTeamScheduling.LockEventAsync(database, teamId, eventId, cancellationToken) is null)
+        if (await SqlServerTeamScheduling.LockEventAsync(database, teamId, eventId, cancellationToken) is null)
         {
             return SchedulingResult.Missing;
         }
@@ -49,7 +49,7 @@ public sealed class PostgresEventRepository(SchedulingDbContext database) : IEve
         }
     }
 
-    /// <summary>Reads the event and retains its PostgreSQL row version for a subsequent optimistic update.</summary>
+    /// <summary>Reads the event and retains its SQL Server row version for a subsequent optimistic update.</summary>
     public async Task<Event?> GetAsync(string id, CancellationToken cancellationToken)
     {
         var row = await database.Events.AsNoTracking()
@@ -64,7 +64,7 @@ public sealed class PostgresEventRepository(SchedulingDbContext database) : IEve
         return item;
     }
 
-    /// <summary>Uses PostgreSQL to filter and sort team events before mapping them to domain objects.</summary>
+    /// <summary>Uses SQL Server to filter and sort team events before mapping them to domain objects.</summary>
     public async Task<IReadOnlyList<Event>> ListForTeamAsync(
         string teamId, CancellationToken cancellationToken, DateTimeOffset? startsAtOrAfter = null)
     {
@@ -80,7 +80,7 @@ public sealed class PostgresEventRepository(SchedulingDbContext database) : IEve
         return rows.Select(row => row.ToDomain()).ToArray();
     }
 
-    /// <summary>Replaces an event only if its identity and original PostgreSQL row version still match.</summary>
+    /// <summary>Replaces an event only if its identity and original SQL Server row version still match.</summary>
     public async Task<bool> TryUpdateAsync(Event current, Event replacement, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

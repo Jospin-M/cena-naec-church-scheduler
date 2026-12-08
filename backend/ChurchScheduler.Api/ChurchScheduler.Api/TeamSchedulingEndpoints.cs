@@ -41,7 +41,7 @@ internal static class TeamSchedulingEndpoints
     private static async Task<IResult> AddPositionAsync(
         string teamId, PositionRequest request, ITeamScheduling scheduling, CancellationToken ct)
     {
-        if (!ValidId(request.Id) || string.IsNullOrWhiteSpace(request.Name))
+        if (!ValidId(request.Id) || string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 128)
         {
             return Results.BadRequest();
         }
@@ -65,7 +65,7 @@ internal static class TeamSchedulingEndpoints
     }
 
     /// <summary>Checks that an identifier contains only ASCII letters, digits, hyphens, or underscores.</summary>
-    internal static bool ValidId(string? value) => !string.IsNullOrEmpty(value)
+    internal static bool ValidId(string? value) => value is { Length: > 0 and <= 128 }
         && value.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 
     /// <summary>Returns a successful read response or a not-found response for a missing resource.</summary>

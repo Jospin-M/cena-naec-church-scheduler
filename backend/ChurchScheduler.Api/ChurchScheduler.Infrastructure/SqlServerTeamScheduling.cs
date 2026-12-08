@@ -1,11 +1,11 @@
 using ChurchScheduler.Application;
 using ChurchScheduler.Domain;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Microsoft.Data.SqlClient;
 
 namespace ChurchScheduler.Infrastructure;
 
-public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeamScheduling
+public sealed class SqlServerTeamScheduling(SchedulingDbContext database) : ITeamScheduling
 {
     /// <summary>Reads the roster in name and member ID order after checking the team exists.</summary>
     public async Task<IReadOnlyList<TeamMember>?> ListMembersAsync(string teamId, CancellationToken ct) =>
@@ -21,7 +21,7 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
                 .OrderBy(row => row.Name).ThenBy(row => row.Id).ToListAsync(ct)
             : null;
 
-    /// <summary>Uses a PostgreSQL upsert to insert or replace the member's name and team role.</summary>
+    /// <summary>Uses a SQL Server upsert to insert or replace the member's name and team role.</summary>
     public async Task<SchedulingResult> SaveMemberAsync(TeamMember member, CancellationToken ct)
     {
         if (!await TeamExistsAsync(member.TeamId, ct))
@@ -29,11 +29,16 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
             return SchedulingResult.Missing;
         }
 
+        await using var transaction = await database.Database.BeginTransactionAsync(ct);
         await database.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO team_members ("TeamId", "MemberId", "Name", "Role")
-            VALUES ({member.TeamId}, {member.MemberId}, {member.Name}, {member.Role})
-            ON CONFLICT ("TeamId", "MemberId") DO UPDATE SET "Name" = EXCLUDED."Name", "Role" = EXCLUDED."Role"
+            UPDATE dbo.team_members WITH (UPDLOCK, SERIALIZABLE)
+                SET [Name] = {member.Name}, [Role] = {member.Role}
+                WHERE [TeamId] = {member.TeamId} AND [MemberId] = {member.MemberId};
+            IF @@ROWCOUNT = 0
+                INSERT INTO dbo.team_members ([TeamId], [MemberId], [Name], [Role])
+                VALUES ({member.TeamId}, {member.MemberId}, {member.Name}, {member.Role});
             """, ct);
+        await transaction.CommitAsync(ct);
         return SchedulingResult.Saved;
     }
 
@@ -52,7 +57,7 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
             return SchedulingResult.Saved;
         }
         catch (DbUpdateException error) when (
-            error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            error.InnerException is SqlException { Number: 2601 or 2627 })
         {
             database.Entry(position).State = EntityState.Detached;
             return SchedulingResult.Conflict;
@@ -85,9 +90,12 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
         }
 
         await database.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO event_availability ("TeamId", "EventId", "MemberId", "Status")
-            VALUES ({availability.TeamId}, {availability.EventId}, {availability.MemberId}, {availability.Status})
-            ON CONFLICT ("TeamId", "EventId", "MemberId") DO UPDATE SET "Status" = EXCLUDED."Status"
+            UPDATE dbo.event_availability SET [Status] = {availability.Status}
+                WHERE [TeamId] = {availability.TeamId} AND [EventId] = {availability.EventId}
+                    AND [MemberId] = {availability.MemberId};
+            IF @@ROWCOUNT = 0
+                INSERT INTO dbo.event_availability ([TeamId], [EventId], [MemberId], [Status])
+                VALUES ({availability.TeamId}, {availability.EventId}, {availability.MemberId}, {availability.Status});
             """, ct);
         await transaction.CommitAsync(ct);
         return SchedulingResult.Saved;
@@ -121,12 +129,13 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
         SchedulingDbContext database, string teamId, string eventId, CancellationToken ct)
     {
         var rows = await database.Events.FromSqlInterpolated($"""
-            SELECT *, xmin FROM events WHERE "TeamId" = {teamId} AND "Id" = {eventId} FOR UPDATE
+            SELECT * FROM dbo.events WITH (UPDLOCK, HOLDLOCK, INDEX(PK_events))
+            WHERE [Id] = {eventId} AND [TeamId] = {teamId}
             """).AsNoTracking().ToListAsync(ct);
         return rows.SingleOrDefault()?.Status;
     }
 
-    /// <summary>Checks whether the team ID exists in PostgreSQL.</summary>
+    /// <summary>Checks whether the team ID exists in SQL Server.</summary>
     private Task<bool> TeamExistsAsync(string teamId, CancellationToken ct) =>
         database.Teams.AnyAsync(row => row.Id == teamId, ct);
 }

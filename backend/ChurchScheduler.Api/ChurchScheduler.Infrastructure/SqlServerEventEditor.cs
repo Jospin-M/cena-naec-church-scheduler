@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace ChurchScheduler.Infrastructure;
 
 /// <summary>Coordinates transactional saves from the mobile event editor.</summary>
-public sealed class PostgresEventEditor(SchedulingDbContext database) : IEventEditor
+public sealed class SqlServerEventEditor(SchedulingDbContext database) : IEventEditor
 {
     /// <inheritdoc />
     public async Task<(SchedulingResult Result, Event? Event)> SaveAsync(
@@ -21,7 +21,7 @@ public sealed class PostgresEventEditor(SchedulingDbContext database) : IEventEd
         }
 
         if (ThursdayEventType.Matches(replacement.Title) &&
-            (editorUserId is null || !await AuthorizeThursdayAsync(replacement.TeamId, editorUserId, ct)))
+            (editorUserId is null || replacement.TeamId != "pastoral" || !await LockLeadershipAsync(replacement.TeamId, editorUserId, ct)))
         {
             return (SchedulingResult.Forbidden, null);
         }
@@ -37,7 +37,7 @@ public sealed class PostgresEventEditor(SchedulingDbContext database) : IEventEd
         }
         else
         {
-            var status = await PostgresTeamScheduling.LockEventAsync(database, expected.TeamId, expected.Id, ct);
+            var status = await SqlServerTeamScheduling.LockEventAsync(database, expected.TeamId, expected.Id, ct);
             if (status is null)
             {
                 return (SchedulingResult.Missing, null);
@@ -59,26 +59,35 @@ public sealed class PostgresEventEditor(SchedulingDbContext database) : IEventEd
             return (result, null);
         }
 
-        await database.SaveChangesAsync(ct);
+        if (ThursdayEventType.Matches(replacement.Title))
+        {
+            await database.Database.ExecuteSqlInterpolatedAsync(
+                $"EXEC sys.sp_set_session_context @key=N'cena.event_editor_id', @value={editorUserId}", ct);
+            try
+            {
+                await database.SaveChangesAsync(ct);
+            }
+            finally
+            {
+                await database.Database.ExecuteSqlRawAsync(
+                    "EXEC sys.sp_set_session_context @key=N'cena.event_editor_id', @value=NULL", CancellationToken.None);
+            }
+        }
+        else
+        {
+            await database.SaveChangesAsync(ct);
+        }
         await transaction.CommitAsync(ct);
         return (SchedulingResult.Saved, replacement);
     }
-
-    /// <summary>Checks the PostgreSQL policy and sets the transaction-local identity used by the write trigger.</summary>
-    private Task<bool> AuthorizeThursdayAsync(string teamId, string userId, CancellationToken ct) =>
-        database.Database.SqlQuery<bool>($"""
-            SELECT CASE WHEN can_assign_thursday_event({teamId}, {userId})
-                THEN set_config('cena.event_editor_id', {userId}, true) IS NOT NULL
-                ELSE false END AS "Value"
-            """).SingleAsync(ct);
 
     /// <summary>Checks the team membership and locks it against role changes until the save finishes.</summary>
     private async Task<bool> LockLeadershipAsync(string teamId, string userId, CancellationToken ct)
     {
         var leaders = await database.Database.SqlQuery<int>($"""
-            SELECT 1 AS "Value" FROM team_members
-            WHERE "TeamId" = {teamId} AND "MemberId" = {userId} AND "Role" = 'LEADER'
-            FOR SHARE
+            SELECT 1 AS [Value] FROM dbo.team_members WITH (HOLDLOCK, INDEX(PK_team_members))
+            WHERE [TeamId] = {teamId} AND [MemberId] = {userId} AND [Role] = 'LEADER'
+
             """).ToListAsync(ct);
         return leaders.Count != 0;
     }

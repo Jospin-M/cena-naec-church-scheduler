@@ -8,15 +8,14 @@ internal static class TeamEndpoints
     internal static async Task<IResult> CreateAsync(
         CreateTeamRequest? request, TeamOperations teams, CancellationToken cancellationToken)
     {
-        if (request is null || string.IsNullOrWhiteSpace(request.Id) || string.IsNullOrWhiteSpace(request.Name)
-            || !request.Id.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_'))
+        if (request is null || !TeamSchedulingEndpoints.ValidId(request.Id) || string.IsNullOrWhiteSpace(request.Name))
         {
             return Results.Problem(
-                "A team name and ID are required. Use only ASCII letters, digits, hyphens, or underscores in the ID.",
+                "A team name and ID are required. Use 1–128 ASCII letters, digits, hyphens, or underscores in the ID.",
                 statusCode: 400);
         }
 
-        var team = await teams.CreateAsync(request.Id, request.Name, request.Description, cancellationToken);
+        var team = await teams.CreateAsync(request.Id!, request.Name, request.Description, cancellationToken);
         return team is null
             ? Results.Problem("A team with this ID already exists.", statusCode: 409)
             : Results.Created($"/teams/{Uri.EscapeDataString(team.Id)}", TeamResponse.From(team));

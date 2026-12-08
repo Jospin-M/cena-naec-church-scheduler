@@ -1,13 +1,13 @@
 using ChurchScheduler.Application;
 using ChurchScheduler.Domain;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using Microsoft.Data.SqlClient;
 
 namespace ChurchScheduler.Infrastructure;
 
-public sealed class PostgresTeamRepository(SchedulingDbContext database) : ITeamRepository
+public sealed class SqlServerTeamRepository(SchedulingDbContext database) : ITeamRepository
 {
-    /// <summary>Inserts a team and returns false when PostgreSQL rejects a duplicate key.</summary>
+    /// <summary>Inserts a team and returns false when SQL Server rejects a duplicate key.</summary>
     public async Task<bool> TryAddAsync(Team team, CancellationToken cancellationToken)
     {
         database.Teams.Add(team);
@@ -17,7 +17,7 @@ public sealed class PostgresTeamRepository(SchedulingDbContext database) : ITeam
             return true;
         }
         catch (DbUpdateException exception) when (
-            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            exception.InnerException is SqlException { Number: 2601 or 2627 })
         {
             database.Entry(team).State = EntityState.Detached;
             return false;
