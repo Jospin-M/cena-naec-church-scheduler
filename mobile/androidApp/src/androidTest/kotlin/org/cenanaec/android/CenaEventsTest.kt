@@ -11,10 +11,12 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.Event
+import org.cenanaec.shared.model.EventStatus
 import org.cenanaec.shared.model.Team
 import org.cenanaec.shared.model.TeamMembership
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.platform.FixedClientEnvironment
 import org.cenanaec.shared.repository.EventAddressLookup
 import org.cenanaec.shared.repository.EventAddressSuggestion
 import org.cenanaec.shared.repository.EventRepository
@@ -126,6 +128,22 @@ class CenaEventsTest {
         compose.onNodeWithText("Updated preview notes").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Seminar").assertIsDisplayed()
         assertEquals(1, writes.get())
+    }
+
+    /** Keeps a cancelled Practice visible to its leader with an explanation in place of editing. */
+    @Test
+    fun cancelledPracticePreviewDoesNotOfferEdit() {
+        val seed = DemoRepositoryData.create()
+        val cancelled = seed.events.first().copy(title = "Practice", status = EventStatus.CANCELLED)
+        val dependencies = ClientDependencies.local(
+            seed.copy(events = listOf(cancelled) + seed.events.drop(1)),
+            FixedClientEnvironment(cancelled.startsAt, cancelled.timeZone),
+        )
+        compose.setContent { App(dependencies, session = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNode(hasText("Practice") and hasText("Cancelled")).performScrollTo().performClick()
+        compose.onNodeWithText("Cancelled event. Editing is unavailable.").assertIsDisplayed()
+        compose.onNodeWithText("Edit").assertDoesNotExist()
     }
 
     /** Members see assignments and the Past empty state without leader controls or a second calendar tab. */

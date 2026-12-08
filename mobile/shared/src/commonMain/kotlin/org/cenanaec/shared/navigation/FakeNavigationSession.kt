@@ -23,7 +23,7 @@ data class FakeNavigationSession(val userId: String, val teamId: String, val rol
     /**
      * Checks event visibility against the current team and publication state without changing data.
      * @param event Candidate event from the caller's repository snapshot.
-     * @return True for published events in this team, or this team's drafts when the role is leader.
+     * @return True for published events in this team, or any event in this team when the role is leader.
      */
     fun canView(event: Event): Boolean = event.teamId == teamId &&
         (event.status == EventStatus.PUBLISHED || role == TeamRole.LEADER)
@@ -34,4 +34,11 @@ data class FakeNavigationSession(val userId: String, val teamId: String, val rol
      * @return True only for a leader acting within the active team.
      */
     fun canManage(targetTeamId: String = teamId): Boolean = role == TeamRole.LEADER && targetTeamId == teamId
+
+    /**
+     * Checks whether the event's lifecycle and team allow the editor to open.
+     * @param event Current event snapshot from the details screen.
+     * @return True for leaders of the owning team when the event is a draft or published.
+     */
+    fun canEdit(event: Event): Boolean = event.status != EventStatus.CANCELLED && canManage(event.teamId)
 }

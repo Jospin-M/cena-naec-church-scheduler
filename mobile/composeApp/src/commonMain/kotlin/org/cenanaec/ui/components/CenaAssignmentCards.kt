@@ -174,11 +174,11 @@ fun CenaScheduleAssignmentRow(
     }
 }
 
-/** Observed Events list publication variants; these do not encode the viewer's authorization. */
-enum class CenaEventPublication { Published, Draft }
+/** Selects the styling of status text and optional artwork in the Events list. */
+enum class CenaEventPublication { Published, Draft, Cancelled }
 
 /**
- * Renders the source Events list item, with Published text or Draft text plus its original chevron.
+ * Renders the source Events list item with its status label and the original chevron for drafts.
  *
  * Uses a compact baseline with a separate 40dp date column.
  * Callers filter draft visibility for members and supply already-localized labels and callbacks.
@@ -187,7 +187,7 @@ enum class CenaEventPublication { Published, Draft }
  * @param title Event name.
  * @param timeLabel Formatted time range.
  * @param locationLabel Address beside the original 11x13 pin.
- * @param publication Selects only observed publication typography/artwork.
+ * @param publication Selects the status typography and the chevron for drafts.
  * @param publicationLabel Localized status text; never inferred from an English string.
  * @param onClick Caller-owned details action.
  * @param modifier Row constraints; source width is 393dp.
