@@ -23,7 +23,7 @@ data class FakeNavigationSession(val userId: String, val teamId: String, val rol
     /**
      * Checks event visibility against the current team and publication state without changing data.
      * @param event Candidate event from the caller's repository snapshot.
-     * @return True for published events in this team, or this team's drafts when the role is leader.
+     * @return True for published events in this team, or any event in this team when the role is leader.
      */
     fun canView(event: Event): Boolean = event.teamId == teamId &&
         (event.status == EventStatus.PUBLISHED || role == TeamRole.LEADER)

@@ -4,8 +4,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -16,6 +19,7 @@ import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.RepositoryError
 import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.state.TeamRosterStateHolder
+import org.cenanaec.ui.components.CenaLoadingSpinner
 import org.cenanaec.ui.components.CenaRoleSummaryRow
 import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.events.EventMemberPicker
@@ -81,8 +85,10 @@ fun CenaManageTeamRoles(dependencies: ClientDependencies, session: FakeNavigatio
         HorizontalDivider(color = CenaTheme.colors.divider)
         if (roster.error != null || positions is RepositoryResult.Failure) {
             Text("Could not load all role information", Modifier.padding(20.dp).cenaReadStatus())
-        } else if (roster.isLoading || positions == null) {
-            Text("Loading roles", Modifier.padding(20.dp).cenaReadStatus())
+        } else if ((roster.isLoading && roster.data == null) || positions == null) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                CenaLoadingSpinner(Modifier.semantics { contentDescription = "Loading roles" })
+            }
         }
         for (position in positionList.sortedBy { it.name }) {
             val defaultLabel = position.defaultUserId?.let { memberNames[it] ?: "Unavailable member" } ?: "Unassigned"

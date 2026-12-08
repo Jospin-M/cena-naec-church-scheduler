@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.cenanaec.shared.di.ClientDependencies
@@ -28,6 +30,7 @@ import org.cenanaec.shared.repository.RepositoryError
 import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.state.RosterPerson
 import org.cenanaec.shared.state.TeamRosterStateHolder
+import org.cenanaec.ui.components.CenaLoadingSpinner
 import org.cenanaec.ui.components.CenaTeamMemberRow
 import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.layout.cenaReadStatus
@@ -141,7 +144,9 @@ internal fun CenaManageTeamMembers(dependencies: ClientDependencies, session: Fa
             Spacer(Modifier.height(1.dp))
         }
     } else if (roster.error == null) {
-        Text("Loading team members", Modifier.cenaReadStatus(), style = CenaTheme.typography.regular13)
+        Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+            CenaLoadingSpinner(Modifier.semantics { contentDescription = "Loading team members" })
+        }
     }
     if (roster.error != null) {
         Text("Could not load team members", Modifier.cenaReadStatus(), style = CenaTheme.typography.regular13)

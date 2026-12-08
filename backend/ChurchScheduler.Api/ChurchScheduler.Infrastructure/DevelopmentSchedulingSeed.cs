@@ -40,7 +40,7 @@ public static class DevelopmentSchedulingSeed
                        ('service-3', 'worship', 'Sunday service', 20, 10, 'PUBLISHED', 'Main sanctuary'),
                        ('service-4', 'worship', 'Sunday service', 27, 10, 'PUBLISHED', 'Main sanctuary'),
                        ('service-5', 'worship', 'Sunday service', 34, 10, 'PUBLISHED', 'Main sanctuary'),
-                       ('rehearsal-1', 'worship', 'Worship rehearsal', 3, 19, 'CANCELLED', 'Rehearsal room'),
+                       ('rehearsal-1', 'worship', 'Worship rehearsal', 3, 19, 'DRAFT', 'Rehearsal room'),
                        ('welcome-1', 'welcome', 'Sunday welcome', 6, 9, 'PUBLISHED', 'Main lobby')) AS s(id, team, title, day_offset, start_hour, status, location)
             ), local_times AS (
                 SELECT *, DATEADD(hour, start_hour, DATEADD(day, 7 + day_offset,

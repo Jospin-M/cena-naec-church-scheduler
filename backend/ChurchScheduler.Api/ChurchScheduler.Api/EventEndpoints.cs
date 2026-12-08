@@ -7,7 +7,8 @@ internal static class EventEndpoints
 {
     /// <summary>Validates an event request and returns the new event with its resource URL.</summary>
     internal static async Task<IResult> CreateAsync(
-        string teamId, EventWriteRequest? request, CreateEvent createEvent, CancellationToken cancellationToken)
+        string teamId, EventWriteRequest? request, CreateEvent createEvent, TimeProvider clock,
+        CancellationToken cancellationToken)
     {
         if (ReadRequest(request) is not { } input)
         {
@@ -17,6 +18,11 @@ internal static class EventEndpoints
         if (PracticeEventType.Matches(input.Title) || ThursdayEventType.Matches(input.Title))
         {
             return RestrictedTypeRequiresEditor();
+        }
+
+        if (!EventSchedule.IsAllowed(input.StartsAt, input.EndsAt, input.TimeZone, clock.GetUtcNow()))
+        {
+            return PastDate();
         }
 
         var scheduledEvent = await createEvent.ExecuteAsync(
@@ -65,9 +71,13 @@ internal static class EventEndpoints
         var result = await updateEvent.ExecuteAsync(
             teamId, eventId, input.Title, input.StartsAt, input.EndsAt, input.TimeZone,
             input.Description, input.Location, cancellationToken);
+        if (result.DateInPast)
+        {
+            return PastDate();
+        }
         if (result.Conflict)
         {
-            return Results.Problem("The event was cancelled or changed during the update.", statusCode: 409);
+            return Results.Problem("The event changed during the update.", statusCode: 409);
         }
 
         return result.Event is null ? Results.NotFound() : Results.Ok(EventResponse.From(result.Event));
@@ -82,11 +92,6 @@ internal static class EventEndpoints
     internal static Task<IResult> UnpublishAsync(
         string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
         TransitionAsync(teamId, eventId, Event.EventStatus.DRAFT, change, cancellationToken);
-
-    /// <summary>Requests cancellation of a draft or published event.</summary>
-    internal static Task<IResult> CancelAsync(
-        string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
-        TransitionAsync(teamId, eventId, Event.EventStatus.CANCELLED, change, cancellationToken);
 
     /// <summary>Deletes an upcoming event and its assignment and availability records.</summary>
     internal static async Task<IResult> DeleteAsync(
@@ -110,17 +115,20 @@ internal static class EventEndpoints
 
     /// <summary>Creates a draft and its assignment selections as one operation.</summary>
     internal static Task<IResult> CreateFromEditorAsync(
-        string teamId, EditorRequest request, IEventEditor editor, CancellationToken ct) =>
-        SaveEditorAsync(teamId, null, request, editor, ct);
+        string teamId, EditorRequest request, IEventEditor editor, TimeProvider clock,
+        CancellationToken ct) =>
+        SaveEditorAsync(teamId, null, request, editor, clock, ct);
 
     /// <summary>Replaces event details and assignment selections as one operation.</summary>
     internal static Task<IResult> UpdateFromEditorAsync(
-        string teamId, string eventId, EditorRequest request, IEventEditor editor, CancellationToken ct) =>
-        SaveEditorAsync(teamId, eventId, request, editor, ct);
+        string teamId, string eventId, EditorRequest request, IEventEditor editor, TimeProvider clock,
+        CancellationToken ct) =>
+        SaveEditorAsync(teamId, eventId, request, editor, clock, ct);
 
     /// <summary>Validates the editor payload and translates the transactional write outcome to HTTP.</summary>
     private static async Task<IResult> SaveEditorAsync(
-        string teamId, string? eventId, EditorRequest request, IEventEditor editor, CancellationToken ct)
+        string teamId, string? eventId, EditorRequest request, IEventEditor editor, TimeProvider clock,
+        CancellationToken ct)
     {
         var selections = request.Selections ?? [];
         if (ReadRequest(request.Event) is not { } input
@@ -143,6 +151,11 @@ internal static class EventEndpoints
             }
 
             expected = FromEditorFields(eventId, teamId, status, baseline);
+        }
+
+        if (!EventSchedule.IsAllowed(input.StartsAt, input.EndsAt, input.TimeZone, clock.GetUtcNow(), expected))
+        {
+            return PastDate();
         }
 
         var replacement = FromEditorFields(eventId ?? Guid.NewGuid().ToString("N"), teamId, status, input);
@@ -185,6 +198,10 @@ internal static class EventEndpoints
     private static IResult InvalidRequest() => Results.Problem(
         "Provide a title, a recognized time zone ID, and an end time strictly after the start time.",
         statusCode: 400);
+
+    /// <summary>Rejects a new or changed schedule on a date before today in the event time zone.</summary>
+    private static IResult PastDate() => Results.Problem(
+        "Choose a date of today or later in the event time zone.", statusCode: 400);
 
     private sealed record ValidatedRequest(
         string Title, DateTimeOffset StartsAt, DateTimeOffset EndsAt, TimeZoneInfo TimeZone,

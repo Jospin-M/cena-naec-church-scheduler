@@ -7,16 +7,24 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.datetime.TimeZone
 import org.cenanaec.shared.di.ClientDependencies
+import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.model.Team
 import org.cenanaec.shared.model.TeamMembership
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.platform.FixedClientEnvironment
 import org.cenanaec.shared.repository.EventAddressLookup
 import org.cenanaec.shared.repository.EventAddressSuggestion
+import org.cenanaec.shared.repository.EventRepository
 import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.repository.local.DemoRepositoryData
 import org.cenanaec.ui.App
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -24,18 +32,34 @@ import org.junit.Test
 class CenaEventsTest {
     @get:Rule val compose = createComposeRule()
 
-    /** Searches at seven characters, caps the menu at five and fills the selected address. */
+    /** Shows loading only while autocomplete or place details are pending, then fills the selected address. */
     @Test
     fun leaderCanChooseAnAutocompleteAddress() {
         val demo = ClientDependencies.appDemo()
+        val suggestionsReady = CompletableDeferred<Unit>()
+        val addressReady = CompletableDeferred<Unit>()
         val lookup = object : EventAddressLookup {
-            /** Returns six rows so the editor's display limit is exercised. */
-            override suspend fun suggest(input: String, sessionToken: String) =
-                RepositoryResult.Success(List(6) { EventAddressSuggestion("place_$it", "Main Street $it") })
+            /**
+             * Waits for the test to release the request, then returns six suggestions to exercise the display limit.
+             * @param input Search text received from the editor.
+             * @param sessionToken Lookup session identifier.
+             * @return Six fixture rows.
+             */
+            override suspend fun suggest(input: String, sessionToken: String): RepositoryResult<List<EventAddressSuggestion>> {
+                suggestionsReady.await()
+                return RepositoryResult.Success(List(6) { EventAddressSuggestion("place_$it", "Main Street $it") })
+            }
 
-            /** Resolves the selected fixture to the value expected in the field. */
-            override suspend fun resolve(placeId: String, sessionToken: String) =
-                RepositoryResult.Success("123 Main Street, Edmonton")
+            /**
+             * Keeps place details pending until the test verifies the field's loading state.
+             * @param placeId Selected fixture identifier.
+             * @param sessionToken Lookup session identifier.
+             * @return Formatted fixture address.
+             */
+            override suspend fun resolve(placeId: String, sessionToken: String): RepositoryResult<String> {
+                addressReady.await()
+                return RepositoryResult.Success("123 Main Street, Edmonton")
+            }
         }
         val dependencies = ClientDependencies(demo.users, demo.teams, demo.events, demo.availability,
             demo.positions, demo.assignments, demo.environment, lookup)
@@ -44,18 +68,67 @@ class CenaEventsTest {
         compose.onNodeWithText("Schedule").performClick()
         compose.onNodeWithText("+ New Event").performClick()
         val location = compose.onNodeWithContentDescription("Location")
+        val spinner = compose.onNodeWithContentDescription("Looking up address", useUnmergedTree = true)
         location.performClick().performTextInput("123456")
         compose.mainClock.advanceTimeBy(350)
         compose.onNodeWithText("Main Street 0").assertDoesNotExist()
+        spinner.assertDoesNotExist()
         location.performTextInput("7")
         compose.mainClock.advanceTimeBy(350)
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithContentDescription("Looking up address", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        spinner.assertIsDisplayed()
+        suggestionsReady.complete(Unit)
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("Main Street 4").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Main Street 5").assertDoesNotExist()
+        spinner.assertDoesNotExist()
         compose.onNodeWithText("Main Street 0").performScrollTo().performClick()
+        spinner.assertIsDisplayed()
+        addressReady.complete(Unit)
         location.assertTextEquals("123 Main Street, Edmonton")
+        spinner.assertDoesNotExist()
         compose.onNodeWithText("Main Street 0").assertDoesNotExist()
+    }
+
+    /** Holds a save open to verify one write, then confirms the preview displays the persisted edit. */
+    @Test
+    fun editDisablesSaveUntilTheUpdatedPreviewOpens() {
+        val demo = ClientDependencies.appDemo()
+        val allowSave = CompletableDeferred<Unit>()
+        val writes = AtomicInteger()
+        val events = object : EventRepository by demo.events {
+            /**
+             * Pauses the write after it starts to exercise the pending state.
+             * @param expected Baseline displayed when editing began.
+             * @param event Replacement to persist after the test releases the write.
+             * @return The repository's actual write result.
+             */
+            override suspend fun updateEvent(expected: Event, event: Event): RepositoryResult<Event> {
+                writes.incrementAndGet()
+                allowSave.await()
+                return demo.events.updateEvent(expected, event)
+            }
+        }
+        val dependencies = ClientDependencies(demo.users, demo.teams, events, demo.availability,
+            demo.positions, demo.assignments, demo.environment)
+        compose.setContent { App(dependencies, session = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("Seminar").performClick()
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithContentDescription("Notes").performScrollTo().performTextReplacement("Updated preview notes")
+        compose.onNodeWithText("Save").assertIsEnabled().performClick().assertIsNotEnabled().performClick()
+        compose.onNodeWithText("Edit Event").assertIsDisplayed()
+        assertEquals(1, writes.get())
+
+        allowSave.complete(Unit)
+        compose.onNodeWithText("Edit Event").assertDoesNotExist()
+        compose.onNodeWithText("Updated preview notes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Seminar").assertIsDisplayed()
+        assertEquals(1, writes.get())
     }
 
     /** Members see assignments and the Past empty state without leader controls or a second calendar tab. */
@@ -260,6 +333,45 @@ class CenaEventsTest {
         compose.onNodeWithText("Main hall").assertIsDisplayed()
         compose.onNodeWithText("Side hall").assertDoesNotExist()
         compose.onNodeWithText("Sam Member").assertIsDisplayed()
+    }
+
+    /** Creates an event today and reschedules it with date wheels that skip all earlier dates. */
+    @Test
+    fun dateWheelsOfferTodayOrLaterWhenCreatingAndRescheduling() {
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        val environment = FixedClientEnvironment(Instant.parse("2032-02-28T10:00:00Z"), TimeZone.of("America/Edmonton"))
+        compose.setContent { App(ClientDependencies.appDemo(environment), session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        compose.onNodeWithText("Church Service").performClick()
+        compose.onNodeWithText("Tuesday of Impact").performClick()
+        compose.onNodeWithText("Feb 29, 2032").performClick()
+        compose.onNodeWithContentDescription("Month").performScrollToIndex(0)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Feb"))
+        compose.onNodeWithContentDescription("Day").performScrollToIndex(0)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "28"))
+        compose.onNode(hasText("27") and hasAnyAncestor(isDialog())).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Year").performScrollToIndex(0)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "2032"))
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "event-date-picker.png").outputStream().use {
+            compose.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Done").assertIsEnabled().performClick()
+        compose.onNodeWithText("Feb 28, 2032").assertIsDisplayed()
+        compose.onNodeWithText("Save").performClick()
+
+        compose.onNodeWithText("Tuesday of Impact").performScrollTo().performClick()
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithText("Feb 28, 2032").performClick()
+        compose.onNodeWithContentDescription("Month").performScrollToIndex(1)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Mar"))
+        compose.onNodeWithContentDescription("Day").performScrollToIndex(0)
+        compose.onNodeWithText("Done").assertIsEnabled().performClick()
+        compose.onNodeWithText("Mar 1, 2032").assertIsDisplayed()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Edit Event").assertDoesNotExist()
+        compose.onNodeWithText("Monday, March 1, 2032").assertIsDisplayed()
     }
 
     /** Scrolls the time wheels, blocks reversed or equal times, and saves the valid draft. */

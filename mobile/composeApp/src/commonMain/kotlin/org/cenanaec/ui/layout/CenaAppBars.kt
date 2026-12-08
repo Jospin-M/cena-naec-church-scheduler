@@ -88,7 +88,9 @@ fun CenaEditorAppBar(title: String, cancel: CenaBarAction, save: CenaBarAction, 
         BarRow(
             Modifier.heightIn(min = 52.dp), title, CenaTheme.colors.inputText,
             leading = { BarTextAction(cancel, CenaTheme.colors.eventsActive, trailing = false) },
-            trailing = { BarTextAction(save, CenaTheme.colors.eventsActive, trailing = true) },
+            trailing = {
+                BarTextAction(save, if (save.enabled) CenaTheme.colors.eventsActive else CenaTheme.colors.text, trailing = true)
+            },
         )
         Box(Modifier.fillMaxWidth().height(1.dp).background(CenaTheme.colors.divider))
     }

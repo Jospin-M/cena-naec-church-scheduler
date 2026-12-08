@@ -99,7 +99,10 @@ internal fun CenaEvents(
                 }
                 items(if (past) rows.asReversed() else rows, key = { "event:${it.id}" }) { event ->
                     val date = event.startsAt.toLocalDateTime(event.timeZone)
-                    val published = event.status == EventStatus.PUBLISHED
+                    val (publication, publicationLabel) = when (event.status) {
+                        EventStatus.DRAFT -> CenaEventPublication.Draft to "Draft"
+                        EventStatus.PUBLISHED -> CenaEventPublication.Published to "Published"
+                    }
                     CenaEventListItem(
                         date = CenaDateLabels(
                             date.month.name.take(3),
@@ -109,8 +112,8 @@ internal fun CenaEvents(
                         title = event.title,
                         timeLabel = homeTimeRange(event),
                         locationLabel = event.location.orEmpty(),
-                        publication = if (published) CenaEventPublication.Published else CenaEventPublication.Draft,
-                        publicationLabel = if (published) "Published" else "Draft",
+                        publication = publication,
+                        publicationLabel = publicationLabel,
                         onClick = { onDetails(event) },
                         modifier = Modifier.fillMaxWidth(),
                     )

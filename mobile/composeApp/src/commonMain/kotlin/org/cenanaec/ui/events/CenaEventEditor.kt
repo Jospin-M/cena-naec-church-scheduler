@@ -4,11 +4,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -17,6 +15,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,6 +25,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.datetime.*
@@ -37,6 +38,7 @@ import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.repository.EventAssignmentSelection
 import org.cenanaec.shared.repository.EventAddressSuggestion
 import org.cenanaec.shared.state.TeamRosterStateHolder
+import org.cenanaec.ui.components.CenaLoadingSpinner
 import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.home.homeDate
 import org.cenanaec.ui.home.homeTime
@@ -60,7 +62,8 @@ private val eventTypes = listOf("Church Service", "Tuesday of Impact")
  * @param dependencies Local event repository and clock.
  * @param session Active viewer and owning team. Only team leaders can save.
  * @param original Current event snapshot for editing, or null for creation.
- * @param onClose Pops the current editor after cancellation or a successful save.
+ * @param onClose Pops the current editor after cancellation.
+ * @param onSaved Receives the persisted event only after the repository confirms the write.
  */
 @OptIn(ExperimentalUuidApi::class)
 @Composable
@@ -69,6 +72,7 @@ internal fun CenaEventEditor(
     session: FakeNavigationSession,
     original: Event?,
     onClose: () -> Unit,
+    onSaved: (Event) -> Unit,
 ) {
     val environment = dependencies.environment
     val zoneId = rememberSaveable { original?.timeZone?.id ?: environment.currentTimeZone().id }
@@ -126,6 +130,7 @@ internal fun CenaEventEditor(
     val end = LocalDateTime(date.plus(endDayOffset, DateTimeUnit.DAY), LocalTime.parse(endText))
     val startsAt = start.resolveEditorTime(zone, original?.startsAt)
     val endsAt = end.resolveEditorTime(zone, original?.endsAt)
+    val today = environment.now().toLocalDateTime(zone).date
     val editable = session.canManage(teamId) && !saving
     val canSave = editable && defaultsLoaded && restrictedType?.isAllowed(teamId, editorRole) != false
 
@@ -138,17 +143,29 @@ internal fun CenaEventEditor(
     var resolvingAddress by remember { mutableStateOf(false) }
     var addressResolution by remember { mutableStateOf<Job?>(null) }
     val search = addressSearch?.takeIf { editable && addressFocused && it.length in 7..256 }
-    LaunchedEffect(addressLookup, search, addressSession) {
+    val suggestionPending = remember(addressLookup, search, addressSession) { mutableStateOf(false) }
+    LaunchedEffect(suggestionPending) {
         val token = addressSession
         if (addressLookup != null && search != null && token != null) {
             delay(300)
-            when (val result = addressLookup.suggest(search, token)) {
-                is RepositoryResult.Success -> addressSuggestions = result.value.take(5)
-                is RepositoryResult.Failure -> addressError = true
+            suggestionPending.value = true
+            try {
+                val result = addressLookup.suggest(search, token)
+                ensureActive()
+                if (addressSearch != search || addressSession != token || !addressFocused || saving) return@LaunchedEffect
+                when (result) {
+                    is RepositoryResult.Success -> addressSuggestions = result.value.take(5)
+                    is RepositoryResult.Failure -> addressError = true
+                }
+            } finally {
+                suggestionPending.value = false
             }
         }
     }
 
+    val scheduleUnchanged = original != null && startsAt == original.startsAt && endsAt == original.endsAt
+    val saveEnabled = canSave && !resolvingAddress && startsAt != null && endsAt != null && startsAt < endsAt &&
+        (date >= today || scheduleUnchanged)
     CenaScreen(
         contentPadding = CenaScreenPadding.EventEditor,
         topBar = {
@@ -156,9 +173,13 @@ internal fun CenaEventEditor(
                 if (original == null) "Create Event" else "Edit Event",
                 CenaBarAction("Cancel", onClose, enabled = !saving),
                 CenaBarAction(
-                    "Save", enabled = canSave && !resolvingAddress && startsAt != null && endsAt != null && startsAt < endsAt,
+                    "Save", enabled = saveEnabled,
                     onClick = {
-                        if (canSave && !saving && !resolvingAddress && startsAt != null && endsAt != null && startsAt < endsAt) {
+                        if (saveEnabled && !saving && !resolvingAddress) {
+                            if (!scheduleUnchanged && date < environment.now().toLocalDateTime(zone).date) {
+                                failure = "Choose a date of today or later."
+                                return@CenaBarAction
+                            }
                             failure = null
                             val description = if (original != null && notes == original.description.orEmpty()) {
                                 original.description
@@ -183,10 +204,10 @@ internal fun CenaEventEditor(
                                         else -> dependencies.events.updateEvent(original, event)
                                     }
                                     when (result) {
-                                        is RepositoryResult.Success -> onClose()
+                                        is RepositoryResult.Success -> onSaved(result.value)
                                         is RepositoryResult.Failure -> failure = when (result.error) {
                                             RepositoryError.NOT_FOUND -> "This event is no longer available"
-                                            RepositoryError.CONFLICT -> "This event changed. Reopen it to make edits."
+                                            RepositoryError.CONFLICT -> "Could not save your edits. Review the latest event details and try again."
                                             RepositoryError.INVALID_REFERENCE -> "An assignment option is no longer available"
                                             RepositoryError.FORBIDDEN -> "Your team role does not allow this event type"
                                             else -> "Could not save event. Try again."
@@ -262,7 +283,16 @@ internal fun CenaEventEditor(
                     placeholder = "Search for an address", enabled = editable, minHeight = 36.dp,
                     leadingIcon = {
                         Image(painterResource(Res.drawable.chu39_pin), null, Modifier.size(14.dp, 16.dp))
-                    })
+                    },
+                    trailingIcon = if (suggestionPending.value || resolvingAddress) {
+                        {
+                            CenaLoadingSpinner(
+                                Modifier.size(16.dp).semantics { contentDescription = "Looking up address" },
+                                delayMillis = 0,
+                            )
+                        }
+                    } else null,
+                )
                 val token = addressSession
                 if (addressLookup != null && search != null && token != null && addressSuggestions.isNotEmpty()) {
                     Column(Modifier.fillMaxWidth().border(1.dp, CenaTheme.colors.divider, CenaTheme.shapes.r5)) {
@@ -270,12 +300,15 @@ internal fun CenaEventEditor(
                             Text(
                                 suggestion.label,
                                 Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                                    if (addressSession != token) return@clickable
                                     addressSearch = null
                                     addressSession = null
                                     addressSuggestions = emptyList()
                                     resolvingAddress = true
                                     addressResolution = scope.launch {
-                                        when (val result = addressLookup.resolve(suggestion.placeId, token)) {
+                                        val result = addressLookup.resolve(suggestion.placeId, token)
+                                        ensureActive()
+                                        when (result) {
                                             is RepositoryResult.Success -> location = result.value
                                             is RepositoryResult.Failure -> addressError = true
                                         }
@@ -293,9 +326,7 @@ internal fun CenaEventEditor(
                         )
                     }
                 }
-                if (resolvingAddress) {
-                    Text("Getting address…", style = CenaTheme.typography.regular13)
-                } else if (addressError) {
+                if (addressError && !resolvingAddress) {
                     Text("Address lookup unavailable. You can enter the address manually.",
                         style = CenaTheme.typography.regular13)
                 }
@@ -322,12 +353,13 @@ internal fun CenaEventEditor(
     val dismissInput = { input = null }
     when (input) {
         EventInput.Date -> EventDateDialog(
-            date, onDismiss = dismissInput,
+            date, today, onDismiss = dismissInput,
             isAllowed = { selectedDate ->
                 val candidateStart = LocalDateTime(selectedDate, start.time).resolveEditorTime(zone, original?.startsAt)
                 val candidateEnd = LocalDateTime(selectedDate.plus(endDayOffset, DateTimeUnit.DAY), end.time)
                     .resolveEditorTime(zone, original?.endsAt)
-                candidateStart != null && candidateEnd != null && candidateStart < candidateEnd
+                selectedDate >= environment.now().toLocalDateTime(zone).date &&
+                    candidateStart != null && candidateEnd != null && candidateStart < candidateEnd
             },
             onConfirm = {
                 dateText = it.toString()
@@ -339,7 +371,8 @@ internal fun CenaEventEditor(
             EventInput.Start.label, start.time, "End time: ${homeTime(end)}", dismissInput,
             isAllowed = { time ->
                 val candidate = LocalDateTime(date, time).resolveEditorTime(zone, original?.startsAt)
-                candidate != null && endsAt != null && candidate < endsAt
+                candidate != null && endsAt != null && candidate < endsAt &&
+                    (date >= environment.now().toLocalDateTime(zone).date || candidate == original?.startsAt)
             },
             onConfirm = {
                 startText = it.toString()
@@ -351,7 +384,8 @@ internal fun CenaEventEditor(
             EventInput.End.label, end.time, "Start time: ${homeTime(start)}", dismissInput,
             isAllowed = { time ->
                 val candidate = LocalDateTime(end.date, time).resolveEditorTime(zone, original?.endsAt)
-                candidate != null && startsAt != null && candidate > startsAt
+                candidate != null && startsAt != null && candidate > startsAt &&
+                    (date >= environment.now().toLocalDateTime(zone).date || candidate == original?.endsAt)
             },
             onConfirm = {
                 endText = it.toString()
@@ -420,43 +454,4 @@ private fun EventFormSelection(
 @Composable
 private fun EventFormCaption(label: String) {
     Text(label, color = CenaTheme.colors.inputText, style = CenaTheme.typography.medium13)
-}
-
-/**
- * Edits the date without committing a change that would invalidate the current time range.
- * @param initial Previously confirmed date.
- * @param onDismiss Closes the dialog and discards unconfirmed edits.
- * @param isAllowed Checks that the selected date supports the current times.
- * @param onConfirm Receives the validated date.
- */
-@Composable
-private fun EventDateDialog(
-    initial: LocalDate,
-    onDismiss: () -> Unit,
-    isAllowed: (LocalDate) -> Boolean,
-    onConfirm: (LocalDate) -> Unit,
-) {
-    var value by rememberSaveable { mutableStateOf(initial.toString()) }
-    var error by rememberSaveable { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(EventInput.Date.label) },
-        text = {
-            CenaTextField(value, {
-                value = it
-                error = null
-            }, "YYYY-MM-DD", modifier = Modifier.fillMaxWidth(), errorText = error)
-        },
-        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
-        confirmButton = {
-            TextButton({
-                val selected = runCatching { LocalDate.parse(value.trim()) }.getOrNull()
-                when {
-                    selected == null || selected.year !in 1..9999 -> error = "Enter a date in YYYY-MM-DD format"
-                    !isAllowed(selected) -> error = "The selected times are unavailable on this date"
-                    else -> onConfirm(selected)
-                }
-            }) { Text("Done") }
-        },
-    )
 }

@@ -1,9 +1,16 @@
 package org.cenanaec.android
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import org.cenanaec.shared.model.AssignmentResponse
@@ -16,6 +23,7 @@ import org.cenanaec.shared.state.HomeSnapshot
 import org.cenanaec.shared.state.UiState
 import org.cenanaec.ui.home.CenaHomeContent
 import org.cenanaec.ui.theme.CenaTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,7 +40,20 @@ class CenaHomeLoadingTest {
                 CenaHomeContent(state.value, {}, {}, {}, windowInsets = WindowInsets(0))
             }
         }
-        compose.onNodeWithContentDescription("CENA | NAEC").assertIsDisplayed()
+        val logo = compose.onNodeWithContentDescription("CENA | NAEC").assertIsDisplayed()
+        val logoBounds = logo.fetchSemanticsNode().boundsInRoot
+        val home = compose.onRoot().captureToImage().asAndroidBitmap()
+        val logoPixels = (0 until home.width).filter { x ->
+            (logoBounds.top.roundToInt() until logoBounds.bottom.roundToInt()).any { y ->
+                val color = home.getPixel(x, y)
+                Color.red(color) > 150 && Color.green(color) < 100 && Color.blue(color) < 100
+            }
+        }
+        assertTrue(abs(logoPixels.first() + logoPixels.last() - (home.width - 1)) <= 4)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "home-centered-logo.png").outputStream().use {
+            home.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
         compose.mainClock.advanceTimeBy(300)
         compose.onNodeWithContentDescription("Loading assignments").assertIsDisplayed()
         compose.onNodeWithText("Loading assignments").assertDoesNotExist()

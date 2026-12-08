@@ -1,11 +1,12 @@
 using ChurchScheduler.Application;
 using ChurchScheduler.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace ChurchScheduler.Infrastructure;
 
 /// <summary>Coordinates transactional saves from the mobile event editor.</summary>
-public sealed class SqlServerEventEditor(SchedulingDbContext database) : IEventEditor
+public sealed class SqlServerEventEditor(SchedulingDbContext database, ILogger<SqlServerEventEditor> logger) : IEventEditor
 {
     /// <inheritdoc />
     public async Task<(SchedulingResult Result, Event? Event)> SaveAsync(
@@ -44,8 +45,9 @@ public sealed class SqlServerEventEditor(SchedulingDbContext database) : IEventE
             }
 
             var row = await database.Events.SingleAsync(item => item.Id == expected.Id, ct);
-            if (status == Event.EventStatus.CANCELLED || !Matches(row.ToDomain(), expected))
+            if (!Matches(row.ToDomain(), expected))
             {
+                logger.LogInformation("Event editor save rejected because its original snapshot differs from the stored event.");
                 return (SchedulingResult.Conflict, null);
             }
 

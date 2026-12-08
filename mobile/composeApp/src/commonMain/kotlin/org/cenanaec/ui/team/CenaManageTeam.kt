@@ -79,15 +79,14 @@ private fun ManageTeamTabs(rolesSelected: Boolean, onSelect: (Boolean) -> Unit) 
                 val isRoles = index == 1
                 val selected = isRoles == rolesSelected
                 Box(
-                    Modifier.weight(1f).height(if (rolesSelected) 44.dp else 48.dp)
+                    Modifier.weight(1f).height(48.dp)
                         .selectable(selected, role = Role.Tab) { if (!selected) onSelect(isRoles) },
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(label, color = if (selected) accent else CenaTheme.colors.secondaryText,
                         style = if (selected) CenaTheme.typography.semiBold15 else CenaTheme.typography.medium15)
                     if (selected) {
-                        val width = if (rolesSelected) Modifier.width(112.dp) else Modifier.fillMaxWidth()
-                        Box(width.height(2.dp).align(Alignment.BottomCenter).background(accent))
+                        Box(Modifier.fillMaxWidth().height(2.dp).align(Alignment.BottomCenter).background(accent))
                     }
                 }
             }

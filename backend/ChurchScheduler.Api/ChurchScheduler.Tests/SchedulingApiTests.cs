@@ -1,5 +1,6 @@
 using System.Net;
 using ChurchScheduler.Application;
+using ChurchScheduler.Domain;
 using ChurchScheduler.Infrastructure;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +45,41 @@ public sealed class SchedulingApiTests
         Assert.IsNotNull(replacement);
         Assert.AreEqual(saved.Id, replacement.Id);
         Assert.AreEqual("Updated service", replacement.Title);
+    }
+
+    /// <summary>Checks today in the event zone and prevents rescheduling into an earlier local date.</summary>
+    [TestMethod]
+    public async Task EventWritesRejectPastLocalDates()
+    {
+        await using var host = new WebApplicationFactory<Program>();
+        var clock = new MutableClock(Start.ToUniversalTime().AddHours(11));
+        using var client = CreateClient(host, clock);
+        await CreateTeamAsync(client);
+
+        var today = EventRequest();
+        var yesterday = today with { StartsAt = Start.AddDays(-1), EndsAt = Start.AddDays(-1).AddHours(1) };
+        using var invalid = await client.PostAsJsonAsync(EventsRoute, yesterday);
+        Assert.AreEqual(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using var invalidEditor = await client.PostAsJsonAsync($"{EventsRoute}/editor", new { Event = yesterday });
+        Assert.AreEqual(HttpStatusCode.BadRequest, invalidEditor.StatusCode);
+
+        using var created = await client.PostAsJsonAsync(EventsRoute, today);
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var route = created.Headers.Location;
+        Assert.IsNotNull(route);
+        using var rescheduled = await client.PutAsJsonAsync(route, yesterday);
+        Assert.AreEqual(HttpStatusCode.BadRequest, rescheduled.StatusCode);
+        using var staleEditor = await client.PutAsJsonAsync($"{route}/editor", new
+        {
+            Event = yesterday,
+            Expected = today,
+            ExpectedStatus = "DRAFT"
+        });
+        Assert.AreEqual(HttpStatusCode.BadRequest, staleEditor.StatusCode);
+
+        clock.Now = clock.Now.AddDays(1);
+        using var notesOnly = await client.PutAsJsonAsync(route, today with { Description = "Historical notes" });
+        Assert.AreEqual(HttpStatusCode.OK, notesOnly.StatusCode);
     }
 
     /// <summary>Verifies that an invalid event payload is rejected before writing.</summary>
@@ -121,11 +157,15 @@ public sealed class SchedulingApiTests
 
 
     /// <summary>Creates an HTTPS test client with isolated in-memory repository bindings.</summary>
-    private static HttpClient CreateClient(WebApplicationFactory<Program> host) =>
+    private static HttpClient CreateClient(WebApplicationFactory<Program> host, TimeProvider? clock = null) =>
         host.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
         {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(clock ?? new MutableClock(Start));
             services.RemoveAll<ITeamRepository>();
             services.RemoveAll<IEventRepository>();
+            services.RemoveAll<IEventEditor>();
+            services.AddSingleton<IEventEditor, UnexpectedEditorWrite>();
             services.AddSingleton<ITeamRepository, InMemoryTeamRepository>();
             services.AddSingleton<IEventRepository, InMemoryEventRepository>();
         })).CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
@@ -140,4 +180,17 @@ public sealed class SchedulingApiTests
     /// <summary>Builds a valid event payload for the shared test team.</summary>
     private static EventWriteRequest EventRequest() =>
         new("Service", Start, Start.AddHours(1), "America/Edmonton");
+
+    private sealed class UnexpectedEditorWrite : IEventEditor
+    {
+        public Task<(SchedulingResult Result, Event? Event)> SaveAsync(
+            Event? expected, Event replacement, IReadOnlyList<EditorAssignment> selections, string? editorUserId,
+            CancellationToken ct) => throw new AssertFailedException("An invalid editor request reached persistence.");
+    }
+
+    private sealed class MutableClock(DateTimeOffset now) : TimeProvider
+    {
+        internal DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
 }

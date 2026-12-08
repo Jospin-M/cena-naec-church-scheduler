@@ -2,9 +2,9 @@ using ChurchScheduler.Domain;
 
 namespace ChurchScheduler.Application;
 
-public sealed class UpdateEvent(GetEvent getEvent, IEventRepository events)
+public sealed class UpdateEvent(GetEvent getEvent, IEventRepository events, TimeProvider clock)
 {
-    /// <summary>Replaces editable fields while preserving event identity and status, rejecting cancelled or concurrently changed events.</summary>
+    /// <summary>Replaces editable fields while preserving event identity and status, rejecting concurrent changes.</summary>
     public async Task<UpdateEventResult> ExecuteAsync(
         string teamId, string eventId, string title, DateTimeOffset startsAt, DateTimeOffset endsAt,
         TimeZoneInfo timeZone, string? description, string? location, CancellationToken cancellationToken)
@@ -15,9 +15,9 @@ public sealed class UpdateEvent(GetEvent getEvent, IEventRepository events)
             return new UpdateEventResult(null, Conflict: false);
         }
 
-        if (current.Status == Event.EventStatus.CANCELLED)
+        if (!EventSchedule.IsAllowed(startsAt, endsAt, timeZone, clock.GetUtcNow(), current))
         {
-            return new UpdateEventResult(null, Conflict: true);
+            return new UpdateEventResult(null, Conflict: false, DateInPast: true);
         }
 
         var replacement = new Event(
@@ -27,4 +27,4 @@ public sealed class UpdateEvent(GetEvent getEvent, IEventRepository events)
     }
 }
 
-public sealed record UpdateEventResult(Event? Event, bool Conflict);
+public sealed record UpdateEventResult(Event? Event, bool Conflict, bool DateInPast = false);
