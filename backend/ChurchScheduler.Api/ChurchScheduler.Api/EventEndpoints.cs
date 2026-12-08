@@ -14,9 +14,9 @@ internal static class EventEndpoints
             return InvalidRequest();
         }
 
-        if (PracticeEventType.Matches(input.Title))
+        if (PracticeEventType.Matches(input.Title) || ThursdayEventType.Matches(input.Title))
         {
-            return PracticeRequiresEditor();
+            return RestrictedTypeRequiresEditor();
         }
 
         var scheduledEvent = await createEvent.ExecuteAsync(
@@ -57,9 +57,9 @@ internal static class EventEndpoints
             return InvalidRequest();
         }
 
-        if (PracticeEventType.Matches(input.Title))
+        if (PracticeEventType.Matches(input.Title) || ThursdayEventType.Matches(input.Title))
         {
-            return PracticeRequiresEditor();
+            return RestrictedTypeRequiresEditor();
         }
 
         var result = await updateEvent.ExecuteAsync(
@@ -163,8 +163,8 @@ internal static class EventEndpoints
         string? EditorUserId);
 
     /// <summary>Rejects reserved types on write routes that do not accept an acting member.</summary>
-    private static IResult PracticeRequiresEditor() => Results.Problem(
-        "Use the event editor endpoint to save a Practice event as a Worship team leader.",
+    private static IResult RestrictedTypeRequiresEditor() => Results.Problem(
+        "Use the event editor endpoint with an eligible team leader identity for this event type.",
         statusCode: StatusCodes.Status403Forbidden);
 
     /// <summary>Validates the event payload and resolves its time-zone identifier.</summary>

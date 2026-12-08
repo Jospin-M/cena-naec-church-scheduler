@@ -20,6 +20,12 @@ public sealed class PostgresEventEditor(SchedulingDbContext database) : IEventEd
             return (SchedulingResult.Forbidden, null);
         }
 
+        if (ThursdayEventType.Matches(replacement.Title) &&
+            (editorUserId is null || !await AuthorizeThursdayAsync(replacement.TeamId, editorUserId, ct)))
+        {
+            return (SchedulingResult.Forbidden, null);
+        }
+
         if (expected is null)
         {
             if (!await database.Teams.AnyAsync(team => team.Id == replacement.TeamId, ct))
@@ -57,6 +63,14 @@ public sealed class PostgresEventEditor(SchedulingDbContext database) : IEventEd
         await transaction.CommitAsync(ct);
         return (SchedulingResult.Saved, replacement);
     }
+
+    /// <summary>Checks the PostgreSQL policy and sets the transaction-local identity used by the write trigger.</summary>
+    private Task<bool> AuthorizeThursdayAsync(string teamId, string userId, CancellationToken ct) =>
+        database.Database.SqlQuery<bool>($"""
+            SELECT CASE WHEN can_assign_thursday_event({teamId}, {userId})
+                THEN set_config('cena.event_editor_id', {userId}, true) IS NOT NULL
+                ELSE false END AS "Value"
+            """).SingleAsync(ct);
 
     /// <summary>Checks the team membership and locks it against role changes until the save finishes.</summary>
     private async Task<bool> LockLeadershipAsync(string teamId, string userId, CancellationToken ct)
