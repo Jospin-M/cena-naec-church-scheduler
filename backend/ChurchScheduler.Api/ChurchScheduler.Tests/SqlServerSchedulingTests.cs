@@ -8,21 +8,21 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ChurchScheduler.Infrastructure;
-using Npgsql;
+using Microsoft.Data.SqlClient;
 
 namespace ChurchScheduler.Tests;
 
 [TestClass]
-public sealed class PostgresSchedulingTests
+public sealed class SqlServerSchedulingTests
 {
-    /// <summary>Verifies durable scheduling workflows and database conflict handling through a PostgreSQL-backed API.</summary>
+    /// <summary>Verifies durable scheduling workflows and database conflict handling through a SQL Server-backed API.</summary>
     [TestMethod]
     public async Task MigrationPersistsEventsAcrossHostsAndRejectsConflictingWrites()
     {
-        var connection = Environment.GetEnvironmentVariable("CENA_POSTGRES_TEST_CONNECTION");
+        var connection = Environment.GetEnvironmentVariable("CENA_SQLSERVER_TEST_CONNECTION");
         if (string.IsNullOrWhiteSpace(connection))
         {
-            Assert.Inconclusive("Set CENA_POSTGRES_TEST_CONNECTION to a disposable PostgreSQL database.");
+            Assert.Inconclusive("Set CENA_SQLSERVER_TEST_CONNECTION to a disposable SQL Server database.");
         }
 
         using var factory = new WebApplicationFactory<Program>();
@@ -134,13 +134,13 @@ public sealed class PostgresSchedulingTests
             await database.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO team_positions ("TeamId", "Id", "Name") VALUES ({teamId}, 'rollback-check', 'Rollback Check')
                 """);
-            var violation = await Assert.ThrowsExactlyAsync<PostgresException>(async () =>
+            var violation = await Assert.ThrowsExactlyAsync<SqlException>(async () =>
                 await database.Database.ExecuteSqlInterpolatedAsync($"""
                     INSERT INTO assignments ("Id", "TeamId", "EventId", "PositionId", "MemberId", "Response")
                     VALUES ({Guid.NewGuid().ToString("N")}, {teamId}, {eventId}, 'greeter', 'sam', 'PENDING')
                     """));
-            Assert.AreEqual(PostgresErrorCodes.ForeignKeyViolation, violation.SqlState);
-            Assert.AreEqual("FK_assignments_team_positions_TeamId_PositionId", violation.ConstraintName);
+            Assert.AreEqual(547, violation.Number);
+            StringAssert.Contains(violation.Message, "FK_assignments_team_positions_TeamId_PositionId");
         }
 
         var positions = await client.GetFromJsonAsync<TeamPosition[]>($"/teams/{teamId}/positions");
@@ -333,19 +333,19 @@ public sealed class PostgresSchedulingTests
         var ordinaryEvent = await ordinary.Content.ReadFromJsonAsync<EventResponse>();
         Assert.IsNotNull(ordinaryEvent);
         const string alternateTitle = "\tTHURSDAY OF TRANSFORMATION ";
-        var updateError = await Assert.ThrowsExactlyAsync<PostgresException>(() =>
+        var updateError = await Assert.ThrowsExactlyAsync<SqlException>(() =>
             database.Database.ExecuteSqlInterpolatedAsync(
                 $"""UPDATE events SET "Title" = {alternateTitle} WHERE "Id" = {ordinaryEvent.Id}"""));
-        Assert.AreEqual(PostgresErrorCodes.InsufficientPrivilege, updateError.SqlState);
+        Assert.AreEqual(51001, updateError.Number);
 
         var newId = Guid.NewGuid().ToString("N");
-        var insertError = await Assert.ThrowsExactlyAsync<PostgresException>(() =>
+        var insertError = await Assert.ThrowsExactlyAsync<SqlException>(() =>
             database.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO events ("Id", "TeamId", "Title", "StartsAt", "EndsAt", "StartOffsetMinutes",
                                     "EndOffsetMinutes", "TimeZoneId", "Status")
                 VALUES ({newId}, 'pastoral', {request.Title}, {start}, {start.AddHours(1)}, 0, 0, 'UTC', 'DRAFT')
                 """));
-        Assert.AreEqual(PostgresErrorCodes.InsufficientPrivilege, insertError.SqlState);
+        Assert.AreEqual(51001, insertError.Number);
 
         var eventRoute = $"{pastoralEvents}/{saved.Id}";
         var update = new { Event = request with { Location = "Sanctuary" }, Expected = request,

@@ -17,15 +17,15 @@ builder.Services.AddDbContext<SchedulingDbContext>((services, options) =>
 {
     var configuration = services.GetRequiredService<IConfiguration>();
     var connection = configuration.GetConnectionString("Scheduling")
-        ?? throw new InvalidOperationException("Set ConnectionStrings:Scheduling to use PostgreSQL.");
-    options.UseNpgsql(connection);
+        ?? throw new InvalidOperationException("Set ConnectionStrings:Scheduling to use SQL Server.");
+    options.UseSqlServer(connection);
 });
-builder.Services.AddScoped<IEventRepository, PostgresEventRepository>();
-builder.Services.AddScoped<ITeamRepository, PostgresTeamRepository>();
-builder.Services.AddScoped<ITeamScheduling, PostgresTeamScheduling>();
-builder.Services.AddScoped<IAssignmentScheduling, PostgresAssignmentScheduling>();
-builder.Services.AddScoped<ISchedulingQueries, PostgresSchedulingQueries>();
-builder.Services.AddScoped<IEventEditor, PostgresEventEditor>();
+builder.Services.AddScoped<IEventRepository, SqlServerEventRepository>();
+builder.Services.AddScoped<ITeamRepository, SqlServerTeamRepository>();
+builder.Services.AddScoped<ITeamScheduling, SqlServerTeamScheduling>();
+builder.Services.AddScoped<IAssignmentScheduling, SqlServerAssignmentScheduling>();
+builder.Services.AddScoped<ISchedulingQueries, SqlServerSchedulingQueries>();
+builder.Services.AddScoped<IEventEditor, SqlServerEventEditor>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateEvent>();
 builder.Services.AddScoped<GetEvent>();

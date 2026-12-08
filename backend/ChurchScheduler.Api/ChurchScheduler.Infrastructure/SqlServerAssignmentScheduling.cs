@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ChurchScheduler.Infrastructure;
 
-public sealed class PostgresAssignmentScheduling(SchedulingDbContext database) : IAssignmentScheduling
+public sealed class SqlServerAssignmentScheduling(SchedulingDbContext database) : IAssignmentScheduling
 {
     /// <summary>Checks the team's position and membership references before inserting a pending assignment.</summary>
     public async Task<(SchedulingResult Result, ManualAssignment Assignment)> CreateAsync(
@@ -62,7 +62,7 @@ public sealed class PostgresAssignmentScheduling(SchedulingDbContext database) :
         string teamId, string eventId, Func<Event.EventStatus, Task<SchedulingResult>> change, CancellationToken ct)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(ct);
-        var status = await PostgresTeamScheduling.LockEventAsync(database, teamId, eventId, ct);
+        var status = await SqlServerTeamScheduling.LockEventAsync(database, teamId, eventId, ct);
         if (status is null)
         {
             return SchedulingResult.Missing;
