@@ -10,7 +10,7 @@ public sealed class PostgresAssignmentScheduling(SchedulingDbContext database) :
     public async Task<(SchedulingResult Result, ManualAssignment Assignment)> CreateAsync(
         string teamId, string eventId, string positionId, string? memberId, CancellationToken ct)
     {
-        var assignment = new ManualAssignment(Guid.NewGuid().ToString("N"), teamId, eventId, positionId, memberId);
+        var assignment = new ManualAssignment(Guid.NewGuid().ToString(), teamId, eventId, positionId, memberId);
         var result = await SaveAsync(teamId, eventId, async _ =>
         {
             if (!await database.Set<TeamPosition>().AnyAsync(

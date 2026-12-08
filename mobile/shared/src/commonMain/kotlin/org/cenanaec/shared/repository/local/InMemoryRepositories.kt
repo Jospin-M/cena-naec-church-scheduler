@@ -1,4 +1,8 @@
+@file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
+
 package org.cenanaec.shared.repository.local
+
+import kotlin.uuid.Uuid
 
 import kotlin.time.Instant
 import org.cenanaec.shared.model.*
@@ -364,11 +368,11 @@ class InMemoryRepositories(
                 val response = if (selfConfirmed) AssignmentResponse.ACCEPTED else AssignmentResponse.PENDING
                 if (slotId == null) {
                     if (selection.previousUserId != null || selection.userId == null) return@write failed(INVALID_INPUT)
-                    val id = "event-slot:${event.id.length}:${event.id}:${selection.positionId}"
-                    if (id in updated || updated.values.any {
+                    if (updated.values.any {
                             it.eventId == event.id && it.positionId == selection.positionId
                         }
                     ) return@write failed(CONFLICT)
+                    val id = Uuid.random().toString()
                     updated[id] = Assignment(id, event.id, selection.positionId, selection.userId, response, selfConfirmed)
                 } else {
                     val slot = updated[slotId] ?: return@write failed(CONFLICT)
@@ -540,7 +544,8 @@ class InMemoryRepositories(
          *
          * Creates or replaces an explicit availability declaration by ID.
          * A valid team/user membership is required (INVALID_REFERENCE). Existing declarations cannot
-         * move to another team or user (CONFLICT). Overlapping declarations remain separate records.
+         * move to another team or user (CONFLICT). Event-scoped writes reuse the existing ID
+         * for the same event and member. General overlapping declarations remain separate records.
          * The operation is suspending and must not block the caller thread. Expected storage failures
          * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
          * propagates; it does not roll back a write already committed before cancellation.
@@ -553,7 +558,13 @@ class InMemoryRepositories(
             if (this.availability[availability.id]?.let {
                 it.teamId != availability.teamId || it.userId != availability.userId
             } == true) return@write failed(CONFLICT)
-            saved(availability, copy(availability = this.availability + (availability.id to availability)))
+            val existing = availability.eventId?.let { eventId ->
+                this.availability.values.firstOrNull {
+                    it.teamId == availability.teamId && it.userId == availability.userId && it.eventId == eventId
+                }
+            }
+            val declaration = existing?.let { availability.copy(id = it.id) } ?: availability
+            saved(declaration, copy(availability = this.availability + (declaration.id to declaration)))
         }
         /**
          * Executes the repository operation against this bundle's isolated in-memory store.

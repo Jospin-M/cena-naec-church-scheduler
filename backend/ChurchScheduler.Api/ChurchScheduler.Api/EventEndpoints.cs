@@ -145,7 +145,7 @@ internal static class EventEndpoints
             expected = FromEditorFields(eventId, teamId, status, baseline);
         }
 
-        var replacement = FromEditorFields(eventId ?? Guid.NewGuid().ToString("N"), teamId, status, input);
+        var replacement = FromEditorFields(eventId ?? Guid.NewGuid().ToString(), teamId, status, input);
         var (result, saved) = await editor.SaveAsync(expected, replacement, selections, request.EditorUserId, ct);
         return result == SchedulingResult.Saved && saved is not null
             ? eventId is null

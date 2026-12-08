@@ -2,6 +2,9 @@ package org.cenanaec.shared.state
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.*
 import org.cenanaec.shared.navigation.FakeNavigationSession
@@ -38,13 +41,13 @@ class ScheduleStateHolder(
             val assignedIds = (assignments as RepositoryResult.Success).value.asSequence()
                 .filter { it.userId == session.userId && it.response != AssignmentResponse.DECLINED }
                 .map(Assignment::eventId).toSet()
-            val byId = (declarations as RepositoryResult.Success).value.associateBy(Availability::id)
+            val choices = (declarations as RepositoryResult.Success).value
             val now = dependencies.environment.now()
             val rows = (events as RepositoryResult.Success).value.asSequence()
                 .filter { it.id in assignedIds && it.teamId == session.teamId && it.status == EventStatus.PUBLISHED }
                 .sortedWith(compareBy(Event::startsAt, Event::id))
                 .map { event ->
-                    val declaration = byId[scheduleAvailabilityId(session, event.id)]
+                    val declaration = choices.findScheduleDeclaration(session, event.id)
                     ScheduleEntry(event, declaration?.takeIf {
                         it.startsAt == event.startsAt && it.endsAt == event.endsAt
                     }?.status)
@@ -61,16 +64,21 @@ class ScheduleStateHolder(
      * @param status Available or Unavailable, or null to clear this Schedule declaration.
      * @return Accepted child job, or null for an expired/missing event, busy holder or closed scope.
      */
+    @OptIn(ExperimentalUuidApi::class)
     fun setAvailability(eventId: String, status: AvailabilityStatus?): kotlinx.coroutines.Job? {
         val event = state.value.data?.upcoming?.firstOrNull { it.event.id == eventId }?.event ?: return null
         if (event.startsAt < dependencies.environment.now()) return null
-        val id = scheduleAvailabilityId(session, event.id)
         return mutate {
+            val declarations = dependencies.availability.observeAvailability(session.teamId, session.userId).first()
+            if (declarations is RepositoryResult.Failure) return@mutate declarations
+            val existing = (declarations as RepositoryResult.Success).value.findScheduleDeclaration(session, event.id)
             if (status != null) {
+                val id = existing?.id ?: Uuid.random().toString()
                 dependencies.availability.saveAvailability(
                     Availability(id, session.userId, session.teamId, event.startsAt, event.endsAt, status, eventId = event.id),
                 )
             } else {
+                val id = existing?.id ?: return@mutate RepositoryResult.Success(Unit)
                 val result = dependencies.availability.removeAvailability(id)
                 if (result == RepositoryResult.Failure(RepositoryError.NOT_FOUND)) {
                     RepositoryResult.Success(Unit)
@@ -81,10 +89,15 @@ class ScheduleStateHolder(
 }
 
 /**
- * Creates an unambiguous ID for an event-specific Schedule declaration.
+ * Finds the declaration for an event, including legacy records keyed by the old schedule ID.
  * @param session Declaration owner and team.
  * @param eventId Stable occurrence identity.
- * @return Deterministic ID, independent of the event's current time range.
+ * @return The saved declaration, if one exists.
  */
-internal fun scheduleAvailabilityId(session: FakeNavigationSession, eventId: String): String =
-    "schedule:${session.teamId.length}:${session.teamId}:${session.userId.length}:${session.userId}:$eventId"
+internal fun List<Availability>.findScheduleDeclaration(session: FakeNavigationSession, eventId: String): Availability? {
+    val legacyId = "schedule:${session.teamId.length}:${session.teamId}:${session.userId.length}:${session.userId}:$eventId"
+    return firstOrNull {
+        it.teamId == session.teamId && it.userId == session.userId &&
+            (it.eventId == eventId || (it.eventId == null && it.id == legacyId))
+    }
+}

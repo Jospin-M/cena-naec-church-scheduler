@@ -2,12 +2,17 @@ package org.cenanaec.shared.state
 
 import kotlin.test.*
 import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+import kotlinx.coroutines.flow.first
+import org.cenanaec.shared.repository.RepositoryResult
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import org.cenanaec.shared.di.ClientDependencies
+import org.cenanaec.shared.model.Availability
 import org.cenanaec.shared.model.AvailabilityStatus
 import org.cenanaec.shared.model.EventStatus
 import org.cenanaec.shared.navigation.FakeNavigationSession
@@ -15,7 +20,7 @@ import org.cenanaec.shared.platform.FixedClientEnvironment
 import org.cenanaec.shared.repository.local.DemoRepositoryData
 
 /** Verifies Schedule's observed rows and event-scoped declaration changes. */
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalUuidApi::class)
 class ScheduleStateHolderTest {
     private val session = FakeNavigationSession("member-1", "worship")
 
@@ -31,6 +36,11 @@ class ScheduleStateHolderTest {
         val first = rows.first().event
         holder.setAvailability(first.id, AvailabilityStatus.UNAVAILABLE)
         runCurrent()
+        val declarations = assertIs<RepositoryResult.Success<List<Availability>>>(
+            graph.availability.observeAvailability(session.teamId, session.userId).first(),
+        )
+        val saved = declarations.value.single { it.eventId == first.id }
+        assertEquals(saved.id, Uuid.parse(saved.id).toString())
         holder.close()
         val reopened = ScheduleStateHolder(graph, session, backgroundScope)
         runCurrent()

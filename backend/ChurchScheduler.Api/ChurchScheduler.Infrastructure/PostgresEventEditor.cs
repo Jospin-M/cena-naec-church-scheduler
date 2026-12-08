@@ -108,7 +108,7 @@ public sealed class PostgresEventEditor(SchedulingDbContext database) : IEventEd
 
             if (selection.SlotId is null)
             {
-                database.Add(new ManualAssignment(Guid.NewGuid().ToString("N"), teamId, eventId,
+                database.Add(new ManualAssignment(Guid.NewGuid().ToString(), teamId, eventId,
                     selection.PositionId, selection.UserId));
                 continue;
             }

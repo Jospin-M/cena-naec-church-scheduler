@@ -74,7 +74,6 @@ internal fun selectHomeAssignments(
     now: Instant,
     availability: List<Availability> = emptyList(),
 ): HomeSnapshot {
-    val declarations = availability.associateBy(Availability::id)
     val eventIndex = events.filter {
         it.teamId == session.teamId && it.status == EventStatus.PUBLISHED && it.startsAt >= now
     }.associateBy(Event::id)
@@ -84,7 +83,7 @@ internal fun selectHomeAssignments(
         .mapNotNull { slot ->
             val event = eventIndex[slot.eventId] ?: return@mapNotNull null
             val position = positionIndex[slot.positionId] ?: return@mapNotNull null
-            val choice = declarations[scheduleAvailabilityId(session, event.id)]?.takeIf {
+            val choice = availability.findScheduleDeclaration(session, event.id)?.takeIf {
                 it.startsAt == event.startsAt && it.endsAt == event.endsAt
             }
             slot.id to HomeAssignment(event, position, slot.response, choice?.status, slot.selfConfirmed)

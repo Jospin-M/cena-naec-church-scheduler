@@ -91,15 +91,15 @@ private fun observeAssignmentMember(
     dependencies: ClientDependencies, event: Event, row: MemberEventAssignment,
 ): Flow<RepositoryResult<MemberEventAssignment>> {
     val userId = row.assignment.userId ?: return flowOf(RepositoryResult.Success(row))
-    val scheduleId = scheduleAvailabilityId(FakeNavigationSession(userId, event.teamId), event.id)
+    val session = FakeNavigationSession(userId, event.teamId)
     return combine(dependencies.users.observeUser(userId), dependencies.availability.observeAvailability(event.teamId, userId)) { user, availability ->
         when {
             user is RepositoryResult.Failure -> user
             availability is RepositoryResult.Failure -> availability
             else -> {
                 val declarations = (availability as RepositoryResult.Success).value
-                val eventChoice = declarations.firstOrNull {
-                    it.id == scheduleId && it.startsAt == event.startsAt && it.endsAt == event.endsAt
+                val eventChoice = declarations.findScheduleDeclaration(session, event.id)?.takeIf {
+                    it.startsAt == event.startsAt && it.endsAt == event.endsAt
                 }
                 RepositoryResult.Success(row.copy(member = (user as RepositoryResult.Success).value,
                     availability = eventChoice?.status))

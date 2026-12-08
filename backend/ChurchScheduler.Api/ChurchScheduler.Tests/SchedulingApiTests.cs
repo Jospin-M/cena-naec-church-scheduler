@@ -14,7 +14,8 @@ namespace ChurchScheduler.Tests;
 [TestClass]
 public sealed class SchedulingApiTests
 {
-    private const string EventsRoute = "/teams/ushers/events";
+    private const string TeamId = "3066b18f-9df8-429d-9991-6f1049a9b196";
+    private const string EventsRoute = "/teams/" + TeamId + "/events";
     private static readonly DateTimeOffset Start = new(2026, 11, 22, 9, 0, 0, TimeSpan.FromHours(-7));
 
     /// <summary>Verifies the basic event workflow across multiple API requests.</summary>
@@ -32,7 +33,8 @@ public sealed class SchedulingApiTests
         var saved = await client.GetFromJsonAsync<EventResponse>(location);
         Assert.IsNotNull(saved);
         Assert.AreEqual("DRAFT", saved.Status);
-        Assert.AreEqual("ushers", saved.TeamId);
+        Assert.AreEqual(TeamId, saved.TeamId);
+        Assert.IsTrue(Guid.TryParseExact(saved.Id, "D", out _));
 
         var listed = await client.GetFromJsonAsync<EventResponse[]>(EventsRoute);
         Assert.IsNotNull(listed);
@@ -44,6 +46,20 @@ public sealed class SchedulingApiTests
         Assert.IsNotNull(replacement);
         Assert.AreEqual(saved.Id, replacement.Id);
         Assert.AreEqual("Updated service", replacement.Title);
+    }
+
+    /// <summary>Verifies that the server allocates a UUID when a team ID is omitted.</summary>
+    [TestMethod]
+    public async Task CreateTeamWithoutAnIdAllocatesUuid()
+    {
+        await using var host = new WebApplicationFactory<Program>();
+        using var client = CreateClient(host);
+        using var created = await client.PostAsJsonAsync("/teams", new { Name = "Welcome" });
+        Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
+        var team = await created.Content.ReadFromJsonAsync<TeamResponse>();
+        Assert.IsNotNull(team);
+        Assert.IsTrue(Guid.TryParseExact(team.Id, "D", out _));
+        Assert.AreEqual($"/teams/{team.Id}", created.Headers.Location?.OriginalString);
     }
 
     /// <summary>Verifies that an invalid event payload is rejected before writing.</summary>
@@ -72,7 +88,7 @@ public sealed class SchedulingApiTests
         Assert.AreEqual(HttpStatusCode.NotFound, missing.StatusCode);
 
         await CreateTeamAsync(client);
-        using var duplicate = await client.PostAsJsonAsync("/teams", new CreateTeamRequest("ushers", "Ushers"));
+        using var duplicate = await client.PostAsJsonAsync("/teams", new CreateTeamRequest(TeamId, "Ushers"));
         Assert.AreEqual(HttpStatusCode.Conflict, duplicate.StatusCode);
     }
 
@@ -133,7 +149,7 @@ public sealed class SchedulingApiTests
     /// <summary>Creates the test team and checks that the API reports success.</summary>
     private static async Task CreateTeamAsync(HttpClient client)
     {
-        using var created = await client.PostAsJsonAsync("/teams", new CreateTeamRequest("ushers", "Ushers"));
+        using var created = await client.PostAsJsonAsync("/teams", new CreateTeamRequest(TeamId, "Ushers"));
         Assert.AreEqual(HttpStatusCode.Created, created.StatusCode);
     }
 

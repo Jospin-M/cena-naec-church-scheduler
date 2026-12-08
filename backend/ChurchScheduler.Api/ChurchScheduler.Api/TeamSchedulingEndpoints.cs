@@ -41,12 +41,13 @@ internal static class TeamSchedulingEndpoints
     private static async Task<IResult> AddPositionAsync(
         string teamId, PositionRequest request, ITeamScheduling scheduling, CancellationToken ct)
     {
-        if (!ValidId(request.Id) || string.IsNullOrWhiteSpace(request.Name))
+        if (string.IsNullOrWhiteSpace(request.Name)
+            || (request.Id is not null && !Guid.TryParseExact(request.Id, "D", out _)))
         {
             return Results.BadRequest();
         }
 
-        var position = new TeamPosition(teamId, request.Id!, request.Name.Trim());
+        var position = new TeamPosition(teamId, request.Id?.ToLowerInvariant() ?? Guid.NewGuid().ToString(), request.Name.Trim());
         return Write(await scheduling.AddPositionAsync(position, ct), Results.Json(position, statusCode: 201));
     }
 

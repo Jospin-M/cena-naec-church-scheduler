@@ -1,13 +1,12 @@
 @host = https://localhost:7264
-@teamId = ushers
+@teamId = replace-with-created-team-id
 @eventId = replace-with-created-id
 
-### Create a team
+### Create a team and copy its ID into teamId above
 POST {{host}}/teams
 Content-Type: application/json
 
 {
-  "id": "{{teamId}}",
   "name": "Ushers"
 }
 

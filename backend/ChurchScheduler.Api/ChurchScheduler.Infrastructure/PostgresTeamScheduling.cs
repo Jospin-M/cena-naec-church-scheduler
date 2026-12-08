@@ -21,12 +21,21 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
                 .OrderBy(row => row.Name).ThenBy(row => row.Id).ToListAsync(ct)
             : null;
 
-    /// <summary>Uses a PostgreSQL upsert to insert or replace the member's name and team role.</summary>
+    /// <summary>Upserts UUID members and allows updates to existing members with older IDs.</summary>
     public async Task<SchedulingResult> SaveMemberAsync(TeamMember member, CancellationToken ct)
     {
         if (!await TeamExistsAsync(member.TeamId, ct))
         {
             return SchedulingResult.Missing;
+        }
+
+        if (!Guid.TryParseExact(member.MemberId, "D", out _))
+        {
+            var updated = await database.Set<TeamMember>()
+                .Where(row => row.TeamId == member.TeamId && row.MemberId == member.MemberId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Name, member.Name)
+                    .SetProperty(row => row.Role, member.Role), ct);
+            return updated == 0 ? SchedulingResult.Missing : SchedulingResult.Saved;
         }
 
         await database.Database.ExecuteSqlInterpolatedAsync($"""
