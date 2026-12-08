@@ -2,6 +2,7 @@ package org.cenanaec.android
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -198,7 +199,7 @@ class CenaEventsTest {
         compose.onNodeWithText("Daniel Agyemang").assertIsDisplayed()
     }
 
-    /** Blocks reversed times in both pickers and saves a valid draft with the leader's self-assignment. */
+    /** Scrolls the time wheels, blocks reversed or equal times, and saves the valid draft. */
     @Test
     fun leaderCreatesDraftAfterCorrectingEventTimes() {
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
@@ -222,16 +223,20 @@ class CenaEventsTest {
         }
         compose.onNodeWithText("Thursday of Transformation").performClick()
         compose.onNodeWithText("10:00 AM").performClick()
-        compose.onNodeWithText("PM").performClick()
+        compose.onNodeWithContentDescription("AM/PM").performTouchInput { swipeUp() }
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "PM"))
         compose.onNodeWithText("Done").assertIsNotEnabled()
         compose.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText("12:00 PM").performClick()
         File(context.getExternalFilesDir(null), "event-time-picker.png").outputStream().use {
             compose.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
-        compose.onNodeWithText("AM").performClick()
+        compose.onNodeWithContentDescription("AM/PM").performScrollToIndex(0)
         compose.onNodeWithText("Done").assertIsNotEnabled()
-        compose.onNodeWithContentDescription("11", substring = true).performClick()
+        compose.onNodeWithContentDescription("Hour").performScrollToIndex(9)
+        compose.onNodeWithText("Done").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Hour").performScrollToIndex(10)
+        compose.onNodeWithContentDescription("Minute").performScrollToIndex(30)
         compose.onNodeWithText("Done").assertIsEnabled().performClick()
         compose.onNodeWithContentDescription("Location").performTextInput("Choir room")
         compose.onNodeWithContentDescription("Notes").performTextInput("Bring sheet music")
@@ -239,7 +244,7 @@ class CenaEventsTest {
         compose.onNodeWithText("Thursday of Transformation").performClick()
         compose.onNodeWithText("Choir room").assertIsDisplayed()
         compose.onNodeWithText("Bring sheet music").assertIsDisplayed()
-        compose.onNodeWithText("10:00 AM – 11:00 AM").assertIsDisplayed()
+        compose.onNodeWithText("10:00 AM – 11:30 AM").assertIsDisplayed()
         compose.onNodeWithText("Front Entrance").assertIsDisplayed()
         compose.onNodeWithText("Michael Osei").assertIsDisplayed()
         compose.onNodeWithContentDescription("Confirmed").assertIsDisplayed()
