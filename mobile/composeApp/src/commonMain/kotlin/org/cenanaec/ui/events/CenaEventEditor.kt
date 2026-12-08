@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.*
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.Event
+import org.cenanaec.shared.model.PracticeEventType
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.RepositoryError
 import org.cenanaec.shared.repository.RepositoryResult
@@ -100,6 +101,9 @@ internal fun CenaEventEditor(
     val rosterHolder = remember(dependencies, teamId, scope) { TeamRosterStateHolder(dependencies, teamId, scope) }
     DisposableEffect(rosterHolder) { onDispose { rosterHolder.close() } }
     val roster by rosterHolder.state.collectAsState()
+    val editorRole = roster.data?.firstOrNull { it.profile.id == session.userId }?.role
+    val canSavePractice = roster.error == null && PracticeEventType.isAllowed(teamId, editorRole)
+    val isPractice = PracticeEventType.matches(title)
     val positions by remember(dependencies, teamId) { dependencies.positions.observePositions(teamId) }
         .collectAsState(initial = null)
     var defaultsLoaded by rememberSaveable { mutableStateOf(original != null) }
@@ -121,8 +125,8 @@ internal fun CenaEventEditor(
     val end = LocalDateTime(date.plus(endDayOffset, DateTimeUnit.DAY), LocalTime.parse(endText))
     val startsAt = start.resolveEditorTime(zone, original?.startsAt)
     val endsAt = end.resolveEditorTime(zone, original?.endsAt)
-    val canSave = session.canManage(teamId)
-    val editable = canSave && !saving
+    val editable = session.canManage(teamId) && !saving
+    val canSave = editable && defaultsLoaded && (!isPractice || canSavePractice)
 
     CenaScreen(
         contentPadding = CenaScreenPadding.EventEditor,
@@ -131,9 +135,9 @@ internal fun CenaEventEditor(
                 if (original == null) "Create Event" else "Edit Event",
                 CenaBarAction("Cancel", onClose, enabled = !saving),
                 CenaBarAction(
-                    "Save", enabled = editable && defaultsLoaded && startsAt != null && endsAt != null && startsAt < endsAt,
+                    "Save", enabled = canSave && startsAt != null && endsAt != null && startsAt < endsAt,
                     onClick = {
-                        if (canSave && !saving && defaultsLoaded && startsAt != null && endsAt != null && startsAt < endsAt) {
+                        if (canSave && !saving && startsAt != null && endsAt != null && startsAt < endsAt) {
                             failure = null
                             val description = if (original != null && notes == original.description.orEmpty()) {
                                 original.description
@@ -152,7 +156,7 @@ internal fun CenaEventEditor(
                             scope.launch {
                                 try {
                                     val result = when {
-                                        selections.isNotEmpty() ->
+                                        isPractice || selections.isNotEmpty() ->
                                             dependencies.events.saveEventWithAssignments(original, event, selections, session.userId)
                                         original == null -> dependencies.events.saveEvent(event)
                                         else -> dependencies.events.updateEvent(original, event)
@@ -163,6 +167,7 @@ internal fun CenaEventEditor(
                                             RepositoryError.NOT_FOUND -> "This event is no longer available"
                                             RepositoryError.CONFLICT -> "This event changed. Reopen it to make edits."
                                             RepositoryError.INVALID_REFERENCE -> "An assignment option is no longer available"
+                                            RepositoryError.FORBIDDEN -> "Only Worship team leaders can save a Practice event"
                                             else -> "Could not save event. Try again."
                                         }
                                     }
@@ -184,7 +189,8 @@ internal fun CenaEventEditor(
                     expanded = editable && eventTypeExpanded,
                     onDismissRequest = { eventTypeExpanded = false },
                 ) {
-                    eventTypes.forEach { eventType ->
+                    val availableTypes = if (canSavePractice) eventTypes + PracticeEventType.TITLE else eventTypes
+                    availableTypes.forEach { eventType ->
                         DropdownMenuItem(
                             text = { Text(eventType, style = CenaTheme.typography.regular14) },
                             onClick = {

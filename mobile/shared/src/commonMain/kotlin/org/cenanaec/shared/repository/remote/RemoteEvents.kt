@@ -65,7 +65,7 @@ internal class RemoteEvents(private val http: SchedulingHttp, private val direct
      * @param expected Existing editor baseline, or null for creation.
      * @param event Edited event details.
      * @param selections Assignment edits requiring a server-side transaction.
-     * @param editorUserId Local editor identity. The API initializes all newly assigned slots as pending.
+     * @param editorUserId Local editor identity checked against team membership when saving Practice.
      * @return Saved event or a failure returned by the editor endpoint.
      */
     override suspend fun saveEventWithAssignments(
@@ -78,6 +78,7 @@ internal class RemoteEvents(private val http: SchedulingHttp, private val direct
         val method = if (expected == null) HttpMethod.Post else HttpMethod.Put
         return http.request(method, path, buildJsonObject {
             put("event", event.toBody())
+            if (editorUserId != null) put("editorUserId", editorUserId)
             if (expected != null) {
                 put("expected", expected.toBody())
                 put("expectedStatus", expected.status.name)
