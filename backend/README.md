@@ -53,6 +53,8 @@ Team routes below are relative to `/teams/{teamId}`. Event routes are relative t
 
 Practice is reserved for leaders of the `worship` team. Use an editor route and include `editorUserId` for a Practice write. The API checks the persisted role in `team_members`, keyed by team ID and member ID, and returns `403` when that relationship does not grant eligibility. The local unauthenticated API uses the supplied development identity.
 
+Thursday of Transformation is reserved for leaders of the `pastoral` team. Apply the migrations before running the updated API. The editor uses the persisted leader role, and a PostgreSQL trigger enforces eligibility for inserts and changes to the event type or owning team. Existing events retain their titles and remain readable.
+
 | Screen or workflow | Request | Body fields or returned data |
 | --- | --- | --- |
 | Team Roster and Manage Team | Team `GET /members`, `PUT /members/{memberId}` | Member ID, name and role (`LEADER` or `MEMBER`) |
