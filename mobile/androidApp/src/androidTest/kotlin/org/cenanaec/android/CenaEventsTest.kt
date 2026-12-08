@@ -7,16 +7,21 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 import org.cenanaec.shared.di.ClientDependencies
+import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.model.Team
 import org.cenanaec.shared.model.TeamMembership
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.EventAddressLookup
 import org.cenanaec.shared.repository.EventAddressSuggestion
+import org.cenanaec.shared.repository.EventRepository
 import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.repository.local.DemoRepositoryData
 import org.cenanaec.ui.App
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
@@ -56,6 +61,43 @@ class CenaEventsTest {
         compose.onNodeWithText("Main Street 0").performScrollTo().performClick()
         location.assertTextEquals("123 Main Street, Edmonton")
         compose.onNodeWithText("Main Street 0").assertDoesNotExist()
+    }
+
+    /** Holds a save open to verify one write, then confirms the preview displays the persisted edit. */
+    @Test
+    fun editDisablesSaveUntilTheUpdatedPreviewOpens() {
+        val demo = ClientDependencies.appDemo()
+        val allowSave = CompletableDeferred<Unit>()
+        val writes = AtomicInteger()
+        val events = object : EventRepository by demo.events {
+            /**
+             * Pauses the write after it starts to exercise the pending state.
+             * @param expected Baseline displayed when editing began.
+             * @param event Replacement to persist after the test releases the write.
+             * @return The repository's actual write result.
+             */
+            override suspend fun updateEvent(expected: Event, event: Event): RepositoryResult<Event> {
+                writes.incrementAndGet()
+                allowSave.await()
+                return demo.events.updateEvent(expected, event)
+            }
+        }
+        val dependencies = ClientDependencies(demo.users, demo.teams, events, demo.availability,
+            demo.positions, demo.assignments, demo.environment)
+        compose.setContent { App(dependencies, session = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("Seminar").performClick()
+        compose.onNodeWithText("Edit").performClick()
+        compose.onNodeWithContentDescription("Notes").performScrollTo().performTextReplacement("Updated preview notes")
+        compose.onNodeWithText("Save").assertIsEnabled().performClick().assertIsNotEnabled().performClick()
+        compose.onNodeWithText("Edit Event").assertIsDisplayed()
+        assertEquals(1, writes.get())
+
+        allowSave.complete(Unit)
+        compose.onNodeWithText("Edit Event").assertDoesNotExist()
+        compose.onNodeWithText("Updated preview notes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Seminar").assertIsDisplayed()
+        assertEquals(1, writes.get())
     }
 
     /** Members see assignments and the Past empty state without leader controls or a second calendar tab. */
