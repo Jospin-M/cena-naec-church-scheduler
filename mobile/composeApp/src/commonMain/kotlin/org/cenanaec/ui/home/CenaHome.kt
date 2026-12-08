@@ -66,7 +66,9 @@ fun CenaHomeContent(
     CenaScreen(modifier, CenaScreenPadding.Home, windowInsets = windowInsets) {
         Column(verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s14)) {
             Box(Modifier.fillMaxWidth().height(46.dp), contentAlignment = Alignment.Center) {
-                Image(painterResource(Res.drawable.chu32_home_logo), "CENA | NAEC", Modifier.size(178.dp, 46.dp))
+                // The exported artwork has 70 px of left padding and 108 px on the right at 3×.
+                Image(painterResource(Res.drawable.chu32_home_logo), "CENA | NAEC",
+                    Modifier.absoluteOffset(x = (19f / 3).dp).size(178.dp, 46.dp))
             }
             CenaReadContent(
                 state.toReadPresentation(),
