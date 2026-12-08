@@ -50,6 +50,27 @@ public sealed class EventAddressApiTests
         Assert.AreEqual($"/v1/places/place_0?sessionToken={sessionToken}", provider.DetailsPath);
     }
 
+    [TestMethod]
+    public async Task LookupWithNoConfiguredKeyReturnsUnavailableWithoutCallingGoogle()
+    {
+        var provider = new PlacesHandler();
+        await using var host = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Development");
+            builder.UseSetting("GooglePlaces:ApiKey", " ");
+            builder.ConfigureServices(services => services.AddHttpClient("GooglePlacesAddresses")
+                .ConfigurePrimaryHttpMessageHandler(() => provider));
+        });
+        using var client = host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+        using var response = await client.PostAsJsonAsync("/event-addresses/suggestions",
+            new { input = "123 Main", sessionToken = Guid.NewGuid().ToString() });
+        Assert.AreEqual(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.AreEqual(0, provider.Calls);
+    }
+
     private sealed class PlacesHandler : HttpMessageHandler
     {
         internal int Calls { get; private set; }

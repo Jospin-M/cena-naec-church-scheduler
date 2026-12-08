@@ -4,7 +4,8 @@ using System.Text.Json;
 namespace ChurchScheduler.Api;
 
 /// <summary>Translates development event address lookups to Google Places API requests.</summary>
-internal sealed class GooglePlacesAddresses(HttpClient client, IConfiguration configuration)
+internal sealed class GooglePlacesAddresses(HttpClient client, IConfiguration configuration,
+    ILogger<GooglePlacesAddresses> logger)
 {
     internal sealed record Search(string? Input, string? SessionToken);
     internal sealed record Selection(string? PlaceId, string? SessionToken);
@@ -68,21 +69,30 @@ internal sealed class GooglePlacesAddresses(HttpClient client, IConfiguration co
     private async Task<T?> ReadAsync<T>(
         HttpRequestMessage request, string fields, CancellationToken cancellationToken) where T : class
     {
-        var key = configuration["GooglePlaces:ApiKey"];
-        if (string.IsNullOrWhiteSpace(key) || key == "YOUR_GOOGLE_PLACES_API_KEY") return null;
+        var key = configuration["GooglePlaces:ApiKey"]?.Trim();
+        if (string.IsNullOrEmpty(key) || key == "YOUR_GOOGLE_PLACES_API_KEY")
+        {
+            logger.LogWarning("Address lookup requires a GooglePlaces:ApiKey setting on the scheduling API.");
+            return null;
+        }
 
         request.Headers.Add("X-Goog-Api-Key", key);
         request.Headers.Add("X-Goog-FieldMask", fields);
         try
         {
             using var response = await client.SendAsync(request, cancellationToken);
-            return response.IsSuccessStatusCode
-                ? await response.Content.ReadFromJsonAsync<T>(cancellationToken)
-                : null;
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning("Google Places returned HTTP {StatusCode} for address lookup.",
+                    (int)response.StatusCode);
+                return null;
+            }
+            return await response.Content.ReadFromJsonAsync<T>(cancellationToken);
         }
         catch (Exception error) when (error is HttpRequestException or JsonException
             || error is OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
+            logger.LogWarning("Google Places lookup failed with {ErrorType}.", error.GetType().Name);
             return null;
         }
     }
