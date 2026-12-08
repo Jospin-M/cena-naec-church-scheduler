@@ -99,3 +99,10 @@ behavior tests live alongside the CHU-20 in-memory implementations.
 
 Run checks with `./gradlew checkCommonBoundaries :shared:jvmTest :shared:testAndroidHostTest`
 (use `.\gradlew.bat` on Windows). Apple compilation still requires macOS.
+
+## Remote screen reads
+
+Screen observations share successful API responses in memory for up to 30 seconds.
+Concurrent observations reuse an in-flight read of the same route. Successful scheduling
+writes clear the cache and refresh observers. Direct reads always call the API, and
+failed requests are eligible for retry immediately.
