@@ -17,6 +17,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -25,6 +27,7 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.datetime.*
@@ -37,6 +40,7 @@ import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.repository.EventAssignmentSelection
 import org.cenanaec.shared.repository.EventAddressSuggestion
 import org.cenanaec.shared.state.TeamRosterStateHolder
+import org.cenanaec.ui.components.CenaLoadingSpinner
 import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.home.homeDate
 import org.cenanaec.ui.home.homeTime
@@ -140,13 +144,22 @@ internal fun CenaEventEditor(
     var resolvingAddress by remember { mutableStateOf(false) }
     var addressResolution by remember { mutableStateOf<Job?>(null) }
     val search = addressSearch?.takeIf { editable && addressFocused && it.length in 7..256 }
-    LaunchedEffect(addressLookup, search, addressSession) {
+    val suggestionPending = remember(addressLookup, search, addressSession) { mutableStateOf(false) }
+    LaunchedEffect(suggestionPending) {
         val token = addressSession
         if (addressLookup != null && search != null && token != null) {
             delay(300)
-            when (val result = addressLookup.suggest(search, token)) {
-                is RepositoryResult.Success -> addressSuggestions = result.value.take(5)
-                is RepositoryResult.Failure -> addressError = true
+            suggestionPending.value = true
+            try {
+                val result = addressLookup.suggest(search, token)
+                ensureActive()
+                if (addressSearch != search || addressSession != token || !addressFocused || saving) return@LaunchedEffect
+                when (result) {
+                    is RepositoryResult.Success -> addressSuggestions = result.value.take(5)
+                    is RepositoryResult.Failure -> addressError = true
+                }
+            } finally {
+                suggestionPending.value = false
             }
         }
     }
@@ -265,7 +278,16 @@ internal fun CenaEventEditor(
                     placeholder = "Search for an address", enabled = editable, minHeight = 36.dp,
                     leadingIcon = {
                         Image(painterResource(Res.drawable.chu39_pin), null, Modifier.size(14.dp, 16.dp))
-                    })
+                    },
+                    trailingIcon = if (suggestionPending.value || resolvingAddress) {
+                        {
+                            CenaLoadingSpinner(
+                                Modifier.size(16.dp).semantics { contentDescription = "Looking up address" },
+                                delayMillis = 0,
+                            )
+                        }
+                    } else null,
+                )
                 val token = addressSession
                 if (addressLookup != null && search != null && token != null && addressSuggestions.isNotEmpty()) {
                     Column(Modifier.fillMaxWidth().border(1.dp, CenaTheme.colors.divider, CenaTheme.shapes.r5)) {
@@ -273,12 +295,15 @@ internal fun CenaEventEditor(
                             Text(
                                 suggestion.label,
                                 Modifier.fillMaxWidth().clickable(role = Role.Button) {
+                                    if (addressSession != token) return@clickable
                                     addressSearch = null
                                     addressSession = null
                                     addressSuggestions = emptyList()
                                     resolvingAddress = true
                                     addressResolution = scope.launch {
-                                        when (val result = addressLookup.resolve(suggestion.placeId, token)) {
+                                        val result = addressLookup.resolve(suggestion.placeId, token)
+                                        ensureActive()
+                                        when (result) {
                                             is RepositoryResult.Success -> location = result.value
                                             is RepositoryResult.Failure -> addressError = true
                                         }
@@ -296,9 +321,7 @@ internal fun CenaEventEditor(
                         )
                     }
                 }
-                if (resolvingAddress) {
-                    Text("Getting address…", style = CenaTheme.typography.regular13)
-                } else if (addressError) {
+                if (addressError && !resolvingAddress) {
                     Text("Address lookup unavailable. You can enter the address manually.",
                         style = CenaTheme.typography.regular13)
                 }

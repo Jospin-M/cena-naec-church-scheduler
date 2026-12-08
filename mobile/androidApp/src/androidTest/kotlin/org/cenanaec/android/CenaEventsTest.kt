@@ -29,18 +29,34 @@ import org.junit.Test
 class CenaEventsTest {
     @get:Rule val compose = createComposeRule()
 
-    /** Searches at seven characters, caps the menu at five and fills the selected address. */
+    /** Shows loading only while autocomplete or place details are pending, then fills the selected address. */
     @Test
     fun leaderCanChooseAnAutocompleteAddress() {
         val demo = ClientDependencies.appDemo()
+        val suggestionsReady = CompletableDeferred<Unit>()
+        val addressReady = CompletableDeferred<Unit>()
         val lookup = object : EventAddressLookup {
-            /** Returns six rows so the editor's display limit is exercised. */
-            override suspend fun suggest(input: String, sessionToken: String) =
-                RepositoryResult.Success(List(6) { EventAddressSuggestion("place_$it", "Main Street $it") })
+            /**
+             * Waits for the test to release the request, then returns six suggestions to exercise the display limit.
+             * @param input Search text received from the editor.
+             * @param sessionToken Lookup session identifier.
+             * @return Six fixture rows.
+             */
+            override suspend fun suggest(input: String, sessionToken: String): RepositoryResult<List<EventAddressSuggestion>> {
+                suggestionsReady.await()
+                return RepositoryResult.Success(List(6) { EventAddressSuggestion("place_$it", "Main Street $it") })
+            }
 
-            /** Resolves the selected fixture to the value expected in the field. */
-            override suspend fun resolve(placeId: String, sessionToken: String) =
-                RepositoryResult.Success("123 Main Street, Edmonton")
+            /**
+             * Keeps place details pending until the test verifies the field's loading state.
+             * @param placeId Selected fixture identifier.
+             * @param sessionToken Lookup session identifier.
+             * @return Formatted fixture address.
+             */
+            override suspend fun resolve(placeId: String, sessionToken: String): RepositoryResult<String> {
+                addressReady.await()
+                return RepositoryResult.Success("123 Main Street, Edmonton")
+            }
         }
         val dependencies = ClientDependencies(demo.users, demo.teams, demo.events, demo.availability,
             demo.positions, demo.assignments, demo.environment, lookup)
@@ -49,17 +65,29 @@ class CenaEventsTest {
         compose.onNodeWithText("Schedule").performClick()
         compose.onNodeWithText("+ New Event").performClick()
         val location = compose.onNodeWithContentDescription("Location")
+        val spinner = compose.onNodeWithContentDescription("Looking up address", useUnmergedTree = true)
         location.performClick().performTextInput("123456")
         compose.mainClock.advanceTimeBy(350)
         compose.onNodeWithText("Main Street 0").assertDoesNotExist()
+        spinner.assertDoesNotExist()
         location.performTextInput("7")
         compose.mainClock.advanceTimeBy(350)
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithContentDescription("Looking up address", useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        spinner.assertIsDisplayed()
+        suggestionsReady.complete(Unit)
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText("Main Street 4").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Main Street 5").assertDoesNotExist()
+        spinner.assertDoesNotExist()
         compose.onNodeWithText("Main Street 0").performScrollTo().performClick()
+        spinner.assertIsDisplayed()
+        addressReady.complete(Unit)
         location.assertTextEquals("123 Main Street, Edmonton")
+        spinner.assertDoesNotExist()
         compose.onNodeWithText("Main Street 0").assertDoesNotExist()
     }
 
