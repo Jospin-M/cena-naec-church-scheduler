@@ -8,6 +8,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddHttpClient<GooglePlacesAddresses>(client =>
+{
+    client.BaseAddress = new Uri("https://places.googleapis.com/v1/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 builder.Services.AddDbContext<SchedulingDbContext>((services, options) =>
 {
     var configuration = services.GetRequiredService<IConfiguration>();
@@ -20,6 +25,7 @@ builder.Services.AddScoped<ITeamRepository, PostgresTeamRepository>();
 builder.Services.AddScoped<ITeamScheduling, PostgresTeamScheduling>();
 builder.Services.AddScoped<IAssignmentScheduling, PostgresAssignmentScheduling>();
 builder.Services.AddScoped<ISchedulingQueries, PostgresSchedulingQueries>();
+builder.Services.AddScoped<IEventEditor, PostgresEventEditor>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateEvent>();
 builder.Services.AddScoped<GetEvent>();
@@ -52,6 +58,8 @@ if (args is ["--migrate"] or ["--seed"])
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapPost("/event-addresses/suggestions", GooglePlacesAddresses.SuggestAsync);
+    app.MapPost("/event-addresses/resolve", GooglePlacesAddresses.ResolveAsync);
 }
 
 if (app.Configuration.GetValue<bool>("RequestTiming:Enabled"))
@@ -69,7 +77,11 @@ app.MapGet("/teams/{teamId}/events", EventEndpoints.ListAsync);
 app.MapGet("/teams/{teamId}/events/{eventId}", EventEndpoints.GetAsync);
 app.MapPut("/teams/{teamId}/events/{eventId}", EventEndpoints.UpdateAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/publish", EventEndpoints.PublishAsync);
+app.MapPost("/teams/{teamId}/events/{eventId}/unpublish", EventEndpoints.UnpublishAsync);
+app.MapDelete("/teams/{teamId}/events/{eventId}", EventEndpoints.DeleteAsync);
 app.MapPost("/teams/{teamId}/events/{eventId}/cancel", EventEndpoints.CancelAsync);
+app.MapPost("/teams/{teamId}/events/editor", EventEndpoints.CreateFromEditorAsync);
+app.MapPut("/teams/{teamId}/events/{eventId}/editor", EventEndpoints.UpdateFromEditorAsync);
 app.MapTeamScheduling();
 app.MapAssignments();
 

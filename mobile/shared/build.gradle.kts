@@ -32,7 +32,12 @@ kotlin {
             api(libs.kotlinx.coroutines.core)
             // TimeZone is part of the public model/environment API consumed by app hosts.
             api(libs.kotlinx.datetime)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.ktor.client.core)
         }
+        androidMain.dependencies { implementation(libs.ktor.client.android) }
+        jvmMain.dependencies { implementation(libs.ktor.client.java) }
+        iosMain.dependencies { implementation(libs.ktor.client.darwin) }
 
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)

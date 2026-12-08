@@ -2,13 +2,19 @@ package org.cenanaec.android
 
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import org.cenanaec.shared.di.ClientDependencies
+import org.cenanaec.shared.model.Team
+import org.cenanaec.shared.model.TeamMembership
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.repository.EventAddressLookup
+import org.cenanaec.shared.repository.EventAddressSuggestion
+import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.repository.local.DemoRepositoryData
 import org.cenanaec.ui.App
 import org.junit.Rule
@@ -17,6 +23,40 @@ import org.junit.Test
 /** Exercises the role-specific Schedule tab through the shared application navigation. */
 class CenaEventsTest {
     @get:Rule val compose = createComposeRule()
+
+    /** Searches at seven characters, caps the menu at five and fills the selected address. */
+    @Test
+    fun leaderCanChooseAnAutocompleteAddress() {
+        val demo = ClientDependencies.appDemo()
+        val lookup = object : EventAddressLookup {
+            /** Returns six rows so the editor's display limit is exercised. */
+            override suspend fun suggest(input: String, sessionToken: String) =
+                RepositoryResult.Success(List(6) { EventAddressSuggestion("place_$it", "Main Street $it") })
+
+            /** Resolves the selected fixture to the value expected in the field. */
+            override suspend fun resolve(placeId: String, sessionToken: String) =
+                RepositoryResult.Success("123 Main Street, Edmonton")
+        }
+        val dependencies = ClientDependencies(demo.users, demo.teams, demo.events, demo.availability,
+            demo.positions, demo.assignments, demo.environment, lookup)
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        val location = compose.onNodeWithContentDescription("Location")
+        location.performClick().performTextInput("123456")
+        compose.mainClock.advanceTimeBy(350)
+        compose.onNodeWithText("Main Street 0").assertDoesNotExist()
+        location.performTextInput("7")
+        compose.mainClock.advanceTimeBy(350)
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText("Main Street 4").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Main Street 5").assertDoesNotExist()
+        compose.onNodeWithText("Main Street 0").performScrollTo().performClick()
+        location.assertTextEquals("123 Main Street, Edmonton")
+        compose.onNodeWithText("Main Street 0").assertDoesNotExist()
+    }
 
     /** Members see assignments and the Past empty state without leader controls or a second calendar tab. */
     @Test
@@ -82,6 +122,24 @@ class CenaEventsTest {
         compose.onNodeWithText("Draft").assertIsDisplayed()
     }
 
+    /** Requires confirmation before removing an upcoming event and returning to the schedule. */
+    @Test
+    fun leaderCanCancelAndConfirmUpcomingEventDeletion() {
+        val dependencies = ClientDependencies.appDemo()
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("Seminar").performClick()
+        compose.onNodeWithText("Delete").performScrollTo().performClick()
+        compose.onNodeWithText("Delete event?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Seminar").assertIsDisplayed()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNode(hasText("Delete") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNodeWithText("Upcoming").assertIsSelected()
+        compose.onNodeWithText("Seminar").assertDoesNotExist()
+    }
+
     /** Leaders can open drafts and reach the guarded editor route from the list. */
     @Test
     fun leaderSeesDraftsAndCanOpenNewEvent() {
@@ -99,6 +157,7 @@ class CenaEventsTest {
         compose.onNodeWithText("No assignments").assertIsDisplayed()
         compose.onNodeWithText("Edit").performClick()
         compose.onNodeWithText("Edit Event").assertIsDisplayed()
+        compose.onNodeWithText("Seminar").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Seminar").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
@@ -106,6 +165,71 @@ class CenaEventsTest {
         compose.onNodeWithText("Create Event").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("Upcoming").assertIsSelected()
+    }
+
+    /** A Worship leader can save Practice, and the dropdown excludes the Pastoral event type. */
+    @Test
+    fun worshipLeaderCanCreatePractice() {
+        val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        val dependencies = ClientDependencies.appDemo()
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        compose.onNodeWithText("Save").assertIsEnabled()
+        compose.onNodeWithText("Church Service").performClick()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithText("Practice").assertIsDisplayed()
+        compose.onNodeWithText("Thursday of Transformation").assertDoesNotExist()
+        File(context.getExternalFilesDir(null), "worship-practice-dropdown.png").outputStream().use {
+            compose.onNode(isPopup()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Practice").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Practice").assertIsDisplayed()
+    }
+
+    /** A leader in another team sees the ordinary choices without either restricted event type. */
+    @Test
+    fun otherTeamLeaderDoesNotSeePractice() {
+        val seed = DemoRepositoryData.create()
+        val team = Team("welcome", "Welcome")
+        val leader = FakeNavigationSession("leader-1", team.id, TeamRole.LEADER)
+        val dependencies = ClientDependencies.local(seed.copy(
+            teams = seed.teams + team,
+            memberships = seed.memberships + TeamMembership(leader.userId, team.id, TeamRole.LEADER),
+        ))
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        compose.onNodeWithText("Church Service").performClick()
+        compose.onNodeWithText("Tuesday of Impact").assertIsDisplayed()
+        compose.onNodeWithText("Thursday of Transformation").assertDoesNotExist()
+        compose.onNodeWithText("Practice").assertDoesNotExist()
+    }
+
+    /** A stored Pastoral leader can choose and save Thursday of Transformation without selecting assignees. */
+    @Test
+    fun pastoralLeaderCanCreateThursdayOfTransformation() {
+        val seed = DemoRepositoryData.create()
+        val team = Team("pastoral", "Pastoral")
+        val leader = FakeNavigationSession("leader-1", team.id, TeamRole.LEADER)
+        val dependencies = ClientDependencies.local(seed.copy(
+            teams = seed.teams + team,
+            memberships = seed.memberships + TeamMembership(leader.userId, team.id, TeamRole.LEADER),
+        ))
+        compose.setContent { App(dependencies, session = leader) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNodeWithText("+ New Event").performClick()
+        compose.onNodeWithText("Save").assertIsEnabled()
+        compose.onNodeWithText("Church Service").performClick()
+        compose.onNodeWithText("Practice").assertDoesNotExist()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "pastoral-event-type-dropdown.png").outputStream().use {
+            compose.onNode(isPopup()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Thursday of Transformation").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Thursday of Transformation").assertIsDisplayed()
     }
 
     /** Saves edits to a published event and discards pending details and assignment changes on Cancel. */
@@ -138,7 +262,7 @@ class CenaEventsTest {
         compose.onNodeWithText("Sam Member").assertIsDisplayed()
     }
 
-    /** Rejects a reversed interval and confirms the leader's self-assignment when saving the corrected draft. */
+    /** Scrolls the time wheels, blocks reversed or equal times, and saves the valid draft. */
     @Test
     fun leaderCreatesDraftAfterCorrectingEventTimes() {
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
@@ -155,20 +279,32 @@ class CenaEventsTest {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         compose.onNodeWithText("Church Service").performClick()
-        compose.onNodeWithContentDescription("Event title").performTextReplacement("Choir rehearsal")
-        compose.onNodeWithText("Done").performClick()
+        compose.onNode(hasText("Church Service") and hasAnyAncestor(isPopup())).assertIsDisplayed()
+        compose.onNodeWithText("Tuesday of Impact").assertIsDisplayed()
+        File(context.getExternalFilesDir(null), "event-type-dropdown.png").outputStream().use {
+            compose.onNode(isPopup()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithText("Tuesday of Impact").performClick()
+        compose.onNodeWithText("10:00 AM").performClick()
+        compose.onNodeWithContentDescription("AM/PM").performTouchInput { swipeUp() }
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "PM"))
+        compose.onNodeWithText("Done").assertIsNotEnabled()
+        compose.onNode(hasText("Cancel") and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText("12:00 PM").performClick()
-        compose.onNodeWithContentDescription("HH:mm").performTextReplacement("09:00")
-        compose.onNodeWithText("Done").performClick()
-        compose.onNodeWithText("Save").performClick()
-        compose.onNodeWithText("End time must be after start time").assertIsDisplayed()
-        compose.onNodeWithText("9:00 AM").performClick()
-        compose.onNodeWithContentDescription("HH:mm").performTextReplacement("11:30")
-        compose.onNodeWithText("Done").performClick()
+        File(context.getExternalFilesDir(null), "event-time-picker.png").outputStream().use {
+            compose.onNode(isDialog()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        compose.onNodeWithContentDescription("AM/PM").performScrollToIndex(0)
+        compose.onNodeWithText("Done").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Hour").performScrollToIndex(9)
+        compose.onNodeWithText("Done").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Hour").performScrollToIndex(10)
+        compose.onNodeWithContentDescription("Minute").performScrollToIndex(30)
+        compose.onNodeWithText("Done").assertIsEnabled().performClick()
         compose.onNodeWithContentDescription("Location").performTextInput("Choir room")
         compose.onNodeWithContentDescription("Notes").performTextInput("Bring sheet music")
         compose.onNodeWithText("Save").performClick()
-        compose.onNodeWithText("Choir rehearsal").performClick()
+        compose.onNodeWithText("Tuesday of Impact").performClick()
         compose.onNodeWithText("Choir room").assertIsDisplayed()
         compose.onNodeWithText("Bring sheet music").assertIsDisplayed()
         compose.onNodeWithText("10:00 AM – 11:30 AM").assertIsDisplayed()

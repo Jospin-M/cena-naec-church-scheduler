@@ -14,6 +14,11 @@ internal static class EventEndpoints
             return InvalidRequest();
         }
 
+        if (PracticeEventType.Matches(input.Title) || ThursdayEventType.Matches(input.Title))
+        {
+            return RestrictedTypeRequiresEditor();
+        }
+
         var scheduledEvent = await createEvent.ExecuteAsync(
             teamId, input.Title, input.StartsAt, input.EndsAt, input.TimeZone,
             input.Description, input.Location, cancellationToken);
@@ -52,6 +57,11 @@ internal static class EventEndpoints
             return InvalidRequest();
         }
 
+        if (PracticeEventType.Matches(input.Title) || ThursdayEventType.Matches(input.Title))
+        {
+            return RestrictedTypeRequiresEditor();
+        }
+
         var result = await updateEvent.ExecuteAsync(
             teamId, eventId, input.Title, input.StartsAt, input.EndsAt, input.TimeZone,
             input.Description, input.Location, cancellationToken);
@@ -68,10 +78,21 @@ internal static class EventEndpoints
         string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
         TransitionAsync(teamId, eventId, Event.EventStatus.PUBLISHED, change, cancellationToken);
 
+    /// <summary>Returns a published event to draft without removing its assignments.</summary>
+    internal static Task<IResult> UnpublishAsync(
+        string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
+        TransitionAsync(teamId, eventId, Event.EventStatus.DRAFT, change, cancellationToken);
+
     /// <summary>Requests cancellation of a draft or published event.</summary>
     internal static Task<IResult> CancelAsync(
         string teamId, string eventId, ChangeEventStatus change, CancellationToken cancellationToken) =>
         TransitionAsync(teamId, eventId, Event.EventStatus.CANCELLED, change, cancellationToken);
+
+    /// <summary>Deletes an upcoming event and its assignment and availability records.</summary>
+    internal static async Task<IResult> DeleteAsync(
+        string teamId, string eventId, IEventRepository events, TimeProvider clock, CancellationToken cancellationToken) =>
+        TeamSchedulingEndpoints.Write(
+            await events.DeleteUpcomingAsync(teamId, eventId, clock.GetUtcNow(), cancellationToken), Results.NoContent());
 
     /// <summary>Maps the application transition result to the corresponding HTTP response.</summary>
     private static async Task<IResult> TransitionAsync(
@@ -86,6 +107,65 @@ internal static class EventEndpoints
 
         return result.Event is null ? Results.NotFound() : Results.Ok(EventResponse.From(result.Event));
     }
+
+    /// <summary>Creates a draft and its assignment selections as one operation.</summary>
+    internal static Task<IResult> CreateFromEditorAsync(
+        string teamId, EditorRequest request, IEventEditor editor, CancellationToken ct) =>
+        SaveEditorAsync(teamId, null, request, editor, ct);
+
+    /// <summary>Replaces event details and assignment selections as one operation.</summary>
+    internal static Task<IResult> UpdateFromEditorAsync(
+        string teamId, string eventId, EditorRequest request, IEventEditor editor, CancellationToken ct) =>
+        SaveEditorAsync(teamId, eventId, request, editor, ct);
+
+    /// <summary>Validates the editor payload and translates the transactional write outcome to HTTP.</summary>
+    private static async Task<IResult> SaveEditorAsync(
+        string teamId, string? eventId, EditorRequest request, IEventEditor editor, CancellationToken ct)
+    {
+        var selections = request.Selections ?? [];
+        if (ReadRequest(request.Event) is not { } input
+            || request.EditorUserId is not null && !TeamSchedulingEndpoints.ValidId(request.EditorUserId)
+            || selections.Any(item => item is null || !TeamSchedulingEndpoints.ValidId(item.PositionId)
+                || item.UserId is not null && !TeamSchedulingEndpoints.ValidId(item.UserId))
+            || selections.Where(item => item.SlotId is not null).GroupBy(item => item.SlotId).Any(group => group.Count() > 1))
+        {
+            return InvalidRequest();
+        }
+
+        Event? expected = null;
+        var status = Event.EventStatus.DRAFT;
+        if (eventId is not null)
+        {
+            if (ReadRequest(request.Expected) is not { } baseline
+                || !Enum.TryParse(request.ExpectedStatus, out status) || status.ToString() != request.ExpectedStatus)
+            {
+                return Results.BadRequest();
+            }
+
+            expected = FromEditorFields(eventId, teamId, status, baseline);
+        }
+
+        var replacement = FromEditorFields(eventId ?? Guid.NewGuid().ToString("N"), teamId, status, input);
+        var (result, saved) = await editor.SaveAsync(expected, replacement, selections, request.EditorUserId, ct);
+        return result == SchedulingResult.Saved && saved is not null
+            ? eventId is null
+                ? Results.Created($"/teams/{Uri.EscapeDataString(teamId)}/events/{saved.Id}", EventResponse.From(saved))
+                : Results.Ok(EventResponse.From(saved))
+            : TeamSchedulingEndpoints.Write(result, Results.Conflict());
+    }
+
+    /// <summary>Builds a domain snapshot from validated editor fields.</summary>
+    private static Event FromEditorFields(string id, string teamId, Event.EventStatus status, ValidatedRequest input) =>
+        new(id, teamId, input.Title, input.StartsAt, input.EndsAt, input.TimeZone, status, input.Description, input.Location);
+
+    internal sealed record EditorRequest(
+        EventWriteRequest? Event, EventWriteRequest? Expected, string? ExpectedStatus, EditorAssignment[]? Selections,
+        string? EditorUserId);
+
+    /// <summary>Rejects reserved types on write routes that do not accept an acting member.</summary>
+    private static IResult RestrictedTypeRequiresEditor() => Results.Problem(
+        "Use the event editor endpoint with an eligible team leader identity for this event type.",
+        statusCode: StatusCodes.Status403Forbidden);
 
     /// <summary>Validates the event payload and resolves its time-zone identifier.</summary>
     private static ValidatedRequest? ReadRequest(EventWriteRequest? request)

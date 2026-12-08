@@ -93,6 +93,29 @@ public sealed class PostgresTeamScheduling(SchedulingDbContext database) : ITeam
         return SchedulingResult.Saved;
     }
 
+    /// <inheritdoc />
+    public async Task<SchedulingResult> ClearAvailabilityAsync(
+        string teamId, string eventId, string memberId, CancellationToken ct)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(ct);
+        var status = await LockEventAsync(database, teamId, eventId, ct);
+        if (status is null)
+        {
+            return SchedulingResult.Missing;
+        }
+
+        if (status == Event.EventStatus.CANCELLED)
+        {
+            return SchedulingResult.Conflict;
+        }
+
+        await database.Set<EventAvailability>()
+            .Where(row => row.TeamId == teamId && row.EventId == eventId && row.MemberId == memberId)
+            .ExecuteDeleteAsync(ct);
+        await transaction.CommitAsync(ct);
+        return SchedulingResult.Saved;
+    }
+
     /// <summary>Locks the event row in the active transaction and returns its current status, or null when absent.</summary>
     internal static async Task<Event.EventStatus?> LockEventAsync(
         SchedulingDbContext database, string teamId, string eventId, CancellationToken ct)

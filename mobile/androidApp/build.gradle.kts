@@ -13,8 +13,18 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        resValue("string", "cena_api_base_url", providers.gradleProperty("cenaApiBaseUrl").orElse("").get())
+        resValue("string", "cena_api_user_id", providers.gradleProperty("cenaApiUserId").orElse("member-1").get())
+        resValue("string", "cena_api_team_id", providers.gradleProperty("cenaApiTeamId").orElse("worship").get())
+        resValue("string", "cena_api_role", providers.gradleProperty("cenaApiRole").orElse("MEMBER").get())
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        resValues = true
+    }
+    buildTypes.getByName("debug") {
+        resValue("string", "cena_api_base_url", providers.gradleProperty("cenaApiBaseUrl").orElse("http://10.0.2.2:5196").get())
+    }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17

@@ -26,6 +26,7 @@ import org.cenanaec.ui.components.CenaUpcomingAssignmentRow
 import org.cenanaec.ui.layout.*
 import org.cenanaec.ui.resources.Res
 import org.cenanaec.ui.resources.chu32_home_logo
+import org.cenanaec.ui.schedule.ScheduleEmptyState
 import org.cenanaec.ui.theme.CenaTheme
 import org.jetbrains.compose.resources.painterResource
 
@@ -43,8 +44,9 @@ internal fun CenaHome(holder: HomeStateHolder, onDetails: (Event) -> Unit, onVie
 
 /**
  * Renders the source Home body with the supplied brand, assignment card and upcoming rows.
- * Read failures preserve successful data. Missing-state messages are neutral screen-owned copy
- * because the draft does not specify their appearance. The host owns the bottom navigation.
+ * Read failures preserve successful data. An empty schedule replaces the assignment preview,
+ * while a lone next assignment keeps its card and shows an inline message below it.
+ * The host owns the bottom navigation.
  * @param state Current read snapshot, including retained data during refresh.
  * @param onRetry Requests a new observation.
  * @param onDetails Receives the exact event attached to the activated card or row.
@@ -76,9 +78,11 @@ fun CenaHomeContent(
                         is SnapshotStatus.Failed -> HomeReadMessage("Could not refresh assignments", onRetry = onRetry)
                     }
                     val next = snapshot.next
-                    if (next == null) {
-                        HomeReadMessage("No upcoming assignments")
-                    } else {
+                    if (next == null && snapshot.upcoming.isEmpty()) {
+                        ScheduleEmptyState(past = false, assignments = true)
+                        return@CenaReadContent
+                    }
+                    if (next != null) {
                         val event = next.event
                         val start = event.startsAt.toLocalDateTime(event.timeZone)
                         val (label, color) = when {
@@ -99,6 +103,9 @@ fun CenaHomeContent(
                                 contentAlignment = Alignment.CenterEnd) {
                                 Text("View all", color = Color(0xFFF51B22), style = CenaTheme.typography.semiBold13)
                             }
+                        }
+                        if (snapshot.upcoming.isEmpty()) {
+                            HomeReadMessage("No other upcoming assignments")
                         }
                         snapshot.upcoming.forEach { item ->
                             val event = item.event

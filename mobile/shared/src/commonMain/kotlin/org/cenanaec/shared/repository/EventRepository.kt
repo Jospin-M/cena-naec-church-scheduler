@@ -58,6 +58,7 @@ interface EventRepository {
 
     /**
      * Creates or replaces an event by ID without sending notifications.
+     * Restricted event types require the editor save with an eligible team leader identity.
      * The team must exist (INVALID_REFERENCE), and an existing event cannot change teams (CONFLICT).
      * The operation is suspending and must not block the caller thread. Expected storage failures
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
@@ -72,6 +73,7 @@ interface EventRepository {
      * Replaces event details only if the stored event still matches the editor's baseline.
      * The check and write are atomic. Missing records return NOT_FOUND and changed records
      * return CONFLICT. Changing identity, ownership, or publication state returns INVALID_INPUT.
+     * Restricted event types require the editor save with an eligible team leader identity.
      * Expected storage failures leave data intact. Cancellation propagates without rolling back a committed write.
      * @param expected Snapshot loaded when the editor opened.
      * @param event Validated replacement details for that snapshot.
@@ -88,7 +90,7 @@ interface EventRepository {
      * @param expected Existing editor baseline, or null when creating a new event.
      * @param event Event details to store.
      * @param selections Only the positions or slots whose assignee changed.
-     * @param editorUserId Optional editing identity, verified against team membership before self-confirming.
+     * @param editorUserId Editing identity required for restricted types and checked for local self-confirmation.
      * @return The stored event or a typed failure.
      */
     suspend fun saveEventWithAssignments(
@@ -119,15 +121,15 @@ interface EventRepository {
     suspend fun unpublishEvent(id: String): RepositoryResult<Event>
 
     /**
-     * Removes an existing event without silently deleting assignment slots.
-     * Missing events produce NOT_FOUND; referenced events produce CONFLICT.
+     * Removes an upcoming event and its assignment slots and event-specific availability.
+     * Missing events produce NOT_FOUND; events that have started produce CONFLICT.
      * The operation is suspending and must not block the caller thread. Expected storage failures
      * return UNAVAILABLE. Validation failure leaves stored data unchanged. Cancellation
      * propagates; it does not roll back a write already committed before cancellation.
      *
      * Blank String ID arguments produce INVALID_INPUT rather than a missing-record result.
      *
-     * @param id Event to remove after its assignments have been explicitly removed.
+     * @param id Upcoming event to remove.
      * @return Success(Unit) after removal, or an expected failure.
      */
     suspend fun removeEvent(id: String): RepositoryResult<Unit>

@@ -68,7 +68,7 @@ class ScheduleStateHolder(
         return mutate {
             if (status != null) {
                 dependencies.availability.saveAvailability(
-                    Availability(id, session.userId, session.teamId, event.startsAt, event.endsAt, status),
+                    Availability(id, session.userId, session.teamId, event.startsAt, event.endsAt, status, eventId = event.id),
                 )
             } else {
                 val result = dependencies.availability.removeAvailability(id)

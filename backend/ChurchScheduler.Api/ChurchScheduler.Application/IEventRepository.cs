@@ -14,4 +14,6 @@ public interface IEventRepository
     Task<IReadOnlyList<Event>> ListForTeamAsync(string teamId, CancellationToken cancellationToken, DateTimeOffset? startsAtOrAfter = null);
     /// <summary>Replaces the current event snapshot and returns false if it is no longer current.</summary>
     Task<bool> TryUpdateAsync(Event current, Event replacement, CancellationToken cancellationToken);
+    /// <summary>Atomically deletes an upcoming team event and its dependent records.</summary>
+    Task<SchedulingResult> DeleteUpcomingAsync(string teamId, string eventId, DateTimeOffset cutoff, CancellationToken cancellationToken);
 }

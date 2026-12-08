@@ -83,7 +83,7 @@ class InMemoryRepositoriesTest {
      *
      * @return A fresh repository bundle ready for the scenario.
      */
-    private fun repositories() = InMemoryRepositories(seed)
+    private fun repositories() = InMemoryRepositories(seed) { seed.events.minOf(Event::startsAt) }
     /**
      * Asserts a repository operation succeeded and unwraps its domain value.
      * The assertion fails immediately if the operation returned an expected failure.
@@ -286,12 +286,11 @@ class InMemoryRepositoriesTest {
     }
 
     /**
-     * Attempts parent deletion while dependent slots/declarations exist, then removes them explicitly. Conflicts must prevent cascades, and repeated deletion must report NOT_FOUND.
+     * Keeps position and membership deletion guarded, and verifies repeated deletion reports NOT_FOUND.
      */
     @Test
     fun dependentRecordsPreventDeletionUntilExplicitlyRemoved() = runTest {
         val repositories = repositories()
-        assertEquals(failure(CONFLICT), repositories.events.removeEvent(event.id))
         assertEquals(failure(CONFLICT), repositories.positions.removePosition(position.id))
         assertEquals(failure(CONFLICT), repositories.teams.removeMembership(team.id, member.id))
         seed.assignments.forEach { repositories.assignments.removeAssignment(it.id).value() }
@@ -306,6 +305,18 @@ class InMemoryRepositoriesTest {
         assertEquals(failure(NOT_FOUND), repositories.assignments.removeAssignment(slot.id))
         assertEquals(failure(NOT_FOUND), repositories.availability.removeAvailability(seed.availability.single().id))
         assertEquals(failure(NOT_FOUND), repositories.teams.removeMembership(team.id, member.id))
+    }
+
+    /** Deleting an upcoming event removes its slots and event-specific declarations only. */
+    @Test
+    fun upcomingEventDeletionRemovesDependentRecords() = runTest {
+        val declaration = seed.availability.single()
+        val eventChoice = declaration.copy(id = "event-choice", eventId = event.id)
+        val repositories = InMemoryRepositories(seed.copy(availability = listOf(declaration, eventChoice))) { event.startsAt }
+        repositories.events.removeEvent(event.id).value()
+        assertEquals(failure(NOT_FOUND), repositories.events.getEvent(event.id))
+        assertEquals(failure(NOT_FOUND), repositories.assignments.removeAssignment(slot.id))
+        assertEquals(listOf(declaration), repositories.availability.observeAvailability(team.id, declaration.userId).first().value())
     }
 
     /**

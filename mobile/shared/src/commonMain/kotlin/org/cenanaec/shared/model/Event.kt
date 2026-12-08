@@ -17,6 +17,8 @@ enum class EventStatus {
      * An occurrence marked ready for publication; this flag alone triggers no notifications.
      */
     PUBLISHED,
+    /** A terminal event retained in the team history. */
+    CANCELLED,
 }
 
 /**
