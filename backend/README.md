@@ -1,15 +1,14 @@
 # Scheduling API
 
-The .NET 10 backend stores teams, members, events, positions, availability, and assignments in SQL Server. The Kotlin Multiplatform client can connect to the local API or use its demo repositories. Run the unauthenticated API locally.
+The .NET 10 backend stores teams, members, events, positions, availability, and assignments in SQL Server. The [Kotlin Multiplatform client](../mobile/README.md) can connect to the local API or use its demo repositories. Scheduling routes accept caller-supplied development identities. Run the API locally with fictional data.
 
 ## Run locally
 
-From the repository root in PowerShell, run:
+Install the .NET 10 SDK and start a SQL Server 2022 or later Database Engine. From the repository root in PowerShell, set the connection string and apply migrations:
 
 ```powershell
 $env:ConnectionStrings__Scheduling = 'Server=.;Database=cena_scheduling;Integrated Security=True;Encrypt=True;TrustServerCertificate=True'
 dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --no-launch-profile -- --migrate
-dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --launch-profile https
 ```
 
 Use a running SQL Server 2022 or later Database Engine. The example uses Windows Authentication on the local default instance and trusts its development certificate. For a named instance, substitute its name in both the connection string and SSMS. The migration identity needs permission to create the database and schema. If it lacks database creation permission, have an administrator create the empty database first.
@@ -37,7 +36,14 @@ dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --no-launch
 
 The seed reuses the mobile demo's Worship team, Alex, Sam, Sunday services, Vocalist position, and filled and unfilled slots. It adds a second team, a draft rehearsal, and examples of each assignment response. The first run places services in upcoming weeks in Edmonton. Reruns preserve existing rows and dates.
 
-This starts the API and prints its listening URLs. The HTTPS profile normally listens on https://localhost:7264. Use the bundled [HTTP requests](ChurchScheduler.Api/ChurchScheduler.Api/ChurchScheduler.Api.http) to create a team, create an event, and then get, list, and update that event. Copy the created event ID into `@eventId` for the get and update requests. Stop the server with Ctrl+C.
+Start the API in the same shell:
+
+```powershell
+dotnet dev-certs https --trust
+dotnet run --project backend/ChurchScheduler.Api/ChurchScheduler.Api --launch-profile https
+```
+
+The HTTPS profile listens on `https://localhost:7264`. Use the bundled [HTTP requests](ChurchScheduler.Api/ChurchScheduler.Api/ChurchScheduler.Api.http) to create a team and exercise event operations. Copy the created event ID into `@eventId` for the get and update requests. Stop the server with Ctrl+C. Use the `http` profile on port `5196` for the Android emulator setup. Keep connection strings outside Git. If your SQL Server uses a password, supply the full connection string through `ConnectionStrings__Scheduling` in your local environment.
 
 Run the following from the repository root to compile the solution and run the Domain, Application, and API tests:
 
@@ -146,5 +152,7 @@ Run `psql -X -d cena_scheduling -f backend/benchmark-upcoming-events.sql` agains
 The composite index let PostgreSQL scan the matching range in display order. The baseline plan filtered 59,159 rows and sorted the result. These are database execution times from a synthetic temporary-table workload. The experiment did not measure the index's write overhead or API latency.
 
 ## Existing PostgreSQL records
+
+The active EF Core migrations are in [`SqlServerMigrations/`](ChurchScheduler.Api/ChurchScheduler.Infrastructure/SqlServerMigrations). The [`Migrations/`](ChurchScheduler.Api/ChurchScheduler.Infrastructure/Migrations) directory contains the historical PostgreSQL migrations and is excluded from the current build.
 
 The SQL Server migration creates a fresh schema and records its own migration history. It does not copy PostgreSQL data. For retained records, rehearse a consistent PostgreSQL export and staging import, preserve IDs and event offsets, load parent tables before dependents, and validate counts and values before switching the API. SQL Server generates fresh row versions. Existing restricted Pastoral event titles require a reviewed import procedure that preserves history and restores trigger enforcement before reopening writes.
