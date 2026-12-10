@@ -5,7 +5,8 @@ import android.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.test.espresso.Espresso.closeSoftKeyboard
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlinx.coroutines.awaitCancellation
@@ -75,7 +76,9 @@ class CenaManageTeamTest {
     fun leaderApprovesEmailAndSwitchesTabs() {
         val dependencies = ClientDependencies.appDemo()
         val leader = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)
+        var keyboard: SoftwareKeyboardController? = null
         compose.setContent {
+            keyboard = LocalSoftwareKeyboardController.current
             CenaTheme {
                 CenaManageTeam(dependencies, leader, onBack = {}) {
                     androidx.compose.material3.Text("Roles content")
@@ -88,12 +91,12 @@ class CenaManageTeamTest {
         compose.onNodeWithText("sam@example.com").assertDoesNotExist()
         compose.onNodeWithContentDescription("Email address").performTextInput("New.Person@Example.COM")
         compose.onNodeWithText("Add").performClick()
-        closeSoftKeyboard()
+        compose.runOnIdle { keyboard?.hide() }
         compose.onNodeWithText("new.person@example.com").performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Email address").performScrollTo().performTextInput("new.person@example.com")
         compose.onNodeWithText("Add").performClick()
         compose.onNodeWithText("This change conflicts with an existing approval or membership.").assertIsDisplayed()
-        closeSoftKeyboard()
+        compose.runOnIdle { keyboard?.hide() }
         compose.onNodeWithText("Roles").performClick().assertIsSelected()
         compose.onNodeWithText("Roles content").assertIsDisplayed()
         compose.onNodeWithText("Team Members").performClick().assertIsSelected()

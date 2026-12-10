@@ -1,8 +1,7 @@
 # Bottom navigation
 
-CHU-28 implements the reusable shared `CenaBottomNavigation` component from
-CENA/NAEC - Mobile App UI,
-Design System page. The app combines the source Schedule and Events tabs into one
+CHU-28 implements the reusable shared `CenaBottomNavigation` component.
+The app combines the source Schedule and Events tabs into one
 Schedule destination. Members and leaders share Home, Schedule, Team and Settings.
 Schedule shows personal assignments for members and team events for leaders. Role permissions
 belong to destination screens; the [CHU-29 navigation foundation](role-aware-navigation.md)
@@ -16,18 +15,16 @@ Per the user's stroke reference, all states use the Settings variant's Home,
 Schedule, Team and Settings artwork at 22dp with 1.5dp strokes. Selection changes color
 without changing any icon's shape, size or stroke weight.
 
-| Selected tab | Figma node | Selected color |
-| --- | --- | --- |
-| Home | `7:1371` | `#FF1919` |
-| Schedule | `7:1393` | `#E5190A` |
-| Team | `7:1415` | `#E53935` |
-| Settings | `7:1460` | `#FF0000` |
+| Selected tab | Selected color |
+| --- | --- |
+| Home | `#FF1919` |
+| Schedule | `#E5190A` |
+| Team | `#E53935` |
+| Settings | `#FF0000` |
 
 All use regular labels, a white surface, and the same top divider. Icons use the
 same inactive and selected colors as their labels.
-The 23 original SVGs and their 3x PNG exports
-are retained in [the asset manifest](figma-navigation-assets.json) for provenance;
-the differing per-state icon assets are superseded by these corrections.
+The navigation artwork is available in the [SVG assets](assets/chu28).
 
 Source column proportions and spacing scale with available width. Icons are 22dp.
 Pointer activation is limited to each icon's 22dp bounds. Labels and surrounding

@@ -58,7 +58,7 @@ class CenaHomeLoadingTest {
         compose.onNodeWithContentDescription("Loading assignments").assertIsDisplayed()
         compose.onNodeWithText("Loading assignments").assertDoesNotExist()
         compose.runOnIdle {
-            state.value = UiState(HomeSnapshot(User("member-1", "Daniel"), null, emptyList()), isLoading = false)
+            state.value = UiState(HomeSnapshot(User("member-1", "Sam"), null, emptyList()), isLoading = false)
         }
         compose.onNodeWithContentDescription("Loading assignments").assertDoesNotExist()
         compose.onNodeWithText("No upcoming assignments").assertIsDisplayed()
@@ -82,7 +82,7 @@ class CenaHomeLoadingTest {
             TimeZone.UTC, EventStatus.PUBLISHED,
         )
         val next = HomeAssignment(event, Position("vocalist", event.teamId, "Vocalist"), AssignmentResponse.PENDING)
-        val state = UiState(HomeSnapshot(User("member-1", "Daniel"), next, emptyList()), isLoading = false)
+        val state = UiState(HomeSnapshot(User("member-1", "Sam"), next, emptyList()), isLoading = false)
         compose.setContent {
             CenaTheme {
                 CenaHomeContent(state, {}, {}, {}, windowInsets = WindowInsets(0))

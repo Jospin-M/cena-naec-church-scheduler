@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
  *
  * Context-specific reds and near-identical grays deliberately remain separate.
  * This palette makes no claim about undefined dark, error, or warning states.
- * Source IDs and full RGBA precision are recorded in docs/design/figma-theme.json.
+ * Color values retain the original RGBA precision.
  */
 object CenaColors {
     /** Figma VariableID:32:579: color/background/screen. */

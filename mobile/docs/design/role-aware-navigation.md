@@ -1,11 +1,8 @@
 # Role-aware navigation
 
-CHU-29
-adds fake-session policy, guarded typed routes and a shared Compose host. It follows
-the approved role and interaction notes in the Figma Developer Handoff (`36:114`,
-`36:138`) and Navigation & Flows. [Home](home.md) is wired at launch; the other
-product screens are tracked separately. No application
-role-picker screen is added: Figma explicitly labels its launcher as review controls.
+CHU-29 adds demo-session policy, guarded typed routes, and a shared Compose host.
+[Home](home.md) opens at launch. Demo sessions are configured through the repository
+bindings and development settings.
 
 ## Approved role behavior
 
@@ -18,8 +15,8 @@ role-picker screen is added: Figma explicitly labels its launcher as review cont
 | Account, calendars, notifications, language, support | Available | Available |
 | Manage Team and team roles | Hidden and rejected | Settings → Manage Team → Roles |
 
-Event Details — Member (`32:152`) omits management controls. Leader Event Details
-(`1:26`) retains them. Settings — Member (`32:290`) omits Manage Team. Assignment
+Member Event Details omits management controls. Leader Event Details
+retains them. Member Settings omits Manage Team. Assignment
 rows open Event Details; the removed Assignment Details route is not recreated.
 Navigation retains the user's icon/stroke and neutral inactive-gray corrections
 documented in [bottom navigation](bottom-navigation.md).

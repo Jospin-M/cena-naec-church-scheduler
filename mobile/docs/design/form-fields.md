@@ -1,9 +1,5 @@
 # Reusable form fields (CHU-26)
 
-Visual source: CENA/NAEC - Mobile App UI / Authentication.
-Inspect that live page before changing these components. The shared theme supports
-the source; a generic Material field is not a substitute for its observed appearance.
-
 ![Authentication Sign In input pair rendered on Android](screenshots/chu-26-auth-fields.png)
 
 ![Android gallery of reusable form-field variants](screenshots/chu-26-form-fields.png)
@@ -21,17 +17,16 @@ Measured source mapping (read 3 November 2026):
 
 | Source instance | Baseline and content |
 | --- | --- |
-| Sign In plain input `1:337` | 345 × 48; 12dp horizontal padding; 5dp radius; 1dp auth outline |
-| Sign Up first name `7:835` | Same input, 167.5 × 48 in its two-column row |
-| Password `29:30` | 345 × 48; text at (12,16); original 22 × 22 eye at (311,13) |
-| Forgot Password email `7:839` | 345 × 50; text at (12,17); use `minHeight = CenaTheme.dimensions.resetFieldHeight` |
+| Sign In plain input | 345 × 48; 12dp horizontal padding; 5dp radius; 1dp auth outline |
+| Sign Up first name | Same input, 167.5 × 48 in its two-column row |
+| Password | 345 × 48; text at (12,16); original 22 × 22 eye at (311,13) |
+| Forgot Password email | 345 × 50; text at (12,17); use `minHeight = CenaTheme.dimensions.resetFieldHeight` |
 
 Hint and entered text both use Inter Regular 13 and `CenaTheme.colors.inputText`
 (source RGB 0.12/0.13/0.17). The 48dp password field does not use the unrelated
 52.969566dp auth-icon measurement. The Sign In pair has a 14dp vertical gap.
 
-The original eye SVG is preserved in `assets/auth_password_eye.svg`; its unmodified
-Figma node `I29:30;29:27` is also exported at 3× into the shared drawable resource
+The eye SVG is preserved in `assets/auth_password_eye.svg` and bundled as the shared drawable resource
 `auth_password_eye.png` (66 × 66 pixels), rendered at exactly 22dp without tinting.
 The source eye is used in both visibility states; no invented crossed-eye drawing
 is substituted. The reveal/hide action name changes for accessibility. A 48dp
