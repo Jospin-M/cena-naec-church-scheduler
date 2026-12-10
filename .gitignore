@@ -1,3 +1,29 @@
-.vs
-/backend/ChurchScheduler.Api/**/bin/
-/backend/ChurchScheduler.Api/**/obj/
+# IDE and local build state
+.vs/
+.idea/
+.gradle/
+.kotlin/
+*.iml
+*.user
+*.suo
+local.properties
+**/build/
+/backend/**/bin/
+/backend/**/obj/
+
+# Local configuration and signing material
+.env
+.env.*
+!.env.example
+local.settings.json
+appsettings.Local.json
+*.keystore
+*.jks
+*.pfx
+*.p12
+*.mobileprovision
+*.provisionprofile
+
+# OS metadata
+.DS_Store
+Thumbs.db
