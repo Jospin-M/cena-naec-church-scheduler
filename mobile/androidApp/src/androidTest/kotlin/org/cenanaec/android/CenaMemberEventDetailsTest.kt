@@ -12,7 +12,7 @@ import org.junit.Test
 class CenaMemberEventDetailsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    /** Shows assignments and notes without write controls, and returns to the originating tab. */
+    /** Shows assignments, availability and notes without write controls, and returns to the originating tab. */
     @Test
     fun memberDetailsShowReadOnlyDataAndKeepTheBackOrigin() {
         compose.onNodeWithText("View Details").performClick()
@@ -21,8 +21,8 @@ class CenaMemberEventDetailsTest {
         compose.onNodeWithText("Front Entrance").assertIsDisplayed()
         compose.onNodeWithText("Sam Member").assertIsDisplayed()
         compose.onNodeWithText("Unassigned").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Available").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Unavailable").assertDoesNotExist()
+        compose.onNode(hasContentDescription("Available") and hasClickAction()).assertDoesNotExist()
+        compose.onNode(hasContentDescription("Unavailable") and hasClickAction()).assertDoesNotExist()
         compose.onNodeWithText("Notes").assertIsDisplayed()
         compose.onNodeWithText("Accept").assertDoesNotExist()
         compose.onNodeWithText("Decline").assertDoesNotExist()

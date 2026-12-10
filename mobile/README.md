@@ -1,12 +1,10 @@
-# CENA NAEC SCHEDULING APP
+# CENA NAEC mobile client
 
-Kotlin Multiplatform foundation for the Church Scheduler client (CHU-16).
-The initial screen is a launch placeholder. Shared User, Team, and Event domain models
-are implemented in CHU-17; CHU-18 adds Availability, Position, and Assignment models.
-CHU-19 defines shared repository contracts and CHU-21 adds shared UI state holders.
-CHU-22 configures constructor-based dependency injection and CHU-23 establishes platform boundaries.
-Navigation,
-and product screens belong to subsequent issues.
+The Kotlin Multiplatform client shares Compose screens and scheduling logic across
+Android and iOS. It supports fictional in-memory data and a local scheduling API.
+Member screens cover availability, published assignments and responses. Leader
+screens cover team management, event editing, assignments and publication.
+See the [project overview](../README.md) and [development roadmap](../docs/roadmap.md).
 
 ## Layout and boundaries
 
@@ -43,16 +41,24 @@ system/test adapters, source-set placement, and the common-source architecture g
 
 ## Prerequisites
 
-- JDK 21 to run Gradle (bytecode targets Java 17).
+- JDK 21 to launch the Gradle wrapper. The checked-in daemon criteria request JDK 25,
+  which Gradle can provision. App bytecode targets Java 17.
 - Android Studio with Android SDK Platform 36 and Build Tools 36.0.0.
 - For iOS: macOS, Xcode 26, command-line tools, and XcodeGen.
 
 Versions are pinned in `gradle/libs.versions.toml` and the Gradle wrapper.
-No system Gradle installation is required. Initial builds download dependencies;
-there are no credentials, backend configuration, or environment secrets required.
+No system Gradle installation is required. Initial builds download dependencies.
+Demo mode runs with fictional data without backend configuration or credentials.
 The provisional application ID is `org.cenanaec.app`; confirm it before publishing.
 
 ## Android setup and execution
+
+Run Gradle commands from `mobile/`. To install the in-memory demo on an emulator or
+connected Android device, run the following in PowerShell:
+
+```powershell
+.\gradlew.bat :androidApp:installDebug '-PcenaApiBaseUrl='
+```
 
 ### Connect to the scheduling API
 
@@ -82,7 +88,7 @@ For a live JVM integration check, set `CENA_LIVE_API_URL` to a seeded developmen
 
 ### Build and install
 
-Open the repository root in Android Studio and select JDK 21 as the Gradle JDK.
+Open the `mobile/` directory in Android Studio and select JDK 21 as the Gradle JDK.
 Set `JAVA_HOME` to the same JDK for terminal builds. Configure the SDK with
 `ANDROID_HOME` or an ignored `local.properties` file:
 
@@ -185,7 +191,7 @@ xcodebuild -project CenaNaec.xcodeproj -scheme CenaNaec \
 `iosArm64` targets devices and `iosSimulatorArm64` targets Apple Silicon simulators.
 Intel Mac simulators are not configured. Device builds require selecting a development
 team in Xcode. A standalone framework can be built with
-`./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64` from the repository root.
+`./gradlew :composeApp:linkDebugFrameworkIosSimulatorArm64` from `mobile/`.
 Windows cannot compile or validate Apple targets.
 
 ## Shared visual theme
@@ -220,6 +226,7 @@ and guarded navigation to Schedule and event details.
 
 ## Configuration and security
 
-Do not commit `local.properties`, signing files, provisioning profiles, credentials,
-or generated build output. This scaffold does not implement authentication, networking,
-production signing, or persistence. Review application identifiers and signing before release.
+Keep `local.properties`, signing files, provisioning profiles, credentials, and build
+output out of Git. Build properties and scheme variables select development identities.
+Use remote mode with the local development API and fictional data. Keep the Google
+Places key on the backend. Production identity and signing are future work.

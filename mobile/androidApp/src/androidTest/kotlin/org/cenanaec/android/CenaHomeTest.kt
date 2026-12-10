@@ -12,11 +12,11 @@ import org.junit.Test
 class CenaHomeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    /** Captures the actual launch screen with the source logo, card, upcoming rows and navigation. */
+    /** Captures the demo launch screen with its logo, assignment card, upcoming rows and navigation. */
     @Test
     fun capturesHomeFromTheApplicationGraph() {
         compose.onNodeWithContentDescription("CENA | NAEC").assertIsDisplayed()
-        compose.onNodeWithText("Good morning, Daniel!").assertDoesNotExist()
+        compose.onNodeWithText("Good morning, Sam!").assertDoesNotExist()
         compose.onNodeWithText("NEXT ASSIGNMENT").assertIsDisplayed()
         compose.onNodeWithText("Front Entrance").assertIsDisplayed()
         compose.onNodeWithText("Pending").assertIsDisplayed()

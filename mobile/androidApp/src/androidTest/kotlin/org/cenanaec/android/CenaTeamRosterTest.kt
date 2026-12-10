@@ -25,11 +25,11 @@ class CenaTeamRosterTest {
             compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         val search = compose.onNodeWithContentDescription("Search team members")
-        search.performTextInput("gRaCe")
+        search.performTextInput("tAyLoR")
         compose.onNodeWithText("Taylor Volunteer").assertIsDisplayed()
         compose.onNodeWithText("Team Members (1)").assertIsDisplayed()
         compose.onNodeWithText("Alex Leader").assertDoesNotExist()
-        search.performTextReplacement("Sarah")
+        search.performTextReplacement("Jamie")
         compose.onNodeWithText("Jamie Lead").assertIsDisplayed()
         compose.onNodeWithText("Team Members (0)").assertIsDisplayed()
         search.performTextReplacement("zzzz")

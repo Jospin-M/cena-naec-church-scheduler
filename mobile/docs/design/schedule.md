@@ -1,6 +1,6 @@
 # My Schedule
 
-My Schedule follows the Upcoming/Past tabs and assignment rows from the Figma draft. Home's View all action and the Schedule tab both open it. Tapping event text opens the guarded Event Details route.
+My Schedule groups assignment rows under Upcoming and Past tabs. Home's View all action and the Schedule tab both open it. Tapping event text opens the guarded Event Details route.
 
 Schedule lists distinct published events assigned to the active member in the active team, excluding declined slots. Upcoming shows events that have yet to start, soonest first. Past shows earlier starts, newest first. Each tab keeps its scroll position.
 

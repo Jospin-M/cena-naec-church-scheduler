@@ -2,9 +2,8 @@
 
 CHU-31
 connects the existing `UiState` from repository state holders to Compose screen slots.
-The Figma handoff
-does not specify loading, empty or error visuals. Screens supply their own localized
-messages and actions; normal content continues to use the existing Figma components.
+Screens supply their own loading, empty, and error messages and actions. Normal
+content continues to use the shared Compose components.
 
 | Read snapshot | Slot | Behavior |
 | --- | --- | --- |

@@ -13,9 +13,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -94,11 +96,11 @@ class CenaListItemsTest {
         compose.onNodeWithTag("draft").assertHeightIsEqualTo(88.dp)
     }
 
-    /** Captures roster, management, role, picker and read-only summary variants with original portraits. */
+    /** Captures roster, management, role, picker and read-only summary variants with neutral avatars. */
     @Test
     fun capturePeopleGallery() {
-        val leader = portrait("portrait_michael.png")
-        val member = portrait("portrait_daniel.png")
+        val leader = ColorPainter(Color.LightGray)
+        val member = ColorPainter(Color.Gray)
         capture("people") {
             Column(Modifier.width(393.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CenaRosterLeaderListItem("Alex Leader", "Team Leader", leader, Modifier.testTag("leader"))
@@ -219,18 +221,6 @@ class CenaListItemsTest {
             }
         }
         compose.onNodeWithTag("large").assertHeightIsAtLeast(150.dp)
-    }
-
-    /**
-     * Loads a test-only source portrait before composition; production components never embed sample people.
-     * @param name Fixture file inside the instrumentation APK's chu27 assets directory.
-     * @return Painter retaining the original downloaded bitmap.
-     * @throws IllegalArgumentException if the fixture cannot be decoded.
-     */
-    private fun portrait(name: String): Painter {
-        val assets = InstrumentationRegistry.getInstrumentation().context.assets
-        val bitmap = assets.open("chu27/$name").use { requireNotNull(BitmapFactory.decodeStream(it)) }
-        return BitmapPainter(bitmap.asImageBitmap())
     }
 
     /**

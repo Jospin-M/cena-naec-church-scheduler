@@ -1,6 +1,6 @@
 # Shared app theme (CHU-24)
 
-Source: CENA/NAEC – Mobile App UI, Design System and Developer Handoff / Kotlin Compose pages, read 3 November 2026. The handoff revision is 2 November 2026. `figma-theme.json` records the 233 foundation variables (including aliases and original float values), 47 text styles, original gradient, source IDs, and relevant handoff text. Prototype simulation variables are excluded.
+The shared Compose theme defines the app's colors, typography, spacing, and shapes. The Compose theme source records the values and text styles used at runtime.
 
 ## Usage
 
@@ -18,7 +18,7 @@ Colors preserve measured float RGBA values rather than rounding every source to 
 
 `CenaTypography` includes every local style, including fractional auth sizes, explicit pixel line heights, date 100% line height, and schedule month tracking. AUTO remains unspecified so Inter metrics determine line height. An uppercase style does not transform text in Compose; callers supply uppercase month text. Event Details Medium 14 and editor Medium 15 overrides coexist with Bold 14/15 masters. The duplicate Figma `Text` style is available as `selectorPosition`.
 
-Inter Regular, Medium, SemiBold and Bold are unmodified static TTFs from the [official Inter 4.1 release](https://github.com/rsms/inter/releases/tag/v4.1), bundled with Compose resources for Android and iOS. See `Inter-LICENSE.txt` (SIL OFL 1.1). No network or system-font lookup is required. The source logo's embedded Source Sans Pro is outside this theme change.
+Inter Regular, Medium, SemiBold and Bold are unmodified static TTFs from the [official Inter 4.1 release](https://github.com/rsms/inter/releases/tag/v4.1), bundled with Compose resources for Android and iOS. See `Inter-LICENSE.txt` (SIL OFL 1.1). The app loads the font from bundled resources.
 
 The AGP 9 KMP Android target must enable `androidResources` to package these fonts
 and shared image assets. The CHU-26 Figma correction enables this setting and adds
@@ -46,6 +46,6 @@ These are implementation adapters, not newly approved universal design roles. So
 
 ## Open design decisions and verification
 
-The source only specifies a light theme. Dark mode, dynamic colors, universal secondary/error/warning roles, focus, disabled/loading/validation states, and some interaction states are unresolved. Unmapped Material roles retain library defaults for compatibility; they are not approved CENA tokens. New product screens should resolve missing design states before presenting them as source-matched UI.
+The shared theme specifies a light theme. Dark mode, dynamic colors, and some color and interaction states are unresolved. Unmapped Material roles use library defaults.
 
 The root remains the existing application placeholder; screen/component work is tracked separately. Android build/lint and shared tests verify integration. The debug APK installed on the local emulator, but visual verification and an app screenshot could not be completed: emulator controls returned invalid screenshot-region/geometry errors. Android runtime appearance is therefore unverified. iOS compilation and visual/font metric checks require macOS and remain outstanding. AUTO line heights should be compared against each source screen as those screens are implemented.

@@ -1,6 +1,0 @@
-@ChurchScheduler.Application_HostAddress = http://localhost:5204
-
-GET {{ChurchScheduler.Application_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

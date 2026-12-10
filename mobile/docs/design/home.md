@@ -1,10 +1,7 @@
 # Home
 
-CHU-32
-implements the current Home design.
-It uses the shared Home gutter, the original 178×46dp logo (`7:1487`, exported as
-an unchanged 3× PNG), the Next Assignment card and up to two upcoming rows.
-The logo sits directly above the assignment content.
+Home uses the shared screen gutter, a centered CENA NAEC logo,
+the Next Assignment card, and up to two upcoming rows.
 
 The Home holder observes the active profile, team events, positions and the
 member's assignments. It selects the earliest upcoming published assigned event,

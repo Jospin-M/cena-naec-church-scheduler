@@ -1,24 +1,23 @@
 # Reusable cards and list items (CHU-27)
 
-Visual source: CENA/NAEC - Mobile App UI.
 The source screens and component contexts were inspected before implementation.
 Keep their differences: these are not interchangeable Material cards or uniform rows.
 All components are in `org.cenanaec.ui.components` in commonMain and require `CenaTheme`.
 
-| API | Source node | Baseline / observed distinction |
-| --- | --- | --- |
-| `CenaNextAssignmentCard` | `7:985` | Home: 361 × 340, dark #222, original calendar/location/confirmation artwork, white details action |
-| `CenaUpcomingAssignmentRow` | `29:111` | Home: 361 × 96, 98dp date/time column, 18dp gaps, compact 14/10sp details |
-| `CenaScheduleAssignmentRow` | `29:145`, `29:172`, `29:212` | Schedule: 393 × 140, centered 44dp calendar column, neutral Available/Pending/Unavailable selector |
-| `CenaEventListItem` | `29:407`, `29:452` | Events: 393 × 104, 40dp left-aligned date column, Published text or Draft plus chevron |
-| `CenaRosterLeaderListItem` | `29:231` | Roster: 393 × 70, 45dp portrait, Medium 15 name and Regular 13 role |
-| `CenaRosterMemberListItem` | `29:245` | Roster: 393 × 54, 36dp portrait, no extra subtitle or action |
-| `CenaTeamMemberRow` | `7:1516` | Management: 353 × 32, bold identity, independent role/menu controls |
-| `CenaAssignmentSelectRow` | `7:1528` | Event editor: 361 × 30, actual Medium 15 screen override, 170 × 26 member picker |
-| `CenaAssignmentSummaryRow` | `32:172`, `32:175` | Event Details: 393 × 31, actual Medium 14 position override, assigned/unassigned styles |
-| `CenaRoleSummaryRow` | `29:566` | Roles: 393 × 60 including bottom border, role/count/chevron |
-| `CenaSettingsNavigationRow` | `29:598` | Settings: 393 × 56, original 26dp icon slot, Medium 16 text, 16dp chevron |
-| `CenaNotificationPreferenceRow` | `29:531` | Notifications: 393 × 64, source 11sp/17sp description, caller-owned 38 × 22 control slot |
+| API | Baseline / observed distinction |
+| --- | --- |
+| `CenaNextAssignmentCard` | Home: 361 × 340, dark #222, original calendar/location/confirmation artwork, white details action |
+| `CenaUpcomingAssignmentRow` | Home: 361 × 96, 98dp date/time column, 18dp gaps, compact 14/10sp details |
+| `CenaScheduleAssignmentRow` | Schedule: 393 × 140, centered 44dp calendar column, neutral Available/Pending/Unavailable selector |
+| `CenaEventListItem` | Events: 393 × 104, 40dp left-aligned date column, Published text or Draft plus chevron |
+| `CenaRosterLeaderListItem` | Roster: 393 × 70, 45dp portrait, Medium 15 name and Regular 13 role |
+| `CenaRosterMemberListItem` | Roster: 393 × 54, 36dp portrait, no extra subtitle or action |
+| `CenaTeamMemberRow` | Management: 353 × 32, bold identity, independent role/menu controls |
+| `CenaAssignmentSelectRow` | Event editor: 361 × 30, actual Medium 15 screen override, 170 × 26 member picker |
+| `CenaAssignmentSummaryRow` | Event Details: 393 × 31, actual Medium 14 position override, assigned/unassigned styles |
+| `CenaRoleSummaryRow` | Roles: 393 × 60 including bottom border, role/count/chevron |
+| `CenaSettingsNavigationRow` | Settings: 393 × 56, original 26dp icon slot, Medium 16 text, 16dp chevron |
+| `CenaNotificationPreferenceRow` | Notifications: 393 × 64, source 11sp/17sp description, caller-owned 38 × 22 control slot |
 
 Widths belong to the containing screen; rows generally fill the available constraints.
 Heights are minimums. Text wraps and rows/cards can grow for localization and font
@@ -49,7 +48,7 @@ are supplied as already-loaded `Painter` values; sample people are not embedded 
 production components. Decorative images do not repeat adjacent accessible names.
 
 Assignment summaries optionally show the original 16dp Available/Unavailable
-indicators at the trailing edge (`54:158`, `54:162`). Supply a nonblank localized
+indicators at the trailing edge. Supply a nonblank localized
 status label; the component rejects an indicator with no assigned member or label.
 No unknown/pending glyph, edit action, assignment blocking or confirmation behavior
 is inferred from those colors. Null membership uses the supplied `unassignedLabel`.
@@ -65,14 +64,11 @@ enabled artwork as a layout reference, not a notification-delivery implementatio
 
 ## Original artwork
 
-`figma-list-assets.json` records every runtime icon's Figma node, logical size,
-3× PNG export and preserved SVG file. The PNGs are shared Compose resources, rendered
-without tint at the source size. Distinct chevrons, pins and status colors remain
-separate. Temporary Figma download URLs are not used at runtime.
+The list [SVG assets](assets/chu27) have corresponding PNGs bundled as shared
+Compose resources. The app renders them without tint at their intended size.
 
-The source roster portraits are downloaded into Android test assets only and supplied
-through the same public painter API used by production callers. This keeps real
-member imagery dynamic while reproducing the source examples in visual tests.
+Roster rows accept a caller-supplied painter. The demo and Android gallery use neutral
+avatar placeholders.
 
 ## Verification and galleries
 
@@ -87,7 +83,7 @@ five real-device galleries. Existing button and field tests remain regression ch
 The API 35 suite passes 23 tests: nine new card/list tests and fourteen existing
 field/resource/button tests. Shared JVM and Android host tests each pass 70 tests;
 Android builds and lint pass with no errors and the four existing warnings.
-The galleries were compared with the live Figma references, including original asset
+The galleries were used to compare the rendered components, including original asset
 dimensions, management picker insets and the notification control at its 335dp x-position.
 
 | Gallery | Android capture |

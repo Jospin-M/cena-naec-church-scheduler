@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -73,12 +72,12 @@ fun CenaTeamRoster(dependencies: ClientDependencies, teamId: String) {
                 item("leaders") { RosterHeading("Team Leaders", 8.dp) }
                 items(leaders, key = { "person:${it.profile.id}" }) { person ->
                     CenaRosterLeaderListItem(person.profile.displayName, "Team Leader",
-                        rosterPortrait(teamId, person.profile.id), Modifier.fillMaxWidth())
+                        ColorPainter(CenaTheme.colors.divider), Modifier.fillMaxWidth())
                 }
                 item("members") { RosterHeading("Team Members (${members.size})", 4.dp) }
                 items(members, key = { "person:${it.profile.id}" }) { person ->
                     CenaRosterMemberListItem(person.profile.displayName,
-                        rosterPortrait(teamId, person.profile.id), Modifier.fillMaxWidth())
+                        ColorPainter(CenaTheme.colors.divider), Modifier.fillMaxWidth())
                 }
                 if (visible.isEmpty()) {
                     item("empty") {
@@ -134,26 +133,4 @@ private fun RosterSearch(query: String, onQueryChange: (String) -> Unit) {
 private fun RosterHeading(label: String, bottomPadding: androidx.compose.ui.unit.Dp) {
     Text(label, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = bottomPadding)
         .semantics { heading() }, color = CenaTheme.colors.rosterText, style = CenaTheme.typography.semiBold15)
-}
-
-/**
- * Uses the bundled draft portrait for each demo profile and a neutral fill when none is available.
- * @param teamId Active team identity, used to limit the demo artwork to its team.
- * @param userId Profile ID.
- * @return Painter sized and clipped by the shared roster row.
- */
-@Composable
-private fun rosterPortrait(teamId: String, userId: String): Painter {
-    val resource = if (teamId == "worship") when (userId) {
-        "leader-1" -> Res.drawable.chu34_roster_1
-        "leader-2" -> Res.drawable.chu34_roster_2
-        "member-1" -> Res.drawable.chu34_roster_3
-        "member-2" -> Res.drawable.chu34_roster_4
-        "member-3" -> Res.drawable.chu34_roster_5
-        "member-4" -> Res.drawable.chu34_roster_6
-        "member-5" -> Res.drawable.chu34_roster_7
-        "member-6" -> Res.drawable.chu34_roster_8
-        else -> null
-    } else null
-    return if (resource != null) painterResource(resource) else ColorPainter(CenaTheme.colors.divider)
 }

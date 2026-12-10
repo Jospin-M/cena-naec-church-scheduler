@@ -1,8 +1,10 @@
 package org.cenanaec.ui.settings
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,7 +30,7 @@ import org.cenanaec.ui.components.CenaLoadingSpinner
 import org.cenanaec.ui.layout.CenaScreen
 import org.cenanaec.ui.layout.CenaLazyScreen
 import org.cenanaec.ui.resources.Res
-import org.cenanaec.ui.resources.chu48_avatar
+import org.cenanaec.ui.resources.chu27_settings_account
 import org.cenanaec.ui.resources.chu48_chevron
 import org.cenanaec.ui.theme.CenaTheme
 import org.jetbrains.compose.resources.painterResource
@@ -133,7 +135,12 @@ private fun AccountForm(users: UserRepository, profile: User, onBack: () -> Unit
     ) {
         Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Image(painterResource(Res.drawable.chu48_avatar), "Profile photo", Modifier.size(66.dp))
+                Box(
+                    Modifier.size(66.dp).background(CenaTheme.colors.divider, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(painterResource(Res.drawable.chu27_settings_account), null, Modifier.size(28.dp))
+                }
                 androidx.compose.material3.TextButton(onClick = { feedback = "Photo changes are unavailable in this build." }) {
                     Text("Change photo", color = CenaTheme.colors.settingsActive, style = CenaTheme.typography.semiBold15)
                 }
