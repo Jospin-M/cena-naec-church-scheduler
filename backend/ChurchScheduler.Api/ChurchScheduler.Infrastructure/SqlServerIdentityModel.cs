@@ -39,5 +39,19 @@ internal static class SqlServerIdentityModel
             link.HasOne<TeamMember>().WithOne().HasForeignKey<TeamUser>(item => new { item.TeamId, item.MemberId });
             link.HasOne<SchedulingUser>().WithMany().HasForeignKey(item => item.UserId);
         });
+        model.Entity<TeamInvitation>(invitation =>
+        {
+            invitation.ToTable("team_invitations");
+            invitation.HasKey(item => item.Id);
+            invitation.Property(item => item.TeamId).HasMaxLength(128);
+            invitation.Property(item => item.MemberId).HasMaxLength(128);
+            invitation.Property(item => item.Role).HasMaxLength(128);
+            invitation.Property(item => item.TokenDigest).HasMaxLength(64);
+            invitation.HasIndex(item => item.TokenDigest).IsUnique();
+            invitation.HasOne<SchedulingOrganization>().WithMany().HasForeignKey(item => item.OrganizationId)
+                .OnDelete(DeleteBehavior.Restrict);
+            invitation.HasOne<TeamMember>().WithMany().HasForeignKey(item => new { item.TeamId, item.MemberId })
+                .OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }

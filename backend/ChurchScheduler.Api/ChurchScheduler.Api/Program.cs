@@ -33,6 +33,7 @@ builder.Services.AddScoped<IAssignmentScheduling, SqlServerAssignmentScheduling>
 builder.Services.AddScoped<ISchedulingQueries, SqlServerSchedulingQueries>();
 builder.Services.AddScoped<IEventEditor, SqlServerEventEditor>();
 builder.Services.AddScoped<ISchedulingIdentity, SqlServerSchedulingIdentity>();
+builder.Services.AddScoped<ITeamInvitations, SqlServerTeamInvitations>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateEvent>();
 builder.Services.AddScoped<GetEvent>();
@@ -83,7 +84,9 @@ if (secured)
 {
     app.UseAuthentication();
     app.UseAuthorization();
-    var teams = app.MapGroup("/teams/{teamId}").RequireAuthorization(SchedulingAuthentication.SignedIn);
+    var api = app.MapGroup("").RequireAuthorization(SchedulingAuthentication.SignedIn);
+    api.MapInvitations();
+    var teams = api.MapGroup("/teams/{teamId}");
     teams.MapPost("/events/editor", SecuredEventEditorEndpoints.CreateAsync);
     teams.MapPut("/events/{eventId}/editor", SecuredEventEditorEndpoints.UpdateAsync);
     app.Run();

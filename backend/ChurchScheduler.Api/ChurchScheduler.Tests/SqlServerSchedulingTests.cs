@@ -153,6 +153,62 @@ public sealed class SqlServerSchedulingTests
             await identity.GetTeamAccessAsync(teamId, admin, CancellationToken.None));
         Assert.AreEqual(new TeamAccess("worship", null, false, false),
             await identity.GetTeamAccessAsync("worship", admin, CancellationToken.None));
+
+        var scheduling = services.GetRequiredService<ITeamScheduling>();
+        var clock = new InvitationClock();
+        var invitations = new SqlServerTeamInvitations(database, identity, clock);
+        foreach (var memberId in new[] { "invited", "expired", "revoked", "leader-invite" })
+        {
+            Assert.AreEqual(SchedulingResult.Saved, await scheduling.SaveMemberAsync(new TeamMember(
+                teamId, memberId, memberId, memberId == "leader-invite" ? "LEADER" : "MEMBER"), CancellationToken.None));
+        }
+        var recipient = externalUser with { ObjectId = Guid.NewGuid() };
+        var denied = await invitations.IssueAsync(teamId, "leader-invite", recipient, user, CancellationToken.None);
+        Assert.AreEqual(SchedulingResult.Forbidden, denied.Result);
+        var adminIssue = await invitations.IssueAsync(teamId, "leader-invite", recipient, admin, CancellationToken.None);
+        Assert.AreEqual(SchedulingResult.Saved, adminIssue.Result);
+
+        var expired = await IssueAsync("expired");
+        clock.Now = expired.ExpiresAt;
+        Assert.AreEqual(SchedulingResult.Conflict,
+            await invitations.RedeemAsync(expired.Token, recipient, CancellationToken.None));
+
+        var revoked = await IssueAsync("revoked");
+        Assert.AreEqual(SchedulingResult.Saved,
+            await invitations.RevokeAsync(teamId, revoked.Id, user, CancellationToken.None));
+        Assert.AreEqual(SchedulingResult.Conflict,
+            await invitations.RedeemAsync(revoked.Token, recipient, CancellationToken.None));
+
+        var invite = await IssueAsync("invited");
+        Assert.AreEqual(SchedulingResult.Missing, await invitations.RedeemAsync(
+            invite.Token, recipient with { ObjectId = Guid.NewGuid() }, CancellationToken.None));
+        var attempts = await Task.WhenAll(RedeemInScopeAsync(), RedeemInScopeAsync());
+        CollectionAssert.AreEquivalent(new[] { SchedulingResult.Saved, SchedulingResult.Conflict }, attempts);
+        var linked = await identity.GetOrCreateUserAsync(recipient, CancellationToken.None);
+        Assert.AreEqual(new TeamAccess(teamId, "invited", false, false),
+            await identity.GetTeamAccessAsync(teamId, linked, CancellationToken.None));
+        Assert.AreEqual(SchedulingResult.Conflict,
+            await invitations.RedeemAsync(invite.Token, recipient, CancellationToken.None));
+
+        async Task<IssuedInvitation> IssueAsync(string memberId)
+        {
+            var (result, invitation) = await invitations.IssueAsync(teamId, memberId, recipient, user, CancellationToken.None);
+            Assert.AreEqual(SchedulingResult.Saved, result);
+            return invitation ?? throw new AssertFailedException("Issuing an invitation must return its token.");
+        }
+
+        async Task<SchedulingResult> RedeemInScopeAsync()
+        {
+            await using var scope = services.CreateAsyncScope();
+            var scoped = scope.ServiceProvider.GetRequiredService<ITeamInvitations>();
+            return await scoped.RedeemAsync(invite.Token, recipient, CancellationToken.None);
+        }
+    }
+
+    private sealed class InvitationClock : TimeProvider
+    {
+        internal DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 
     /// <summary>Verifies that a cross-team foreign key failure rolls back an earlier write in the same transaction.</summary>

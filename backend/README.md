@@ -61,15 +61,26 @@ directory ID, `AzureAd__ClientId` to the API registration's application ID, and
 `AzureAd__Scope` to the short name of the delegated API scope. Apply the SQL Server migrations
 before starting the API. The signing client needs an access token for the API and that scope.
 
-To provision a local editor during this slice, make an authenticated editor request to create the
-local user row, then link its ID from `dbo.scheduling_users` to an existing leader's team and
-roster IDs in `dbo.team_users`. Use the token's tenant and object IDs to locate the local row.
-For organization administration, assign the team to an entry in `dbo.organizations` and grant
-that user a row in `dbo.organization_admins`. The reserved event types still require an
-eligible leader on the corresponding team.
+Bootstrap an organization administrator by creating the organization, assigning its teams, and
+adding the administrator's local user ID to `dbo.organization_admins`. An authenticated request
+to the editor or invitation management creates the local user if needed. Use that person's
+Entra tenant and object IDs to locate the row in `dbo.scheduling_users`. The reserved event
+types require an eligible leader on the corresponding team.
 
-Secured mode currently exposes the two editor routes. The legacy scheduling routes are available
-in the unconfigured Development demo. See the [Phase 5 permission matrix](../docs/phase-5-permissions.md).
+## Team invitations
+
+`POST /teams/{teamId}/invitations` takes `memberId` for an existing roster entry and
+`recipientObjectId` for the intended user in the configured Entra tenant. Leaders can
+invite members on their teams. Organization administrators can also invite leaders in their
+organization. The invitation expires after seven days.
+
+Deliver the returned token privately. The recipient signs in with the intended Entra account
+and sends `{"token":"…"}` to `POST /invitations/redeem` to link their account to the roster.
+Use `DELETE /teams/{teamId}/invitations/{invitationId}` to revoke an unused invitation.
+The invitation ID is returned alongside the token at issue time.
+
+Secured mode currently exposes the editor and invitation routes. The legacy scheduling routes
+are available in the unconfigured Development demo. See the [Phase 5 permission matrix](../docs/phase-5-permissions.md).
 
 ## Event address autocomplete
 
