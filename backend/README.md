@@ -53,6 +53,24 @@ dotnet test backend/ChurchScheduler.Api/ChurchScheduler.Api.slnx
 
 Set `CENA_SQLSERVER_TEST_CONNECTION` to a dedicated disposable database to include the SQL Server integration test. It applies migrations and leaves uniquely named test records in that database.
 
+## Secured event editor
+
+The Phase 5 editor is available when an Entra External ID API registration is configured. Set
+`AzureAd__Instance` to the external tenant's HTTPS authority base, `AzureAd__TenantId` to its
+directory ID, `AzureAd__ClientId` to the API registration's application ID, and
+`AzureAd__Scope` to the short name of the delegated API scope. Apply the SQL Server migrations
+before starting the API. The signing client needs an access token for the API and that scope.
+
+To provision a local editor during this slice, make an authenticated editor request to create the
+local user row, then link its ID from `dbo.scheduling_users` to an existing leader's team and
+roster IDs in `dbo.team_users`. Use the token's tenant and object IDs to locate the local row.
+For organization administration, assign the team to an entry in `dbo.organizations` and grant
+that user a row in `dbo.organization_admins`. The reserved event types still require an
+eligible leader on the corresponding team.
+
+Secured mode currently exposes the two editor routes. The legacy scheduling routes are available
+in the unconfigured Development demo. See the [Phase 5 permission matrix](../docs/phase-5-permissions.md).
+
 ## Event address autocomplete
 
 1. In a Google Cloud project with billing enabled, enable **Places API (New)** and create an API key restricted to that API. If the server has a fixed outbound IP address, restrict the key to that IP as well. See [Google's API key setup](https://developers.google.com/maps/documentation/places/web-service/get-api-key).

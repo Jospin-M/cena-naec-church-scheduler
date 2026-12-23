@@ -100,6 +100,7 @@ public sealed class SqlServerSchedulingTests
         await VerifyCrossTeamRollbackAsync(restartedClient, staleScope.ServiceProvider
             .GetRequiredService<SchedulingDbContext>(), teamId, eventId);
         await VerifyAssignmentWorkflowAsync(restartedClient, teamRoute, eventRoute);
+        await VerifyIdentityScopeAsync(staleScope.ServiceProvider, teamId);
         await VerifyUpcomingDeletionAsync(restartedClient, teamRoute, staleScope.ServiceProvider
             .GetRequiredService<SchedulingDbContext>());
         await VerifyPracticeEligibilityAsync(restartedClient);
@@ -126,6 +127,32 @@ public sealed class SqlServerSchedulingTests
         WebApplicationFactory<Program> CreateHost() => factory.WithWebHostBuilder(builder =>
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
                 new Dictionary<string, string?> { ["ConnectionStrings:Scheduling"] = connection })));
+    }
+
+    private static async Task VerifyIdentityScopeAsync(IServiceProvider services, string teamId)
+    {
+        var database = services.GetRequiredService<SchedulingDbContext>();
+        var identity = services.GetRequiredService<ISchedulingIdentity>();
+        var externalUser = new ExternalUser(Guid.NewGuid(), Guid.NewGuid());
+        var user = await identity.GetOrCreateUserAsync(externalUser, CancellationToken.None);
+        Assert.AreEqual(user, await identity.GetOrCreateUserAsync(externalUser, CancellationToken.None));
+        var admin = await identity.GetOrCreateUserAsync(externalUser with { ObjectId = Guid.NewGuid() },
+            CancellationToken.None);
+        var organization = Guid.NewGuid();
+
+        await database.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO dbo.organizations (Id, Name) VALUES ({organization}, 'Identity scope test');
+            UPDATE dbo.teams SET OrganizationId = {organization} WHERE Id = {teamId};
+            INSERT INTO dbo.team_users (TeamId, MemberId, UserId) VALUES ({teamId}, 'alex', {user});
+            INSERT INTO dbo.organization_admins (OrganizationId, UserId) VALUES ({organization}, {admin});
+            """);
+
+        Assert.AreEqual(new TeamAccess(teamId, "alex", true, false),
+            await identity.GetTeamAccessAsync(teamId, user, CancellationToken.None));
+        Assert.AreEqual(new TeamAccess(teamId, null, false, true),
+            await identity.GetTeamAccessAsync(teamId, admin, CancellationToken.None));
+        Assert.AreEqual(new TeamAccess("worship", null, false, false),
+            await identity.GetTeamAccessAsync("worship", admin, CancellationToken.None));
     }
 
     /// <summary>Verifies that a cross-team foreign key failure rolls back an earlier write in the same transaction.</summary>

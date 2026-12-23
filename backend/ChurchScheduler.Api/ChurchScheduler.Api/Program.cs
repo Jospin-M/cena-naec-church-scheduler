@@ -4,6 +4,12 @@ using ChurchScheduler.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+var maintenance = args is ["--migrate"] or ["--seed"];
+var secured = builder.Configuration.GetSection("AzureAd").Exists();
+if (!maintenance && (secured || !builder.Environment.IsDevelopment()))
+{
+    builder.AddSchedulingAuthentication();
+}
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
@@ -26,6 +32,7 @@ builder.Services.AddScoped<ITeamScheduling, SqlServerTeamScheduling>();
 builder.Services.AddScoped<IAssignmentScheduling, SqlServerAssignmentScheduling>();
 builder.Services.AddScoped<ISchedulingQueries, SqlServerSchedulingQueries>();
 builder.Services.AddScoped<IEventEditor, SqlServerEventEditor>();
+builder.Services.AddScoped<ISchedulingIdentity, SqlServerSchedulingIdentity>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CreateEvent>();
 builder.Services.AddScoped<GetEvent>();
@@ -36,7 +43,7 @@ builder.Services.AddScoped<TeamOperations>();
 
 var app = builder.Build();
 
-if (args is ["--migrate"] or ["--seed"])
+if (maintenance)
 {
     if (args[0] == "--seed" && !app.Environment.IsDevelopment())
     {
@@ -58,8 +65,11 @@ if (args is ["--migrate"] or ["--seed"])
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapPost("/event-addresses/suggestions", GooglePlacesAddresses.SuggestAsync);
-    app.MapPost("/event-addresses/resolve", GooglePlacesAddresses.ResolveAsync);
+    if (!secured)
+    {
+        app.MapPost("/event-addresses/suggestions", GooglePlacesAddresses.SuggestAsync);
+        app.MapPost("/event-addresses/resolve", GooglePlacesAddresses.ResolveAsync);
+    }
 }
 
 if (app.Configuration.GetValue<bool>("RequestTiming:Enabled"))
@@ -68,6 +78,17 @@ if (app.Configuration.GetValue<bool>("RequestTiming:Enabled"))
 }
 
 app.UseHttpsRedirection();
+
+if (secured)
+{
+    app.UseAuthentication();
+    app.UseAuthorization();
+    var teams = app.MapGroup("/teams/{teamId}").RequireAuthorization(SchedulingAuthentication.SignedIn);
+    teams.MapPost("/events/editor", SecuredEventEditorEndpoints.CreateAsync);
+    teams.MapPut("/events/{eventId}/editor", SecuredEventEditorEndpoints.UpdateAsync);
+    app.Run();
+    return;
+}
 
 app.MapPost("/teams", TeamEndpoints.CreateAsync);
 app.MapGet("/teams", TeamEndpoints.ListAsync);
