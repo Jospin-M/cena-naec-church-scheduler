@@ -2,8 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using ChurchScheduler.Api;
 using ChurchScheduler.Application;
 using ChurchScheduler.Domain;
+using ChurchScheduler.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -85,6 +87,51 @@ public sealed class SecuredEventEditorApiTests
         Assert.HasCount(1, editor.Writes);
     }
 
+    [TestMethod]
+    public async Task MemberReadsPublishedEventsAndCannotPublishOrManageAssignments()
+    {
+        await using var host = CreateHost(out _);
+        var teams = host.Services.GetRequiredService<ITeamRepository>();
+        await teams.TryAddAsync(new Team("ushers", "Ushers"), CancellationToken.None);
+        var events = host.Services.GetRequiredService<IEventRepository>();
+        var startsAt = DateTimeOffset.UtcNow.AddDays(2);
+        await events.AddAsync(new Event("draft", "ushers", "Draft", startsAt, startsAt.AddHours(1),
+            TimeZoneInfo.Utc, Event.EventStatus.DRAFT, null, null), CancellationToken.None);
+        await events.AddAsync(new Event("published", "ushers", "Published", startsAt, startsAt.AddHours(1),
+            TimeZoneInfo.Utc, Event.EventStatus.PUBLISHED, null, null), CancellationToken.None);
+        using var client = CreateClient(host);
+        client.DefaultRequestHeaders.Add("Test-User", Member.ToString());
+
+        var visible = await client.GetFromJsonAsync<EventResponse[]>("/teams/ushers/events");
+        Assert.IsNotNull(visible);
+        Assert.AreEqual("published", visible.Single().Id);
+        using var draft = await client.GetAsync("/teams/ushers/events/draft");
+        Assert.AreEqual(HttpStatusCode.NotFound, draft.StatusCode);
+        using var publish = await client.PostAsync("/teams/ushers/events/draft/publish", null);
+        Assert.AreEqual(HttpStatusCode.Forbidden, publish.StatusCode);
+        using var assignments = await client.GetAsync("/teams/ushers/events/published/assignments");
+        Assert.AreEqual(HttpStatusCode.Forbidden, assignments.StatusCode);
+        using var otherTeam = await client.GetAsync("/teams/choir/events");
+        Assert.AreEqual(HttpStatusCode.Forbidden, otherTeam.StatusCode);
+        using var oldSchedule = await client.GetAsync("/members/ushers-leader/schedule");
+        Assert.AreEqual(HttpStatusCode.NotFound, oldSchedule.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task AssignmentResponseUsesTheSignedInMember()
+    {
+        await using var host = CreateHost(out _);
+        using var client = CreateClient(host);
+        client.DefaultRequestHeaders.Add("Test-User", Member.ToString());
+        const string route = "/teams/ushers/events/event-1/assignments";
+        var response = new { MemberId = "ushers-leader", Response = "CONFIRMED" };
+
+        using var other = await client.PutAsJsonAsync($"{route}/leader-assignment/response", response);
+        Assert.AreEqual(HttpStatusCode.Conflict, other.StatusCode);
+        using var own = await client.PutAsJsonAsync($"{route}/member-assignment/response", response);
+        Assert.AreEqual(HttpStatusCode.NoContent, own.StatusCode);
+    }
+
     private static WebApplicationFactory<Program> CreateHost(out RecordingEditor editor)
     {
         var writer = editor = new RecordingEditor();
@@ -94,6 +141,7 @@ public sealed class SecuredEventEditorApiTests
             builder.UseSetting("AzureAd:TenantId", Tenant);
             builder.UseSetting("AzureAd:ClientId", "10000000-0000-0000-0000-000000000002");
             builder.UseSetting("AzureAd:Scope", Scope);
+            builder.UseSetting("ConnectionStrings:Scheduling", "Server=localhost;Database=unused");
             builder.ConfigureTestServices(services =>
             {
                 services.AddAuthentication(options =>
@@ -106,6 +154,12 @@ public sealed class SecuredEventEditorApiTests
                 services.AddSingleton<ISchedulingIdentity, TestIdentity>();
                 services.RemoveAll<IEventEditor>();
                 services.AddSingleton<IEventEditor>(writer);
+                services.RemoveAll<ITeamRepository>();
+                services.AddSingleton<ITeamRepository, InMemoryTeamRepository>();
+                services.RemoveAll<IEventRepository>();
+                services.AddSingleton<IEventRepository, InMemoryEventRepository>();
+                services.RemoveAll<IAssignmentScheduling>();
+                services.AddSingleton<IAssignmentScheduling, TestAssignments>();
             });
         });
     }
@@ -149,6 +203,31 @@ public sealed class SecuredEventEditorApiTests
                 ? new(teamId, userId == Leader ? "ushers-leader" : userId == Member ? "ushers-member" : null,
                     userId == Leader, userId == Admin)
                 : new(teamId, null, false, false));
+
+        public Task<IReadOnlyList<Team>> ListAccessibleTeamsAsync(Guid userId, CancellationToken ct) =>
+            throw new AssertFailedException("This test does not request the team list.");
+
+        public Task<SchedulingResult> CreateOrganizationTeamAsync(Guid organizationId, Guid userId, Team team, CancellationToken ct) =>
+            throw new AssertFailedException("This test does not create a team.");
+    }
+
+    private sealed class TestAssignments : IAssignmentScheduling
+    {
+        public Task<(SchedulingResult Result, ManualAssignment Assignment)> CreateAsync(
+            string teamId, string eventId, string positionId, string? memberId, CancellationToken ct) =>
+            throw new AssertFailedException("This test does not assign members.");
+
+        public Task<SchedulingResult> ReassignAsync(
+            string teamId, string eventId, string id, string? memberId, CancellationToken ct) =>
+            throw new AssertFailedException("This test does not reassign members.");
+
+        public Task<SchedulingResult> RespondAsync(
+            string teamId, string eventId, string id, string memberId, string response, CancellationToken ct) =>
+            Task.FromResult((id, memberId) switch
+            {
+                ("leader-assignment", "ushers-leader") or ("member-assignment", "ushers-member") => SchedulingResult.Saved,
+                _ => SchedulingResult.Conflict
+            });
     }
 
     private sealed class RecordingEditor : IEventEditor

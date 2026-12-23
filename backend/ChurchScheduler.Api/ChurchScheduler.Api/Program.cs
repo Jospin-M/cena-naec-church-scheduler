@@ -82,10 +82,20 @@ app.UseHttpsRedirection();
 
 if (secured)
 {
+    app.Use(async (context, next) =>
+    {
+        if (!context.Request.IsHttps)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+        await next(context);
+    });
     app.UseAuthentication();
     app.UseAuthorization();
     var api = app.MapGroup("").RequireAuthorization(SchedulingAuthentication.SignedIn);
     api.MapInvitations();
+    api.MapSecuredScheduling(app.Environment.IsDevelopment());
     var teams = api.MapGroup("/teams/{teamId}");
     teams.MapPost("/events/editor", SecuredEventEditorEndpoints.CreateAsync);
     teams.MapPut("/events/{eventId}/editor", SecuredEventEditorEndpoints.UpdateAsync);

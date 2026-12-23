@@ -53,9 +53,9 @@ dotnet test backend/ChurchScheduler.Api/ChurchScheduler.Api.slnx
 
 Set `CENA_SQLSERVER_TEST_CONNECTION` to a dedicated disposable database to include the SQL Server integration test. It applies migrations and leaves uniquely named test records in that database.
 
-## Secured event editor
+## Secured API
 
-The Phase 5 editor is available when an Entra External ID API registration is configured. Set
+The secured API is available when an Entra External ID API registration is configured. Set
 `AzureAd__Instance` to the external tenant's HTTPS authority base, `AzureAd__TenantId` to its
 directory ID, `AzureAd__ClientId` to the API registration's application ID, and
 `AzureAd__Scope` to the short name of the delegated API scope. Apply the SQL Server migrations
@@ -79,8 +79,12 @@ and sends `{"token":"…"}` to `POST /invitations/redeem` to link their account 
 Use `DELETE /teams/{teamId}/invitations/{invitationId}` to revoke an unused invitation.
 The invitation ID is returned alongside the token at issue time.
 
-Secured mode currently exposes the editor and invitation routes. The legacy scheduling routes
-are available in the unconfigured Development demo. See the [Phase 5 permission matrix](../docs/phase-5-permissions.md).
+Secured scheduling follows the [Phase 5 permission matrix](../docs/phase-5-permissions.md).
+Administrators create teams through `POST /organizations/{organizationId}/teams`. Read your
+assignments from `GET /me/schedule` and manage your declaration through
+`/teams/{teamId}/events/{eventId}/availability/me`. The editor and assignment response
+routes derive the acting roster member from the access token and local membership.
+The mobile demo uses the legacy routes in unconfigured Development mode.
 
 ## Event address autocomplete
 

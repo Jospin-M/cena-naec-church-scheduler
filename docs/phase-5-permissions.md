@@ -14,6 +14,6 @@ The API applies permissions to the team, organization, or member record involved
 
 An authenticated user without membership can redeem a valid invitation for their account. Membership grants apply only to the invitation's target team and role. Organization administration is provisioned separately.
 
-The event editor is the first implementation slice. Its create and update routes share the same permission. The server resolves the team from persistence and obtains the acting roster identity from the authenticated user's team link. The existing eligibility rules for reserved event types still apply.
+The event editor's create and update routes share the same permission. The server resolves the team from persistence and obtains the acting roster identity from the authenticated user's team link. The existing eligibility rules for reserved event types still apply. Members use their own schedule and availability routes, and assignment responses apply only to the signed-in assignee.
 
 Missing or invalid authentication receives HTTP 401. An authenticated caller without permission receives HTTP 403. An authorized team actor receives HTTP 404 for an event that does not exist in that team.

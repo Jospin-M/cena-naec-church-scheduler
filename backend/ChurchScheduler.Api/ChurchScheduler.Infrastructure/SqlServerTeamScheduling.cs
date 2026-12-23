@@ -22,7 +22,8 @@ public sealed class SqlServerTeamScheduling(SchedulingDbContext database) : ITea
             : null;
 
     /// <summary>Uses a SQL Server upsert to insert or replace the member's name and team role.</summary>
-    public async Task<SchedulingResult> SaveMemberAsync(TeamMember member, CancellationToken ct)
+    public async Task<SchedulingResult> SaveMemberAsync(
+        TeamMember member, CancellationToken ct, bool canManageLeaders = true)
     {
         if (!await TeamExistsAsync(member.TeamId, ct))
         {
@@ -30,6 +31,17 @@ public sealed class SqlServerTeamScheduling(SchedulingDbContext database) : ITea
         }
 
         await using var transaction = await database.Database.BeginTransactionAsync(ct);
+        if (!canManageLeaders)
+        {
+            var existingRole = await database.Database.SqlQuery<string>($"""
+                SELECT [Role] AS [Value] FROM dbo.team_members WITH (UPDLOCK, HOLDLOCK)
+                WHERE [TeamId] = {member.TeamId} AND [MemberId] = {member.MemberId}
+                """).SingleOrDefaultAsync(ct);
+            if (member.Role != "MEMBER" || existingRole == "LEADER")
+            {
+                return SchedulingResult.Forbidden;
+            }
+        }
         await database.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE dbo.team_members WITH (UPDLOCK, SERIALIZABLE)
                 SET [Name] = {member.Name}, [Role] = {member.Role}

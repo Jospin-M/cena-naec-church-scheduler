@@ -155,6 +155,35 @@ public sealed class SqlServerSchedulingTests
             await identity.GetTeamAccessAsync("worship", admin, CancellationToken.None));
 
         var scheduling = services.GetRequiredService<ITeamScheduling>();
+        Assert.AreEqual(SchedulingResult.Forbidden, await scheduling.SaveMemberAsync(
+            new TeamMember(teamId, "alex", "Alex Leader", "MEMBER"), CancellationToken.None, canManageLeaders: false));
+        Assert.AreEqual(SchedulingResult.Forbidden, await scheduling.SaveMemberAsync(
+            new TeamMember(teamId, "sam", "Sam Member", "LEADER"), CancellationToken.None, canManageLeaders: false));
+        var accessible = await identity.ListAccessibleTeamsAsync(user, CancellationToken.None);
+        Assert.AreEqual(teamId, accessible.Single().Id);
+
+        var newTeam = new ChurchScheduler.Domain.Team($"identity-{Guid.NewGuid():N}", "Identity Team");
+        Assert.AreEqual(SchedulingResult.Forbidden, await identity.CreateOrganizationTeamAsync(
+            organization, user, newTeam, CancellationToken.None));
+        Assert.AreEqual(SchedulingResult.Saved, await identity.CreateOrganizationTeamAsync(
+            organization, admin, newTeam, CancellationToken.None));
+        Assert.AreEqual(new TeamAccess(newTeam.Id, null, false, true),
+            await identity.GetTeamAccessAsync(newTeam.Id, admin, CancellationToken.None));
+
+        var events = services.GetRequiredService<IEventRepository>();
+        var startsAt = DateTimeOffset.UtcNow.AddDays(2);
+        var eventId = Guid.NewGuid().ToString("N");
+        await events.AddAsync(new ChurchScheduler.Domain.Event(eventId, teamId, "Identity scope",
+            startsAt, startsAt.AddHours(1), TimeZoneInfo.Utc, ChurchScheduler.Domain.Event.EventStatus.PUBLISHED, null, null),
+            CancellationToken.None);
+        var assignments = services.GetRequiredService<IAssignmentScheduling>();
+        var created = await assignments.CreateAsync(teamId, eventId, "vocals", "alex", CancellationToken.None);
+        Assert.AreEqual(SchedulingResult.Saved, created.Result);
+        var queries = services.GetRequiredService<ISchedulingQueries>();
+        var ownSchedule = await queries.ListOwnScheduleAsync(user, CancellationToken.None);
+        Assert.AreEqual(eventId, ownSchedule.Single().Event.Id);
+        Assert.IsEmpty(await queries.ListOwnScheduleAsync(admin, CancellationToken.None));
+
         var clock = new InvitationClock();
         var invitations = new SqlServerTeamInvitations(database, identity, clock);
         foreach (var memberId in new[] { "invited", "expired", "revoked", "leader-invite" })

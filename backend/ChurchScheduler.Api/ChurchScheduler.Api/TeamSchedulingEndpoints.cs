@@ -24,8 +24,13 @@ internal static class TeamSchedulingEndpoints
     }
 
     /// <summary>Validates and saves the member's name and role within the team.</summary>
-    private static async Task<IResult> SaveMemberAsync(
-        string teamId, string memberId, MemberRequest request, ITeamScheduling scheduling, CancellationToken ct)
+    internal static Task<IResult> SaveMemberAsync(
+        string teamId, string memberId, MemberRequest request, ITeamScheduling scheduling, CancellationToken ct) =>
+        SaveMemberCoreAsync(teamId, memberId, request, scheduling, ct, canManageLeaders: true);
+
+    internal static async Task<IResult> SaveMemberCoreAsync(
+        string teamId, string memberId, MemberRequest request, ITeamScheduling scheduling, CancellationToken ct,
+        bool canManageLeaders)
     {
         if (!ValidId(memberId) || string.IsNullOrWhiteSpace(request.Name)
             || request.Role is not ("LEADER" or "MEMBER"))
@@ -34,11 +39,11 @@ internal static class TeamSchedulingEndpoints
         }
 
         var member = new TeamMember(teamId, memberId, request.Name.Trim(), request.Role);
-        return Write(await scheduling.SaveMemberAsync(member, ct), Results.Ok(member));
+        return Write(await scheduling.SaveMemberAsync(member, ct, canManageLeaders), Results.Ok(member));
     }
 
     /// <summary>Validates and creates a named position for the team.</summary>
-    private static async Task<IResult> AddPositionAsync(
+    internal static async Task<IResult> AddPositionAsync(
         string teamId, PositionRequest request, ITeamScheduling scheduling, CancellationToken ct)
     {
         if (!ValidId(request.Id) || string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length > 128)
@@ -51,7 +56,7 @@ internal static class TeamSchedulingEndpoints
     }
 
     /// <summary>Validates and saves the member's declaration for the specified event.</summary>
-    private static async Task<IResult> SaveAvailabilityAsync(
+    internal static async Task<IResult> SaveAvailabilityAsync(
         string teamId, string eventId, string memberId, AvailabilityRequest request, ITeamScheduling scheduling,
         CancellationToken ct)
     {

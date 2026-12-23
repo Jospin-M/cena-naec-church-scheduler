@@ -1,5 +1,6 @@
 using ChurchScheduler.Application;
 using ChurchScheduler.Domain;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace ChurchScheduler.Infrastructure;
@@ -45,6 +46,34 @@ public sealed class SqlServerSchedulingIdentity(SchedulingDbContext database) : 
                     admin.OrganizationId == organizationId && admin.UserId == userId));
 
         return query.SingleOrDefaultAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<Team>> ListAccessibleTeamsAsync(Guid userId, CancellationToken ct) =>
+        await database.Teams.AsNoTracking().Where(team =>
+            database.Set<TeamUser>().Any(link => link.TeamId == team.Id && link.UserId == userId)
+            || database.Set<OrganizationAdmin>().Any(admin => admin.UserId == userId
+                && admin.OrganizationId == EF.Property<Guid?>(team, "OrganizationId")))
+            .OrderBy(team => team.Id).ToListAsync(ct);
+
+    public async Task<SchedulingResult> CreateOrganizationTeamAsync(
+        Guid organizationId, Guid userId, Team team, CancellationToken ct)
+    {
+        try
+        {
+            var inserted = await database.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO dbo.teams (Id, Name, Description, OrganizationId)
+                SELECT {team.Id}, {team.Name}, {team.Description}, {organizationId}
+                WHERE EXISTS (
+                    SELECT 1 FROM dbo.organization_admins WITH (HOLDLOCK)
+                    WHERE OrganizationId = {organizationId} AND UserId = {userId}
+                )
+                """, ct);
+            return inserted == 1 ? SchedulingResult.Saved : SchedulingResult.Forbidden;
+        }
+        catch (SqlException exception) when (exception.Number is 2601 or 2627)
+        {
+            return SchedulingResult.Conflict;
+        }
     }
 }
 
