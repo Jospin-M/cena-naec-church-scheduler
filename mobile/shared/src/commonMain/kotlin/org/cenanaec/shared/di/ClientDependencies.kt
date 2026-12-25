@@ -154,11 +154,19 @@ class ClientDependencies(
          * @return A graph whose repositories share a connection and refresh after successful writes.
          */
         fun remote(baseUrl: String, environment: ClientEnvironment = SystemClientEnvironment()): ClientDependencies {
-            val http = SchedulingHttp(baseUrl)
+            return remote(SchedulingHttp(baseUrl), environment)
+        }
+
+        /** Binds all remote repositories to the supplied account-scoped HTTP connection. */
+        internal fun remote(
+            http: SchedulingHttp,
+            environment: ClientEnvironment = SystemClientEnvironment(),
+            activeTeam: SchedulingTeam? = null,
+        ): ClientDependencies {
             val directory = RemoteDirectory(http)
             val events = RemoteEvents(http, directory)
-            return ClientDependencies(directory, directory, events, RemoteAvailability(http, events),
-                directory, RemoteAssignments(http, events), environment, RemoteEventAddressLookup(http))
+            return ClientDependencies(directory, directory, events, RemoteAvailability(http, events, activeTeam),
+                directory, RemoteAssignments(http, events), environment, RemoteEventAddressLookup(http, activeTeam?.id))
         }
 
         /**

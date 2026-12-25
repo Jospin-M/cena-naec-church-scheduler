@@ -8,7 +8,11 @@ import org.cenanaec.shared.model.*
 import org.cenanaec.shared.repository.*
 
 /** Adapts event-specific availability to the client's schedule declarations. */
-internal class RemoteAvailability(private val http: SchedulingHttp, private val events: RemoteEvents) : AvailabilityRepository {
+internal class RemoteAvailability(
+    private val http: SchedulingHttp,
+    private val events: RemoteEvents,
+    private val activeTeam: SchedulingTeam? = null,
+) : AvailabilityRepository {
     private val locations = MutableStateFlow<Map<String, List<String>>>(emptyMap())
 
     /**
@@ -17,15 +21,22 @@ internal class RemoteAvailability(private val http: SchedulingHttp, private val 
      * @return The member's event declarations.
      */
     override fun observeAvailability(teamId: String, userId: String) = http.observe {
+        val own = activeTeam?.id == teamId && activeTeam.memberId == userId
+        if (http.secured && !own && (activeTeam?.id != teamId || activeTeam.canManage != true)) {
+            return@observe RepositoryResult.Success(emptyList())
+        }
         events.list(teamId).andThen { occurrences ->
             val declarations = mutableListOf<Availability>()
             for (event in occurrences) {
                 val path = eventPath(teamId) + listOf(event.id, "availability")
-                when (val result = http.request(HttpMethod.Get, path) { it.rows() }) {
+                val readPath = if (own) path + "me" else path
+                when (val result = http.request(HttpMethod.Get, readPath) { it.rows() }) {
                     is RepositoryResult.Failure -> return@observe result
                     is RepositoryResult.Success -> result.value.firstOrNull { it.text("memberId") == userId }?.let {
                         val id = "schedule:${teamId.length}:$teamId:${userId.length}:$userId:${event.id}"
-                        locations.update { entries -> entries + (id to (path + userId)) }
+                        if (!http.secured || own) {
+                            locations.update { entries -> entries + (id to (path + if (own) "me" else userId)) }
+                        }
                         declarations.add(Availability(id, userId, teamId, event.startsAt, event.endsAt,
                             AvailabilityStatus.valueOf(it.text("status")), eventId = event.id))
                     }
@@ -41,7 +52,11 @@ internal class RemoteAvailability(private val http: SchedulingHttp, private val 
      */
     override suspend fun saveAvailability(availability: Availability): RepositoryResult<Availability> {
         val eventId = availability.eventId ?: return failure(RepositoryError.INVALID_INPUT)
-        val path = eventPath(availability.teamId) + listOf(eventId, "availability", availability.userId)
+        if (http.secured && (activeTeam?.id != availability.teamId || activeTeam.memberId != availability.userId)) {
+            return failure(RepositoryError.FORBIDDEN)
+        }
+        val member = if (http.secured) "me" else availability.userId
+        val path = eventPath(availability.teamId) + listOf(eventId, "availability", member)
         return http.request(HttpMethod.Put, path, buildJsonObject { put("status", availability.status.name) }) {
             locations.update { entries -> entries + (availability.id to path) }
             availability
