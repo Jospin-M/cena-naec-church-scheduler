@@ -17,6 +17,7 @@ android {
         resValue("string", "cena_api_user_id", providers.gradleProperty("cenaApiUserId").orElse("member-1").get())
         resValue("string", "cena_api_team_id", providers.gradleProperty("cenaApiTeamId").orElse("worship").get())
         resValue("string", "cena_api_role", providers.gradleProperty("cenaApiRole").orElse("MEMBER").get())
+        resValue("string", "cena_entra_client_id", providers.gradleProperty("cenaEntraClientId").orElse("").get())
     }
     buildFeatures {
         compose = true

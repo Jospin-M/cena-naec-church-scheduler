@@ -9,6 +9,13 @@ targets:
     platform: iOS
     sources:
       - iosApp
+    info:
+      path: build/Info.plist
+      properties:
+        UILaunchScreen: {}
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - org.cenanaec.app
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.cenanaec.app

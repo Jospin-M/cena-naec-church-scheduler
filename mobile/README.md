@@ -230,3 +230,20 @@ Keep `local.properties`, signing files, provisioning profiles, credentials, and 
 output out of Git. Build properties and scheme variables select development identities.
 Use remote mode with the local development API and fictional data. Keep the Google
 Places key on the backend. Production identity and signing are future work.
+## Sign in to the secured scheduling API
+
+Use a public-client app registration in the **CENA Customers** external tenant for the mobile app. In **Authentication**, add a **Mobile and desktop applications** custom redirect URI of `org.cenanaec.app://oauth/callback`. Enable mobile and desktop flows and native authentication. The desktop smoke-test registration uses its own loopback callback.
+
+Add the scheduling API's delegated `scheduling.access` permission and grant tenant admin consent. Add the mobile registration to `CENA-Customer-Sign-In`, which supplies both email/password and Google. Keep Google's federation credentials and callback on the tenant configuration.
+
+Start the backend with secured authentication and use an HTTPS API origin reachable from the test device. The device must trust the certificate and the URL must match the certificate's hostname. Deploy the backend version that exposes `GET /me`, which supplies the signed-in account and its authorized teams.
+
+For Android, pass the mobile registration's **Application (client) ID** when building:
+
+```powershell
+.\gradlew.bat :androidApp:installDebug "-PcenaEntraClientId=<mobile-client-id>" "-PcenaApiBaseUrl=https://<api-host>:<port>"
+```
+
+For iOS, regenerate the project with XcodeGen and set `CENA_ENTRA_CLIENT_ID` and `CENA_API_BASE_URL` in the Xcode Run scheme's environment before launching.
+
+Use a customer test account enrolled in a scheduling team for the full smoke test. Sign in using the email and password fields, confirm the account's team opens, then open Schedule as a team member. Sign out from Settings, tap **Continue with Google**, and select **Sign in with Google** in the hosted browser. Confirm the same team and Schedule checks with the Google user's own team membership. Both flows use Entra access tokens for API requests. The app holds the token in memory and asks the user to sign in again when it expires.
