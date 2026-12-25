@@ -9,6 +9,7 @@ internal static class SecuredSchedulingEndpoints
     internal static void MapSecuredScheduling(this RouteGroupBuilder api, bool includeAddressLookup)
     {
         api.MapGet("/teams", ListTeamsAsync);
+        api.MapGet("/me", CurrentUserAsync);
         api.MapPost("/organizations/{organizationId:guid}/teams", CreateTeamAsync);
         api.MapGet("/me/schedule", OwnScheduleAsync);
 
@@ -89,6 +90,29 @@ internal static class SecuredSchedulingEndpoints
         var userId = await GetUserIdAsync(http, identities, ct);
         var teams = await identities.ListAccessibleTeamsAsync(userId, ct);
         return Results.Ok(teams.Select(TeamResponse.From).ToArray());
+    }
+
+    private static async Task<IResult> CurrentUserAsync(
+        HttpContext http, ISchedulingIdentity identities, CancellationToken ct)
+    {
+        var userId = await GetUserIdAsync(http, identities, ct);
+        var teams = await identities.ListAccessibleTeamsAsync(userId, ct);
+        var memberships = new List<object>();
+        foreach (var team in teams)
+        {
+            if (await identities.GetTeamAccessAsync(team.Id, userId, ct) is { CanReadTeam: true } access)
+            {
+                memberships.Add(new
+                {
+                    TeamId = team.Id,
+                    TeamName = team.Name,
+                    access.MemberId,
+                    CanManage = access.CanManageEvents
+                });
+            }
+        }
+
+        return Results.Ok(new { UserId = userId, Teams = memberships });
     }
 
     private static async Task<IResult> CreateTeamAsync(

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 using ChurchScheduler.Api;
 using ChurchScheduler.Application;
 using ChurchScheduler.Domain;
@@ -27,6 +28,23 @@ public sealed class SecuredEventEditorApiTests
     private static readonly Guid Leader = Guid.Parse("20000000-0000-0000-0000-000000000001");
     private static readonly Guid Member = Guid.Parse("20000000-0000-0000-0000-000000000002");
     private static readonly Guid Admin = Guid.Parse("20000000-0000-0000-0000-000000000003");
+
+    [TestMethod]
+    public async Task CurrentUserReturnsTheSignedInIdentityAndTeamPermission()
+    {
+        await using var host = CreateHost(out _);
+        using var client = CreateClient(host);
+        using var anonymous = await client.GetAsync("/me");
+        Assert.AreEqual(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        client.DefaultRequestHeaders.Add("Test-User", Member.ToString());
+        var account = await client.GetFromJsonAsync<JsonElement>("/me");
+        Assert.AreEqual(Member, account.GetProperty("userId").GetGuid());
+        var team = account.GetProperty("teams").EnumerateArray().Single();
+        Assert.AreEqual("ushers", team.GetProperty("teamId").GetString());
+        Assert.AreEqual("ushers-member", team.GetProperty("memberId").GetString());
+        Assert.IsFalse(team.GetProperty("canManage").GetBoolean());
+    }
 
     [TestMethod]
     public async Task UpdateUsesTheSignedInLeadersRosterIdAndRejectsOtherTeams()
@@ -205,7 +223,7 @@ public sealed class SecuredEventEditorApiTests
                 : new(teamId, null, false, false));
 
         public Task<IReadOnlyList<Team>> ListAccessibleTeamsAsync(Guid userId, CancellationToken ct) =>
-            throw new AssertFailedException("This test does not request the team list.");
+            Task.FromResult<IReadOnlyList<Team>>([new Team("ushers", "Ushers", null)]);
 
         public Task<SchedulingResult> CreateOrganizationTeamAsync(Guid organizationId, Guid userId, Team team, CancellationToken ct) =>
             throw new AssertFailedException("This test does not create a team.");
