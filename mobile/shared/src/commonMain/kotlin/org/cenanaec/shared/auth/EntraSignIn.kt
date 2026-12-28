@@ -11,7 +11,8 @@ const val MOBILE_REDIRECT_URI = "org.cenanaec.app://oauth/callback"
 
 /** Public Entra registration used for both sign-in methods. */
 class EntraConfiguration(val clientId: String) {
-    val authority = "https://cenacustomersca.ciamlogin.com/cenacustomersca.onmicrosoft.com/oauth2/v2.0"
+    internal val tenant = "https://cenacustomersca.ciamlogin.com/cenacustomersca.onmicrosoft.com"
+    val authority = "$tenant/oauth2/v2.0"
     val scope = "api://e6055739-f3c5-47ae-b2dd-97c662936e63/scheduling.access"
 
     init {
@@ -51,6 +52,7 @@ class EntraSignIn(private val configuration: EntraConfiguration) {
         followRedirects = false
         install(HttpTimeout) { requestTimeoutMillis = 15_000 }
     }
+    val accountActions = EntraAccountActions { endpoint, fields -> submit("${configuration.tenant}/$endpoint", fields) }
 
     /** Exchanges the existing form values via Entra native authentication. */
     suspend fun password(email: String, password: String): SignInResult {
@@ -70,18 +72,26 @@ class EntraSignIn(private val configuration: EntraConfiguration) {
         }
     }
 
-    /** Opens the tenant's hosted sign-in picker, where the configured Google provider is available. */
-    fun authorizationUrl(proof: BrowserProof): String = URLBuilder("${configuration.authority}/authorize").apply {
-        parameters.append("client_id", configuration.clientId)
-        parameters.append("redirect_uri", MOBILE_REDIRECT_URI)
-        parameters.append("scope", "${configuration.scope} openid")
-        parameters.append("response_type", "code")
-        parameters.append("response_mode", "query")
-        parameters.append("prompt", "select_account")
-        parameters.append("code_challenge", proof.challenge)
-        parameters.append("code_challenge_method", "S256")
-        parameters.append("state", proof.state)
-    }.buildString()
+    /**
+     * Builds a hosted account URL without sending passwords or continuation tokens to the browser.
+     * @param proof Fresh request state and PKCE parameters from the system browser adapter.
+     * @param createAccount Whether to open the hosted registration screen instead of the sign-in picker.
+     * @param loginHint Optional customer email to prefill.
+     * @return The configured tenant's authorization URL.
+     */
+    fun authorizationUrl(proof: BrowserProof, createAccount: Boolean = false, loginHint: String? = null): String =
+        URLBuilder("${configuration.authority}/authorize").apply {
+            parameters.append("client_id", configuration.clientId)
+            parameters.append("redirect_uri", MOBILE_REDIRECT_URI)
+            parameters.append("scope", "${configuration.scope} openid")
+            parameters.append("response_type", "code")
+            parameters.append("response_mode", "query")
+            parameters.append("prompt", if (createAccount) "create" else "select_account")
+            loginHint?.takeIf(String::isNotBlank)?.let { parameters.append("login_hint", it) }
+            parameters.append("code_challenge", proof.challenge)
+            parameters.append("code_challenge_method", "S256")
+            parameters.append("state", proof.state)
+        }.buildString()
 
     /** Checks the callback target and request state before exchanging the authorization code. */
     suspend fun complete(callback: String, proof: BrowserProof): SignInResult {
@@ -101,9 +111,24 @@ class EntraSignIn(private val configuration: EntraConfiguration) {
     /** Releases connections used for sign-in. */
     fun close() = http.close()
 
-    /** Sends a form only to the configured Entra tenant. */
-    private suspend fun post(endpoint: String, vararg values: Pair<String, String>): JsonObject {
-        val response = http.submitForm("${configuration.authority}/$endpoint", Parameters.build {
+    /**
+     * Sends a form to the configured tenant's OAuth endpoint.
+     * @param endpoint Fixed final path segment for the OAuth request.
+     * @param values Endpoint parameters.
+     * @return The response decoded as provider JSON.
+     */
+    private suspend fun post(endpoint: String, vararg values: Pair<String, String>): JsonObject =
+        submit("${configuration.authority}/$endpoint", values.toList())
+
+    /**
+     * Submits an Entra form without following redirects or exposing provider response details.
+     *
+     * @param url Fixed HTTPS endpoint on the configured tenant.
+     * @param values Form fields for this step, which may contain credentials.
+     * @return Provider response for in-memory interpretation by the caller.
+     */
+    private suspend fun submit(url: String, values: List<Pair<String, String>>): JsonObject {
+        val response = http.submitForm(url, Parameters.build {
             append("client_id", configuration.clientId)
             values.forEach { (key, value) -> append(key, value) }
         })
