@@ -11,12 +11,31 @@ local.properties
 /backend/**/bin/
 /backend/**/obj/
 
+# Generated build, test, and diagnostic output
+/artifacts/
+/backend/**/artifacts/
+/backend/**/TestResults/
+*.binlog
+*.trx
+*.coverage
+*.coveragexml
+*.log
+/mobile/captures/
+/mobile/androidApp/captures/
+/mobile/**/*.apk
+/mobile/**/*.aab
+/mobile/**/*.ipa
+*.xcresult/
+*.dSYM/
+
 # Local configuration and signing material
 .env
 .env.*
 !.env.example
 local.settings.json
 appsettings.Local.json
+appsettings.*.Local.json
+http-client.private.env.json
 *.keystore
 *.jks
 *.pfx
@@ -24,6 +43,13 @@ appsettings.Local.json
 *.mobileprovision
 *.provisionprofile
 
+# Local SQL Server data and exports
+*.mdf
+*.ndf
+*.ldf
+*.bacpac
+
 # OS metadata
 .DS_Store
 Thumbs.db
+Desktop.ini
