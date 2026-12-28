@@ -2,25 +2,23 @@ package org.cenanaec.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.cenanaec.shared.auth.*
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.RepositoryResult
 import org.cenanaec.shared.repository.remote.*
-import org.cenanaec.ui.components.CenaPasswordField
-import org.cenanaec.ui.components.CenaTextField
 import org.cenanaec.ui.settings.CenaSettingsStore
 import org.cenanaec.ui.theme.CenaTheme
+import kotlin.coroutines.resume
 
 private class SignedIn(
     val scheduling: AuthenticatedScheduling,
@@ -28,7 +26,15 @@ private class SignedIn(
     val expiresIn: Long,
 )
 
-/** Hosts the sign-in form and replaces it with an isolated API-backed app after sign-in. */
+/**
+ * Hosts Entra sign-in and account forms, then opens an isolated authenticated scheduling session.
+ *
+ * @param configuration Public registration for the current tenant.
+ * @param apiBaseUrl Scheduling service used after token validation.
+ * @param browser Platform browser for hosted account actions and sign-in fallback.
+ * @param settingsStore Optional local settings persistence for signed-in users.
+ * @param systemBack Platform back handler for the current form or authenticated screen.
+ */
 @Composable
 fun AuthenticatedApp(
     configuration: EntraConfiguration,
@@ -42,8 +48,8 @@ fun AuthenticatedApp(
     var signedIn by remember { mutableStateOf<SignedIn?>(null) }
     var chosenTeam by remember(signedIn) { mutableStateOf<SchedulingTeam?>(null) }
     var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var visible by remember { mutableStateOf(false) }
+    var screen by remember { mutableStateOf(AuthenticationScreen.SignIn) }
+    var accountStep by remember { mutableStateOf<AccountStep?>(null) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
 
@@ -72,6 +78,8 @@ fun AuthenticatedApp(
                     if (response is RepositoryResult.Success) {
                         signedIn = SignedIn(connection, response.value, result.token.expiresIn)
                         email = ""
+                        screen = AuthenticationScreen.SignIn
+                        accountStep = null
                     } else {
                         notice = "The scheduling API could not load your account."
                     }
@@ -83,58 +91,94 @@ fun AuthenticatedApp(
             else -> notice = "Sign-in could not be completed. Try again."
         }
     }
-    val start: (Boolean) -> Unit = { useBrowser ->
+    val hosted: suspend (Boolean, String?) -> Unit = { createAccount, hint ->
+        val proof = browser.proof()
+        val callback = browser.awaitCallback(auth.authorizationUrl(proof, createAccount, hint))
+        if (callback != null) finish(auth.complete(callback, proof))
+    }
+    val applyAccountStep: suspend (AccountStep) -> Unit = { next ->
+        when (next) {
+            is AccountStep.EmailCode -> {
+                accountStep = next
+                screen = AuthenticationScreen.Verification
+            }
+            is AccountStep.NewPassword -> {
+                accountStep = next
+                screen = AuthenticationScreen.NewPassword
+            }
+            AccountStep.Complete -> {
+                notice = if (accountStep is AccountStep.NewPassword) {
+                    "Password updated. Sign in with your new password."
+                } else "Account created. Sign in to continue."
+                accountStep = null
+                screen = AuthenticationScreen.SignIn
+            }
+            AccountStep.UseBrowser -> {
+                val signingUp = screen == AuthenticationScreen.SignUp ||
+                    (accountStep as? AccountStep.EmailCode)?.flow == AccountFlow.SignUp
+                notice = if (signingUp) "Complete registration in the browser." else "Choose Forgot password in the browser."
+                hosted(signingUp, email)
+            }
+            is AccountStep.Retry -> notice = next.message
+            is AccountStep.Restart -> {
+                screen = when (val previous = accountStep) {
+                    is AccountStep.EmailCode -> if (previous.flow == AccountFlow.SignUp) AuthenticationScreen.SignUp else AuthenticationScreen.Recovery
+                    is AccountStep.NewPassword -> AuthenticationScreen.Recovery
+                    else -> screen
+                }
+                accountStep = null
+                notice = next.message
+            }
+        }
+    }
+    val navigate: (AuthenticationScreen, String) -> Unit = { destination, address ->
+        screen = destination
+        email = address
+        accountStep = null
+        notice = null
+    }
+    val start: (AuthenticationRequest) -> Unit = { request ->
         if (!busy) {
             busy = true
             notice = null
-            val submittedPassword = password
-            password = ""
-            visible = false
             scope.launch {
                 try {
-                    val result = if (useBrowser) SignInResult.BrowserRequired else auth.password(email.trim(), submittedPassword)
-                    if (result != SignInResult.BrowserRequired) {
-                        finish(result)
-                    } else {
-                        val proof = browser.proof()
-                        browser.open(auth.authorizationUrl(proof)) { callback ->
-                            scope.launch {
-                                try {
-                                    if (callback != null) finish(auth.complete(callback, proof))
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    notice = "Sign-in could not be completed. Try again."
-                                } finally {
-                                    busy = false
-                                }
-                            }
+                    when (request) {
+                        is AuthenticationRequest.SignIn -> {
+                            email = request.email
+                            val result = auth.password(request.email, request.password)
+                            if (result == SignInResult.BrowserRequired) hosted(false, request.email) else finish(result)
                         }
-                        return@launch
+                        is AuthenticationRequest.SignUp -> {
+                            email = request.email
+                            applyAccountStep(auth.accountActions.signUp(request.email, request.password,
+                                request.firstName, request.lastName, request.phone))
+                        }
+                        is AuthenticationRequest.Recovery -> {
+                            email = request.email
+                            applyAccountStep(auth.accountActions.recover(request.email))
+                        }
+                        is AuthenticationRequest.Verify -> (accountStep as? AccountStep.EmailCode)?.let {
+                            applyAccountStep(auth.accountActions.verify(it, request.code))
+                        }
+                        is AuthenticationRequest.Reset -> (accountStep as? AccountStep.NewPassword)?.let {
+                            applyAccountStep(auth.accountActions.reset(it, request.password))
+                        }
+                        AuthenticationRequest.Google -> hosted(false, null)
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    notice = "Sign-in could not be completed. Check your connection and try again."
+                    notice = "This request couldn’t be completed. Check your connection and try again."
+                } finally {
+                    busy = false
                 }
-                busy = false
             }
         }
     }
     if (current == null) {
-        SignInLayout {
-            Text("Sign in", style = MaterialTheme.typography.headlineMedium)
-            CenaTextField(email, { email = it }, "Email", Modifier.fillMaxWidth(), enabled = !busy,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
-            CenaPasswordField(password, { password = it }, "Password", visible, { visible = it },
-                "Show password", "Hide password", Modifier.fillMaxWidth(), enabled = !busy)
-            Button({ start(false) }, Modifier.fillMaxWidth(), enabled = !busy && email.isNotBlank() && password.isNotEmpty()) {
-                Text("Sign in")
-            }
-            OutlinedButton({ start(true) }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Continue with Google") }
-            if (busy) CircularProgressIndicator()
-            notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
+        systemBack(screen != AuthenticationScreen.SignIn && !busy) { navigate(AuthenticationScreen.SignIn, email) }
+        AuthenticationForm(screen, email, busy, notice, navigate, start)
     } else {
         val team = chosenTeam ?: current.account.teams.singleOrNull()
         if (team != null) {
@@ -161,7 +205,21 @@ fun AuthenticatedApp(
     }
 }
 
-/** Applies the app theme and keeps the form reachable when the keyboard occupies the viewport. */
+/**
+ * Suspends while the platform browser owns the user interaction.
+ * @param url Hosted Entra authorization URL with request-bound PKCE state.
+ * @return The callback on completion, or null if the user cancels.
+ */
+private suspend fun SignInBrowser.awaitCallback(url: String): String? =
+    suspendCancellableCoroutine { pending ->
+        pending.invokeOnCancellation { cancel() }
+        open(url) { if (pending.isActive) pending.resume(it) }
+    }
+
+/**
+ * Applies the app theme to the signed-in team chooser and supports scrolling.
+ * @param content Team choices or the account's no-membership message.
+ */
 @Composable
 private fun SignInLayout(content: @Composable ColumnScope.() -> Unit) {
     CenaTheme {
