@@ -49,7 +49,16 @@ internal class PersistentSchedulingReads(
                 }
                 dao.removeExpired(now - maxAgeMillis)
                 dao.save(CachedSchedulingRead(origin, accountId, team.id, key, snapshot.toString(), now))
-                fallback.value -= key
+                if (path == listOf("teams", team.id, "events")) {
+                    val visibleAvailability = payload.rows().mapNotNull { event ->
+                        route(path + listOf(event.text("id"), "availability", "me"))
+                    }.toSet()
+                    val positionKey = route(listOf("teams", team.id, "positions"))
+                    val scheduleKey = route(listOf("me", "schedule"))
+                    fallback.value = fallback.value.filterKeys { it == positionKey || it == scheduleKey || it in visibleAvailability }
+                } else {
+                    fallback.value -= key
+                }
             }
         }
     }
@@ -106,7 +115,7 @@ internal class PersistentSchedulingReads(
      * @param path Request route segments.
      * @return The unambiguous cache key, or null for sensitive or unrelated routes.
      */
-    private fun route(path: List<String>): String? {
+    internal fun route(path: List<String>): String? {
         if (team.canManage || team.memberId == null) return null
         val teamRoute = path.take(2) == listOf("teams", team.id)
         val availability = path.size == 6 && path[2] == "events" && path.takeLast(2) == listOf("availability", "me")

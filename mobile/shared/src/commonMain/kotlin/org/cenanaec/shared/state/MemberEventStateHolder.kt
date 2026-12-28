@@ -27,6 +27,7 @@ data class MemberEventSnapshot(
     val event: Event?,
     val assignments: List<MemberEventAssignment> = emptyList(),
     val teamAvailability: List<Pair<String, AvailabilityStatus?>> = emptyList(),
+    val ownAvailability: AvailabilityStatus? = null,
 )
 
 /**
@@ -111,7 +112,7 @@ private fun observeOwnEventAssignments(
             .mapNotNull { slot ->
                 positionIndex[slot.positionId]?.let { MemberEventAssignment(slot, it, null, choice) }
             }
-        RepositoryResult.Success(MemberEventSnapshot(event, rows))
+        RepositoryResult.Success(MemberEventSnapshot(event, rows, ownAvailability = choice))
     }
 }
 

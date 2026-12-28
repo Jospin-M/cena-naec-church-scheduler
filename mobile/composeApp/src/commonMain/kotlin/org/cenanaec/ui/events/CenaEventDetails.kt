@@ -89,6 +89,13 @@ fun CenaEventDetails(
                     if (status is SnapshotStatus.Failed) {
                         EventReadMessage(status.error.message("Could not refresh event details"), retry)
                     }
+                    if (ownDetails) {
+                        EventReadMessage("Your availability · " + when (snapshot.ownAvailability) {
+                            AvailabilityStatus.AVAILABLE -> "Available"
+                            AvailabilityStatus.UNAVAILABLE -> "Unavailable"
+                            null -> "No declaration"
+                        })
+                    }
                     Text("Assignments", Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)
                         .semantics { heading() }, color = CenaTheme.colors.rosterText, style = CenaTheme.typography.bold16)
                     if (snapshot.assignments.isEmpty()) EventReadMessage("No assignments")

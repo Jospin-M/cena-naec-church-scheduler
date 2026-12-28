@@ -97,6 +97,7 @@ class SecuredSchedulingTest {
         var online = true
         var status = HttpStatusCode.OK
         var payload = "[$event]"
+        val availabilityPath = eventPath(team.id) + listOf("event", "availability", "me")
 
         /** Opens the persistent store and a new secured client for one account. */
         fun session(account: String): Pair<SchedulingCache, SchedulingHttp> {
@@ -113,10 +114,18 @@ class SecuredSchedulingTest {
         suspend fun read(http: SchedulingHttp) =
             http.observe { http.request(HttpMethod.Get, eventPath(team.id)) { it.rows().map { row -> row.text("id") } } }.first()
 
+        /** Loads the member's declaration through the same scoped cache. */
+        suspend fun readAvailability(http: SchedulingHttp) =
+            http.observe {
+                http.request(HttpMethod.Get, availabilityPath) { it.rows().map { row -> row.text("status") } }
+            }.first()
+
         try {
             val (initial, writer) = session("account-a")
             try {
                 assertEquals(RepositoryResult.Success(listOf("event")), read(writer))
+                payload = """[{"memberId":"member","status":"AVAILABLE"}]"""
+                assertEquals(RepositoryResult.Success(listOf("AVAILABLE")), readAvailability(writer))
             } finally {
                 writer.close()
                 initial.close()
@@ -125,9 +134,15 @@ class SecuredSchedulingTest {
             val (reopened, reader) = session("account-a")
             try {
                 assertEquals(RepositoryResult.Success(listOf("event")), read(reader))
+                assertEquals(RepositoryResult.Success(listOf("AVAILABLE")), readAvailability(reader))
                 assertEquals(Instant.fromEpochMilliseconds(now), reader.persisted?.staleSince?.first())
-                val write = reader.request(HttpMethod.Put, listOf("teams", "team", "events", "event", "availability", "me")) { Unit }
+                val write = reader.request(HttpMethod.Put, availabilityPath) { Unit }
                 assertEquals(RepositoryResult.Failure(RepositoryError.OFFLINE), write)
+                online = true
+                payload = "[]"
+                assertEquals(RepositoryResult.Success(emptyList()), read(reader))
+                assertNull(reader.persisted?.staleSince?.first())
+                online = false
             } finally {
                 reader.close()
                 reopened.close()

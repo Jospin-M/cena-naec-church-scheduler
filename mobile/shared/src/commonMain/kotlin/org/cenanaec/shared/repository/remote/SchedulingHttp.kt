@@ -208,7 +208,9 @@ internal class SchedulingHttp(
             rejected.value = true
             persisted?.clear(endSession = true)
         }
-        if (status == 403 && secured) persisted?.clear(endSession = true)
+        if (status == 403 && method == HttpMethod.Get && persisted?.route(path) != null) {
+            persisted?.clear(endSession = true)
+        }
         if (status !in 200..299) return failure(when (status) {
             400, 422 -> RepositoryError.INVALID_INPUT
             401 -> RepositoryError.SIGN_IN_REQUIRED
