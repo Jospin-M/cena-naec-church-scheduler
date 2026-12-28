@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import org.cenanaec.ui.App
 import org.cenanaec.ui.AuthenticatedApp
 import org.cenanaec.shared.auth.EntraConfiguration
+import org.cenanaec.shared.repository.cache.androidSchedulingCache
 import org.cenanaec.ui.settings.CenaSettingsStore
 
 /** Android UI host using the graph owned by the Application rather than an Activity-local store. */
@@ -37,12 +38,14 @@ class MainActivity : ComponentActivity() {
             }
         }
         val configuration = getString(R.string.cena_entra_client_id).takeIf(String::isNotBlank)?.let(::EntraConfiguration)
+        val schedulingCache = configuration?.let { androidSchedulingCache(application) }
         setContent {
             val back: @Composable (Boolean, () -> Unit) -> Unit = { enabled, onBack ->
                 BackHandler(enabled = enabled, onBack = onBack)
             }
             if (configuration != null) {
-                AuthenticatedApp(configuration, getString(R.string.cena_api_base_url), signInBrowser, settings, back)
+                AuthenticatedApp(configuration, getString(R.string.cena_api_base_url), signInBrowser, settings, back,
+                    schedulingCache)
             } else {
                 App(application.dependencies, application.session, settingsStore = settings, systemBack = back)
             }

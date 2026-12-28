@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 import org.cenanaec.shared.model.AvailabilityStatus
 import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.state.*
@@ -38,16 +39,24 @@ import org.jetbrains.compose.resources.painterResource
  * Renders the member's Schedule with independent scroll positions for Upcoming and Past.
  * The app retains the observation and submitted writes across navigation and closes it on session exit.
  * @param holder Session-owned assignment and declaration state.
+ * @param refreshScheduling Invalidates the secured transport cache before a manual retry.
+ * @param staleSince Last update of the oldest cached response in use.
  * @param onDetails Opens the selected event through the navigation guard.
  */
 @Composable
-internal fun CenaSchedule(holder: ScheduleStateHolder, onDetails: (Event) -> Unit) {
+internal fun CenaSchedule(
+    holder: ScheduleStateHolder,
+    refreshScheduling: (() -> Unit)? = null,
+    staleSince: Instant? = null,
+    onDetails: (Event) -> Unit,
+) {
     val read by holder.state.collectAsState()
     val write by holder.mutation.collectAsState()
     var past by rememberSaveable { mutableStateOf(false) }
     var menuEventId by remember { mutableStateOf<String?>(null) }
     val upcomingScroll = rememberLazyListState()
     val pastScroll = rememberLazyListState()
+    val retry: () -> Unit = { refreshScheduling?.invoke(); holder.refresh() }
     val tabs: @Composable () -> Unit = {
         ScheduleTabs(past) {
             menuEventId = null
@@ -66,31 +75,49 @@ internal fun CenaSchedule(holder: ScheduleStateHolder, onDetails: (Event) -> Uni
         },
         error = {
             CenaScreen(topBar = tabs, contentPadding = PaddingValues(16.dp)) {
-                Text("Could not load schedule", Modifier.cenaReadStatus())
-                CenaSecondaryButton("Retry", { holder.refresh() })
+                Text(read.error.message("Could not load schedule"), Modifier.cenaReadStatus())
+                CenaSecondaryButton("Retry", retry)
             }
         },
         content = { data, status ->
             val rows = if (past) data.past else data.upcoming
-            val enabled = !past && write != MutationState.Running && status == SnapshotStatus.Current
+            val unassigned = if (past) emptyList() else data.unassigned
+            val enabled = staleSince == null && !past && write != MutationState.Running && status == SnapshotStatus.Current
             CenaLazyScreen(topBar = tabs, listState = if (past) pastScroll else upcomingScroll) {
+                if (staleSince != null) {
+                    item("stale") {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(staleScheduleMessage(staleSince), Modifier.cenaReadStatus())
+                            CenaSecondaryButton("Retry", retry)
+                        }
+                    }
+                }
                 if (status is SnapshotStatus.Failed) {
                     item("read-error") {
                         Column(Modifier.padding(16.dp)) {
-                            Text("Could not refresh schedule", Modifier.cenaReadStatus())
-                            CenaSecondaryButton("Retry", { holder.refresh() })
+                            Text(status.error.message("Could not refresh schedule"), Modifier.cenaReadStatus())
+                            CenaSecondaryButton("Retry", retry)
                         }
                     }
                 }
                 if (write is MutationState.Failed) {
                     item("write-error") {
-                        Text("Could not save availability. Try again.", Modifier.padding(16.dp).cenaReadStatus())
+                        Text((write as MutationState.Failed).error.message("Could not save availability. Try again."),
+                            Modifier.padding(16.dp).cenaReadStatus())
                     }
                 }
-                if (rows.isEmpty()) {
+                if (refreshScheduling != null && staleSince == null && status == SnapshotStatus.Current) {
+                    item("refresh") { CenaSecondaryButton("Refresh", retry, Modifier.padding(horizontal = 16.dp)) }
+                }
+                if (rows.isEmpty() && unassigned.isEmpty()) {
                     item("empty") { ScheduleEmptyState(past, assignments = true) }
                 }
-                items(rows, key = { "event:${it.event.id}" }) { row ->
+                items(rows + unassigned, key = { "event:${it.event.id}" }) { row ->
+                    if (row == unassigned.firstOrNull()) {
+                        Text("Team events open for availability",
+                            Modifier.padding(16.dp).semantics { heading() },
+                            style = CenaTheme.typography.bold16)
+                    }
                     ScheduleRow(row, enabled, menuEventId == row.event.id, { menuEventId = row.event.id },
                         { menuEventId = null }, { choice ->
                             menuEventId = null

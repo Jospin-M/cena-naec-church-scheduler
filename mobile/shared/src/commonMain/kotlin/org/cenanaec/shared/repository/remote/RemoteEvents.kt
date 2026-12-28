@@ -9,7 +9,11 @@ import org.cenanaec.shared.repository.*
 import kotlin.time.Instant
 
 /** Maps the event repository contract to the team's ASP.NET Core event routes. */
-internal class RemoteEvents(private val http: SchedulingHttp, private val directory: RemoteDirectory) : EventRepository {
+internal class RemoteEvents(
+    private val http: SchedulingHttp,
+    private val directory: RemoteDirectory,
+    private val activeTeamId: String? = null,
+) : EventRepository {
     /**
      * @param teamId Owning team.
      * @return A fresh ordered team snapshot from the API.
@@ -29,6 +33,7 @@ internal class RemoteEvents(private val http: SchedulingHttp, private val direct
      */
     override suspend fun getEvent(id: String): RepositoryResult<Event> {
         if (id.isBlank()) return failure(RepositoryError.INVALID_INPUT)
+        if (activeTeamId != null) return http.request(HttpMethod.Get, eventPath(activeTeamId) + id) { it.row().event() }
         return directory.allTeams().andThen { teams ->
             for (team in teams) {
                 val result = http.request(HttpMethod.Get, eventPath(team.id) + id) { it.row().event() }

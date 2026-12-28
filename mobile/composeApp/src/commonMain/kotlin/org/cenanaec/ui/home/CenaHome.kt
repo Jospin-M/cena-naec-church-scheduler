@@ -35,11 +35,15 @@ import org.jetbrains.compose.resources.painterResource
  * @param holder Session-owned observation, closed by the app when the session changes.
  * @param onDetails Guarded navigation callback for the selected event.
  * @param onViewAll Opens the Schedule tab.
+ * @param useServerResponse Whether confirmation must reflect the actual assignment response.
  */
 @Composable
-internal fun CenaHome(holder: HomeStateHolder, onDetails: (Event) -> Unit, onViewAll: () -> Unit) {
+internal fun CenaHome(
+    holder: HomeStateHolder, onDetails: (Event) -> Unit, onViewAll: () -> Unit,
+    useServerResponse: Boolean = false,
+) {
     val state by holder.state.collectAsState()
-    CenaHomeContent(state, { holder.refresh() }, onDetails, onViewAll)
+    CenaHomeContent(state, { holder.refresh() }, onDetails, onViewAll, useServerResponse = useServerResponse)
 }
 
 /**
@@ -53,6 +57,7 @@ internal fun CenaHome(holder: HomeStateHolder, onDetails: (Event) -> Unit, onVie
  * @param onViewAll Requests the full Schedule.
  * @param modifier Layout for the full Home screen.
  * @param windowInsets Safe drawing insets; the navigation host reserves the root bottom inset.
+ * @param useServerResponse Whether the assignment response is authoritative for the confirmation label.
  */
 @Composable
 fun CenaHomeContent(
@@ -62,6 +67,7 @@ fun CenaHomeContent(
     onViewAll: () -> Unit,
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets = WindowInsets.safeDrawing,
+    useServerResponse: Boolean = false,
 ) {
     CenaScreen(modifier, CenaScreenPadding.Home, windowInsets = windowInsets) {
         Column(verticalArrangement = Arrangement.spacedBy(CenaTheme.spacing.s14)) {
@@ -90,7 +96,10 @@ fun CenaHomeContent(
                         val event = next.event
                         val start = event.startsAt.toLocalDateTime(event.timeZone)
                         val (label, color) = when {
-                            next.selfConfirmed || next.availability == AvailabilityStatus.AVAILABLE -> "Confirmed" to Color(0xFF44B77C)
+                            next.selfConfirmed ||
+                                useServerResponse && next.response == org.cenanaec.shared.model.AssignmentResponse.ACCEPTED ||
+                                !useServerResponse && next.availability == AvailabilityStatus.AVAILABLE ->
+                                "Confirmed" to Color(0xFF44B77C)
                             next.availability == AvailabilityStatus.UNAVAILABLE -> "Unavailable" to Color(0xFFFF7676)
                             else -> "Pending" to Color(0xFFFFC75A)
                         }

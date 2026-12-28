@@ -132,7 +132,9 @@ internal fun CenaEventEditor(
     val endsAt = end.resolveEditorTime(zone, original?.endsAt)
     val today = environment.now().toLocalDateTime(zone).date
     val editable = !saving && (original?.let(session::canEdit) ?: session.canManage(teamId))
-    val canSave = editable && defaultsLoaded && restrictedType?.isAllowed(teamId, editorRole) != false
+    var createNeedsReconciliation by rememberSaveable { mutableStateOf(false) }
+    val canSave = editable && defaultsLoaded && !createNeedsReconciliation &&
+        restrictedType?.isAllowed(teamId, editorRole) != false
 
     val addressLookup = dependencies.eventAddresses
     var addressFocused by remember { mutableStateOf(false) }
@@ -210,7 +212,18 @@ internal fun CenaEventEditor(
                                             RepositoryError.CONFLICT -> "Could not save your edits. Review the latest event details and try again."
                                             RepositoryError.INVALID_REFERENCE -> "An assignment option is no longer available"
                                             RepositoryError.FORBIDDEN -> "Your team role does not allow this event type"
-                                            else -> "Could not save event. Try again."
+                                            RepositoryError.TIMEOUT, RepositoryError.OFFLINE, RepositoryError.SERVER_ERROR,
+                                            RepositoryError.INVALID_RESPONSE -> {
+                                                if (original == null && dependencies.securedTeam != null &&
+                                                    result.error != RepositoryError.OFFLINE
+                                                ) {
+                                                    createNeedsReconciliation = true
+                                                    "The server may have created this event. Return to Events and refresh before creating it again."
+                                                } else org.cenanaec.shared.state.UiError.Repository(result.error)
+                                                    .message("Could not save event. Try again.")
+                                            }
+                                            else -> org.cenanaec.shared.state.UiError.Repository(result.error)
+                                                .message("Could not save event. Try again.")
                                         }
                                     }
                                 } finally {

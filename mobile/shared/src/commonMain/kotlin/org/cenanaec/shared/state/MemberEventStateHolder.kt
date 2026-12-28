@@ -6,10 +6,13 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.*
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.RepositoryResult
+import org.cenanaec.shared.repository.map
+import org.cenanaec.shared.repository.remote.RemoteAvailability
 
 /** Assignment details and a resolved, read-only availability indicator. */
 data class MemberEventAssignment(
@@ -20,7 +23,11 @@ data class MemberEventAssignment(
 )
 
 /** A null event means the selected occurrence is no longer visible to the current viewer. */
-data class MemberEventSnapshot(val event: Event?, val assignments: List<MemberEventAssignment> = emptyList())
+data class MemberEventSnapshot(
+    val event: Event?,
+    val assignments: List<MemberEventAssignment> = emptyList(),
+    val teamAvailability: List<Pair<String, AvailabilityStatus?>> = emptyList(),
+)
 
 /**
  * Observes the selected event and its assignment details while visible to the session.
@@ -32,7 +39,7 @@ data class MemberEventSnapshot(val event: Event?, val assignments: List<MemberEv
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MemberEventStateHolder(
-    dependencies: ClientDependencies, session: FakeNavigationSession, eventId: String, scope: CoroutineScope,
+    private val dependencies: ClientDependencies, private val session: FakeNavigationSession, eventId: String, scope: CoroutineScope,
 ) : RepositoryStateHolder<MemberEventSnapshot>(scope, {
     dependencies.events.observeEvents(session.teamId).flatMapLatest { result ->
         when (result) {
@@ -42,11 +49,71 @@ class MemberEventStateHolder(
                     it.id == eventId && session.canView(it)
                 }
                 if (event == null) flowOf(RepositoryResult.Success(MemberEventSnapshot(null)))
-                else observeMemberEventAssignments(dependencies, event)
+                else if (dependencies.securedTeam != null && !session.canManage()) {
+                    observeOwnEventAssignments(dependencies, session, event)
+                } else {
+                    val details = observeMemberEventAssignments(dependencies, event)
+                    val availability = dependencies.availability as? RemoteAvailability
+                    if (dependencies.securedTeam?.canManage == true && availability != null) {
+                        combine(details, availability.observeTeamEventAvailability(event)) { result, declarations ->
+                            when {
+                                result is RepositoryResult.Failure -> result
+                                declarations is RepositoryResult.Failure -> declarations
+                                else -> RepositoryResult.Success(
+                                    (result as RepositoryResult.Success).value.copy(
+                                        teamAvailability = (declarations as RepositoryResult.Success).value,
+                                    ),
+                                )
+                            }
+                        }
+                    } else details
+                }
             }
         }
     }
-})
+}) {
+    /**
+     * Sends a response for the current member's pending slot on the visible event.
+     * @param assignmentId Slot selected on this screen.
+     * @param response Confirm or decline.
+     * @return The child job, or null if the slot is unavailable or another write is running.
+     */
+    fun respond(assignmentId: String, response: AssignmentResponse): kotlinx.coroutines.Job? {
+        val snapshot = state.value.data ?: return null
+        if (snapshot.event?.status != EventStatus.PUBLISHED ||
+            snapshot.assignments.none { it.assignment.id == assignmentId &&
+                it.assignment.userId == session.userId && it.assignment.response == AssignmentResponse.PENDING }
+        ) return null
+        return mutate { dependencies.assignments.respond(assignmentId, session.userId, response) }
+    }
+}
+
+/**
+ * Loads only the signed-in member's slots and declaration from authorized repositories.
+ * @param dependencies Active authenticated repository graph.
+ * @param session Active member and team.
+ * @param event Visible occurrence.
+ * @return Event details without other members' assignments or declarations.
+ */
+private fun observeOwnEventAssignments(
+    dependencies: ClientDependencies, session: FakeNavigationSession, event: Event,
+): Flow<RepositoryResult<MemberEventSnapshot>> = combine(
+    dependencies.assignments.observeAssignmentsForUser(session.userId),
+    dependencies.positions.observePositions(event.teamId),
+    dependencies.availability.observeEventAvailability(event, session.userId),
+) { slots, positions, availability ->
+    val failure = listOf(slots, positions, availability).filterIsInstance<RepositoryResult.Failure>().firstOrNull()
+    failure ?: run {
+        val positionIndex = (positions as RepositoryResult.Success).value.associateBy(Position::id)
+        val choice = (availability as RepositoryResult.Success).value
+        val rows = (slots as RepositoryResult.Success).value
+            .filter { it.eventId == event.id && it.userId == session.userId }
+            .mapNotNull { slot ->
+                positionIndex[slot.positionId]?.let { MemberEventAssignment(slot, it, null, choice) }
+            }
+        RepositoryResult.Success(MemberEventSnapshot(event, rows))
+    }
+}
 
 /**
  * Joins event slots with positions, profiles and event-specific declarations. Changing assignees
@@ -92,17 +159,22 @@ private fun observeAssignmentMember(
 ): Flow<RepositoryResult<MemberEventAssignment>> {
     val userId = row.assignment.userId ?: return flowOf(RepositoryResult.Success(row))
     val scheduleId = scheduleAvailabilityId(FakeNavigationSession(userId, event.teamId), event.id)
-    return combine(dependencies.users.observeUser(userId), dependencies.availability.observeAvailability(event.teamId, userId)) { user, availability ->
+    val declaration = if (dependencies.securedTeam != null) {
+        dependencies.availability.observeEventAvailability(event, userId)
+    } else dependencies.availability.observeAvailability(event.teamId, userId).map { result ->
+        result.map { declarations ->
+            declarations.firstOrNull {
+                it.id == scheduleId && it.startsAt == event.startsAt && it.endsAt == event.endsAt
+            }?.status
+        }
+    }
+    return combine(dependencies.users.observeUser(userId), declaration) { user, availability ->
         when {
             user is RepositoryResult.Failure -> user
             availability is RepositoryResult.Failure -> availability
             else -> {
-                val declarations = (availability as RepositoryResult.Success).value
-                val eventChoice = declarations.firstOrNull {
-                    it.id == scheduleId && it.startsAt == event.startsAt && it.endsAt == event.endsAt
-                }
                 RepositoryResult.Success(row.copy(member = (user as RepositoryResult.Success).value,
-                    availability = eventChoice?.status))
+                    availability = (availability as RepositoryResult.Success).value))
             }
         }
     }

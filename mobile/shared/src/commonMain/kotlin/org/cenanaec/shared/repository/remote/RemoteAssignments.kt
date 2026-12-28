@@ -9,8 +9,13 @@ import org.cenanaec.shared.model.AssignmentResponse
 import org.cenanaec.shared.repository.*
 
 /** Reads event slots and member schedules and persists assignment writes through the API. */
-internal class RemoteAssignments(private val http: SchedulingHttp, private val events: RemoteEvents) : AssignmentRepository {
+internal class RemoteAssignments(
+    private val http: SchedulingHttp,
+    private val events: RemoteEvents,
+    private val activeTeam: SchedulingTeam? = null,
+) : AssignmentRepository {
     private val locations = MutableStateFlow<Map<String, List<String>>>(emptyMap())
+    private val ownSlots = MutableStateFlow<Map<String, Assignment>>(emptyMap())
 
     /**
      * @param path Event assignment collection.
@@ -36,15 +41,22 @@ internal class RemoteAssignments(private val http: SchedulingHttp, private val e
      * @return Assignment snapshots from the published member schedule.
      */
     override fun observeAssignmentsForUser(userId: String) = http.observe {
+        if (activeTeam != null && activeTeam.memberId != userId) {
+            return@observe RepositoryResult.Success(emptyList())
+        }
         val path = if (http.secured) listOf("me", "schedule") else listOf("members", userId, "schedule")
         http.request(HttpMethod.Get, path) { json ->
-            json.rows().map { entry ->
+            val slots = json.rows().mapNotNull { entry ->
                 val event = entry.getValue("event").jsonObject
+                if (activeTeam != null && event.text("teamId") != activeTeam.id) return@mapNotNull null
                 val slot = entry.getValue("assignment").jsonObject.assignment(event.text("id"))
+                if (slot.userId != userId) return@mapNotNull null
                 val path = eventPath(event.text("teamId")) + listOf(event.text("id"), "assignments", slot.id)
                 locations.update { it + (slot.id to path) }
                 slot
             }.sortedBy(Assignment::id)
+            if (http.secured) ownSlots.value = slots.associateBy(Assignment::id)
+            slots
         }
     }
 
@@ -84,10 +96,15 @@ internal class RemoteAssignments(private val http: SchedulingHttp, private val e
             return failure(RepositoryError.INVALID_INPUT)
         }
         val path = locations.value[id] ?: return failure(RepositoryError.NOT_FOUND)
+        val own = ownSlots.value[id]
+        if (http.secured && own?.userId != userId) return failure(RepositoryError.FORBIDDEN)
         return http.request(HttpMethod.Put, path + "response", buildJsonObject {
-            put("memberId", userId)
+            if (!http.secured) put("memberId", userId)
             put("response", if (response == AssignmentResponse.ACCEPTED) "CONFIRMED" else "DECLINED")
-        }) { Unit }.andThen { readSlot(path.dropLast(1), id) }
+        }) { Unit }.andThen {
+            if (own != null) RepositoryResult.Success(own.copy(response = response))
+            else readSlot(path.dropLast(1), id)
+        }
     }
 
     /**
@@ -112,7 +129,17 @@ internal class RemoteAssignments(private val http: SchedulingHttp, private val e
  * @return A slot with the server's confirmation mapped to the UI response.
  */
 private fun JsonObject.assignment(eventId: String): Assignment {
-    val response = text("response")
-    return Assignment(text("id"), eventId, text("positionId"), optional("memberId"),
-        if (response == "CONFIRMED") AssignmentResponse.ACCEPTED else AssignmentResponse.valueOf(response))
+    val dto = AssignmentDto(text("id"), text("positionId"), optional("memberId"), text("response"),
+        this["selfConfirmed"]?.jsonPrimitive?.booleanOrNull == true)
+    val response = if (dto.response == "CONFIRMED") AssignmentResponse.ACCEPTED else AssignmentResponse.valueOf(dto.response)
+    return Assignment(dto.id, eventId, dto.positionId, dto.memberId, response, dto.selfConfirmed)
 }
+
+/** Slot fields returned by the event collection and member schedule endpoints. */
+private data class AssignmentDto(
+    val id: String,
+    val positionId: String,
+    val memberId: String?,
+    val response: String,
+    val selfConfirmed: Boolean,
+)
