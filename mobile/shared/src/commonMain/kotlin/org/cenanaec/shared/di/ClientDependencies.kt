@@ -13,6 +13,16 @@ import org.cenanaec.shared.repository.remote.*
 import org.cenanaec.shared.state.*
 
 /**
+ * Binds scheduling repositories to an authorized team using this account's existing connection.
+ * The account session retains ownership of the network connection and closes it on sign-out.
+ *
+ * @param team Team selected from the signed-in account's authorized memberships.
+ * @return A dependency graph scoped to that team.
+ */
+fun AuthenticatedScheduling.dependencies(team: SchedulingTeam): ClientDependencies =
+    ClientDependencies.remote(http, activeTeam = team)
+
+/**
  * Explicit composition root binding repository interfaces to one client session.
  *
  * Supply alternate implementations through this constructor, or use the local/demo

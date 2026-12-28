@@ -12,6 +12,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.cenanaec.shared.auth.*
+import org.cenanaec.shared.di.dependencies
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.RepositoryResult
