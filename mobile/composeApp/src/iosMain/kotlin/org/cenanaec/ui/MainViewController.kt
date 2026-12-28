@@ -7,6 +7,7 @@ import org.cenanaec.shared.auth.BrowserProof
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
+import org.cenanaec.shared.repository.cache.iosSchedulingCache
 import org.cenanaec.ui.settings.CenaSettingsStore
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.NSProcessInfo
@@ -23,6 +24,7 @@ fun MainViewController(browser: IosSignInBrowser) = NSProcessInfo.processInfo.en
     val baseUrl = (environment["CENA_API_BASE_URL"] as? String)?.takeIf(String::isNotBlank)
     val configuration = (environment["CENA_ENTRA_CLIENT_ID"] as? String)
         ?.takeIf(String::isNotBlank)?.let(::EntraConfiguration)
+    val schedulingCache = configuration?.let { iosSchedulingCache() }
     val dependencies = if (configuration == null) {
         baseUrl?.let { ClientDependencies.remote(it) } ?: ClientDependencies.appDemo()
     } else null
@@ -57,7 +59,7 @@ fun MainViewController(browser: IosSignInBrowser) = NSProcessInfo.processInfo.en
     }
     ComposeUIViewController {
         if (configuration != null) {
-            AuthenticatedApp(configuration, baseUrl.orEmpty(), signInBrowser, settings)
+            AuthenticatedApp(configuration, baseUrl.orEmpty(), signInBrowser, settings, schedulingCache = schedulingCache)
         } else {
             App(checkNotNull(dependencies), session, settingsStore = settings)
         }

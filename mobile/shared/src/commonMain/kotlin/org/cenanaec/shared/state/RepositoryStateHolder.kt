@@ -95,6 +95,12 @@ abstract class RepositoryStateHolder<T : Any>(
                             when (result) {
                                 is RepositoryResult.Success -> UiState(result.value, isLoading = false)
                                 is RepositoryResult.Failure -> previous.copy(
+                                    data = when (result.error) {
+                                        RepositoryError.SIGN_IN_REQUIRED, RepositoryError.FORBIDDEN,
+                                        RepositoryError.NOT_FOUND, RepositoryError.OFFLINE, RepositoryError.TIMEOUT,
+                                        RepositoryError.SERVER_ERROR -> null
+                                        else -> previous.data
+                                    },
                                     isLoading = false, error = UiError.Repository(result.error),
                                 )
                             }

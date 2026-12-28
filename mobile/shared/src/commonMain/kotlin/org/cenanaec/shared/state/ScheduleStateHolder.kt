@@ -11,11 +11,15 @@ import org.cenanaec.shared.repository.RepositoryError
 /** A scheduled event and the member's event-specific declaration. Null means Pending. */
 data class ScheduleEntry(val event: Event, val availability: AvailabilityStatus?)
 
-/** Separate ordered lists for the Schedule tabs. */
-data class ScheduleSnapshot(val upcoming: List<ScheduleEntry>, val past: List<ScheduleEntry>)
+/** Assigned events by time period and upcoming published events open for availability. */
+data class ScheduleSnapshot(
+    val upcoming: List<ScheduleEntry>,
+    val past: List<ScheduleEntry>,
+    val unassigned: List<ScheduleEntry> = emptyList(),
+)
 
 /**
- * Observes assigned published events and the member's declarations. Closing cancels observations
+ * Observes published events, personal assignments, and the member's declarations. Closing cancels observations
  * and pending writes in the child scope.
  * @param dependencies Existing graph and clock.
  * @param session Active user and team.
@@ -35,13 +39,15 @@ class ScheduleStateHolder(
         if (failure != null) {
             failure
         } else {
-            val assignedIds = (assignments as RepositoryResult.Success).value.asSequence()
-                .filter { it.userId == session.userId && it.response != AssignmentResponse.DECLINED }
+            val personalAssignments = (assignments as RepositoryResult.Success).value.filter { it.userId == session.userId }
+            val assignedIds = personalAssignments.asSequence()
+                .filter { it.response != AssignmentResponse.DECLINED }
                 .map(Assignment::eventId).toSet()
+            val respondedOrAssignedIds = personalAssignments.map(Assignment::eventId).toSet()
             val byId = (declarations as RepositoryResult.Success).value.associateBy(Availability::id)
             val now = dependencies.environment.now()
             val rows = (events as RepositoryResult.Success).value.asSequence()
-                .filter { it.id in assignedIds && it.teamId == session.teamId && it.status == EventStatus.PUBLISHED }
+                .filter { it.teamId == session.teamId && it.status == EventStatus.PUBLISHED }
                 .sortedWith(compareBy(Event::startsAt, Event::id))
                 .map { event ->
                     val declaration = byId[scheduleAvailabilityId(session, event.id)]
@@ -49,8 +55,9 @@ class ScheduleStateHolder(
                         it.startsAt == event.startsAt && it.endsAt == event.endsAt
                     }?.status)
                 }.toList()
-            val (upcoming, past) = rows.partition { it.event.startsAt >= now }
-            RepositoryResult.Success(ScheduleSnapshot(upcoming, past.asReversed()))
+            val (upcoming, past) = rows.filter { it.event.id in assignedIds }.partition { it.event.startsAt >= now }
+            val unassigned = rows.filter { it.event.startsAt >= now && it.event.id !in respondedOrAssignedIds }
+            RepositoryResult.Success(ScheduleSnapshot(upcoming, past.asReversed(), unassigned))
         }
     }
 }) {
@@ -62,7 +69,8 @@ class ScheduleStateHolder(
      * @return Accepted child job, or null for an expired/missing event, busy holder or closed scope.
      */
     fun setAvailability(eventId: String, status: AvailabilityStatus?): kotlinx.coroutines.Job? {
-        val event = state.value.data?.upcoming?.firstOrNull { it.event.id == eventId }?.event ?: return null
+        val schedule = state.value.data ?: return null
+        val event = (schedule.upcoming + schedule.unassigned).firstOrNull { it.event.id == eventId }?.event ?: return null
         if (event.startsAt < dependencies.environment.now()) return null
         val id = scheduleAvailabilityId(session, event.id)
         return mutate {

@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.datetime.toLocalDateTime
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.AvailabilityStatus
+import org.cenanaec.shared.model.AssignmentResponse
 import org.cenanaec.shared.model.Event
 import org.cenanaec.shared.model.EventStatus
 import org.cenanaec.shared.navigation.FakeNavigationSession
@@ -52,7 +53,12 @@ fun CenaEventDetails(
         MemberEventStateHolder(dependencies, session, eventId, scope)
     }
     DisposableEffect(holder) { onDispose { holder.close() } }
+    LaunchedEffect(holder) { dependencies.refreshScheduling?.invoke() }
     val state by holder.state.collectAsState()
+    val staleSince by dependencies.staleSchedulingSince.collectAsState(null)
+    val mutation by holder.mutation.collectAsState()
+    val ownDetails = dependencies.securedTeam != null && !session.canManage()
+    val retry: () -> Unit = { dependencies.refreshScheduling?.invoke(); holder.refresh() }
     val presentation = state.toReadPresentation()
     CenaScreen(topBar = {
         val event = if (presentation is ReadPresentation.Content) presentation.data.event else null
@@ -71,20 +77,31 @@ fun CenaEventDetails(
                     CenaLoadingSpinner(Modifier.semantics { contentDescription = "Loading event details" })
                 }
             },
-            error = { EventReadMessage("Could not load event details") { holder.refresh() } },
+            error = { EventReadMessage(state.error.message("Could not load event details"), retry) },
             content = { snapshot, status ->
                 val event = snapshot.event
                 if (event == null) {
                     EventReadMessage("This event is no longer available")
                 } else {
                     EventHeader(event)
+                    staleSince?.let { EventReadMessage(staleScheduleMessage(it), retry) }
                     if (event.status == EventStatus.CANCELLED) EventReadMessage("Cancelled event")
-                    if (status is SnapshotStatus.Failed) EventReadMessage("Could not refresh event details") { holder.refresh() }
+                    if (status is SnapshotStatus.Failed) {
+                        EventReadMessage(status.error.message("Could not refresh event details"), retry)
+                    }
+                    if (ownDetails) {
+                        EventReadMessage("Your availability · " + when (snapshot.ownAvailability) {
+                            AvailabilityStatus.AVAILABLE -> "Available"
+                            AvailabilityStatus.UNAVAILABLE -> "Unavailable"
+                            null -> "No declaration"
+                        })
+                    }
                     Text("Assignments", Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)
                         .semantics { heading() }, color = CenaTheme.colors.rosterText, style = CenaTheme.typography.bold16)
                     if (snapshot.assignments.isEmpty()) EventReadMessage("No assignments")
                     snapshot.assignments.forEach { row ->
-                        val availability = if (row.assignment.selfConfirmed) {
+                        val confirmed = row.assignment.response == AssignmentResponse.ACCEPTED
+                        val availability = if (confirmed) {
                             CenaAssignmentAvailability.Available
                         } else when (row.availability) {
                             AvailabilityStatus.AVAILABLE -> CenaAssignmentAvailability.Available
@@ -92,9 +109,38 @@ fun CenaEventDetails(
                             null -> null
                         }
                         CenaAssignmentSummaryRow(
-                            row.position.name, row.member?.displayName, "Unassigned", Modifier.fillMaxWidth(),
-                            availability, if (row.assignment.selfConfirmed) "Confirmed" else availability?.name,
+                            row.position.name, if (ownDetails) "You" else row.member?.displayName,
+                            "Unassigned", Modifier.fillMaxWidth(),
+                            availability, when (row.assignment.response) {
+                                AssignmentResponse.ACCEPTED -> "Confirmed"
+                                AssignmentResponse.DECLINED -> "Declined"
+                                AssignmentResponse.PENDING -> availability?.name
+                            },
                         )
+                        if (ownDetails && row.assignment.response == AssignmentResponse.PENDING) {
+                            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                val enabled = staleSince == null && status == SnapshotStatus.Current &&
+                                    mutation != MutationState.Running
+                                CenaSecondaryButton("Confirm", { holder.respond(row.assignment.id, AssignmentResponse.ACCEPTED) },
+                                    enabled = enabled)
+                                CenaSecondaryButton("Decline", { holder.respond(row.assignment.id, AssignmentResponse.DECLINED) },
+                                    enabled = enabled)
+                            }
+                        }
+                    }
+                    (mutation as? MutationState.Failed)?.let {
+                        EventReadMessage(it.error.message("Could not save your response. Try again."))
+                    }
+                    if (dependencies.securedTeam?.canManage == true && snapshot.teamAvailability.isNotEmpty()) {
+                        Text("Team availability", Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+                            .semantics { heading() }, style = CenaTheme.typography.bold16)
+                        snapshot.teamAvailability.forEach { (name, choice) ->
+                            EventReadMessage("$name · " + when (choice) {
+                                AvailabilityStatus.AVAILABLE -> "Available"
+                                AvailabilityStatus.UNAVAILABLE -> "Unavailable"
+                                null -> "No declaration"
+                            })
+                        }
                     }
                     event.description?.takeIf { it.isNotBlank() }?.let { notes ->
                         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),

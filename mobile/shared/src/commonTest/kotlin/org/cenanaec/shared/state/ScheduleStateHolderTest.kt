@@ -19,6 +19,29 @@ import org.cenanaec.shared.repository.local.DemoRepositoryData
 class ScheduleStateHolderTest {
     private val session = FakeNavigationSession("member-1", "worship")
 
+    /** A published event without an assignment accepts availability and disappears when unpublished. */
+    @Test
+    fun unassignedPublishedEventAcceptsAvailability() = runTest {
+        val environment = FixedClientEnvironment(Instant.parse("2026-11-04T16:00:00Z"), TimeZone.UTC)
+        val graph = ClientDependencies.appDemo(environment)
+        val holder = ScheduleStateHolder(graph, session, backgroundScope)
+        runCurrent()
+        val template = requireNotNull(holder.state.value.data).upcoming.first().event
+        val open = template.copy(id = "open-event")
+        graph.events.saveEvent(open)
+        runCurrent()
+        assertTrue(holder.state.value.data!!.unassigned.any { it.event == open })
+        assertFalse(holder.state.value.data!!.upcoming.any { it.event == open })
+        assertNotNull(holder.setAvailability(open.id, AvailabilityStatus.AVAILABLE))
+        runCurrent()
+        assertEquals(AvailabilityStatus.AVAILABLE,
+            holder.state.value.data!!.unassigned.single { it.event == open }.availability)
+        graph.events.unpublishEvent(open.id)
+        runCurrent()
+        assertNull(holder.setAvailability(open.id, AvailabilityStatus.UNAVAILABLE))
+        assertFalse(holder.state.value.data!!.unassigned.any { it.event == open })
+    }
+
     /** A write is restored by a new holder, clearing affects only that event, and drafts disappear. */
     @Test
     fun storesAndClearsAvailabilityPerEvent() = runTest {

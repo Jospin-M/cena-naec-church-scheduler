@@ -1,12 +1,15 @@
 package org.cenanaec.shared.repository.remote
 
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -17,6 +20,7 @@ import kotlinx.io.IOException
 import kotlinx.serialization.json.*
 import org.cenanaec.shared.repository.RepositoryError
 import org.cenanaec.shared.repository.RepositoryResult
+import org.cenanaec.shared.repository.cache.SchedulingCacheDao
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
@@ -33,6 +37,7 @@ internal class SchedulingHttp(
     baseUrl: String,
     private val clock: TimeSource = TimeSource.Monotonic,
     private val accessToken: String? = null,
+    engine: HttpClientEngine? = null,
 ) {
     val secured = accessToken != null
     private val origin = Url(baseUrl.trimEnd('/')).also {
@@ -40,9 +45,25 @@ internal class SchedulingHttp(
         require(!secured || it.protocol == URLProtocol.HTTPS)
         require(it.host.isNotBlank() && it.user == null && it.password == null)
     }
-    private val client = HttpClient {
+    private val configure: HttpClientConfig<*>.() -> Unit = {
         followRedirects = false
         install(HttpTimeout) { requestTimeoutMillis = 10_000 }
+    }
+    private val client = if (engine == null) HttpClient(configure) else HttpClient(engine, configure)
+    private val rejected = MutableStateFlow(false)
+    val reauthentication = rejected.asStateFlow()
+    internal var persisted: PersistentSchedulingReads? = null
+        private set
+
+    /**
+     * Binds persistent reads to the server-authorized scope before creating screen repositories.
+     * @param dao Platform cache used by this session.
+     * @param accountId Application account returned by the API.
+     * @param team Selected team returned by the API.
+     * @param nowMillis Wall clock for persistent expiry across app launches.
+     */
+    fun attachCache(dao: SchedulingCacheDao, accountId: String, team: SchedulingTeam, nowMillis: () -> Long) {
+        persisted = PersistentSchedulingReads(dao, origin.toString(), accountId, team, nowMillis)
     }
     private data class CachedResponse(val payload: JsonElement?, val expires: TimeMark)
     private data class ReadCache(
@@ -59,6 +80,11 @@ internal class SchedulingHttp(
 
     /** Releases this session's HTTP connections. */
     fun close() = client.close()
+
+    /** Invalidates in-flight observations and forces subscribed screens to revalidate. */
+    fun invalidate() {
+        cache.update { ReadCache(revision = it.revision + 1) }
+    }
 
     /**
      * Reuses recent successful GETs on collection and reads afresh after writes in this session.
@@ -112,8 +138,10 @@ internal class SchedulingHttp(
             return@withLock decodeResult { decode(cached.payload) }
         }
 
-        exchange(HttpMethod.Get, path, null, false) { payload ->
+        var confirmedPayload: JsonElement? = null
+        val result = exchange(HttpMethod.Get, path, null, false) { payload ->
             val value = decode(payload)
+            confirmedPayload = payload
             val response = CachedResponse(payload, clock.markNow() + 30.seconds)
             cache.update { current ->
                 if (current.revision != revision) current else {
@@ -126,6 +154,18 @@ internal class SchedulingHttp(
                 }
             }
             value
+        }
+        val persistent = persisted ?: return@withLock result
+        when (result) {
+            is RepositoryResult.Success -> {
+                persistent.save(path, confirmedPayload) { cache.value.revision == revision }
+                result
+            }
+            is RepositoryResult.Failure -> {
+                val payload = persistent.fallback(path, result.error)
+                if (payload == null || cache.value.revision != revision || rejected.value) result
+                else decodeResult { decode(payload.takeUnless { it is JsonNull }) }
+            }
         }
     }
 
@@ -158,20 +198,32 @@ internal class SchedulingHttp(
             }
             result.status.value to result.bodyAsText()
         } catch (_: HttpRequestTimeoutException) {
-            return failure(RepositoryError.UNAVAILABLE)
+            return failure(RepositoryError.TIMEOUT)
         } catch (_: IOException) {
-            return failure(RepositoryError.UNAVAILABLE)
+            return failure(RepositoryError.OFFLINE)
         }
 
         val (status, payload) = response
+        if (status == 401 && secured) {
+            rejected.value = true
+            persisted?.clear(endSession = true)
+        }
+        if (status == 403 && method == HttpMethod.Get && persisted?.route(path) != null) {
+            persisted?.clear(endSession = true)
+        }
         if (status !in 200..299) return failure(when (status) {
             400, 422 -> RepositoryError.INVALID_INPUT
+            401 -> RepositoryError.SIGN_IN_REQUIRED
             403 -> RepositoryError.FORBIDDEN
             404 -> RepositoryError.NOT_FOUND
             409, 412 -> RepositoryError.CONFLICT
+            in 500..599 -> RepositoryError.SERVER_ERROR
             else -> RepositoryError.UNAVAILABLE
         })
-        if (method != HttpMethod.Get && refreshOnSuccess) cache.update { ReadCache(revision = it.revision + 1) }
+        if (method != HttpMethod.Get && refreshOnSuccess) {
+            persisted?.clear(endSession = false)
+            invalidate()
+        }
         return decodeResult { decode(payload.takeIf(String::isNotBlank)?.let(Json::parseToJsonElement)) }
     }
 
@@ -184,11 +236,11 @@ internal class SchedulingHttp(
         try {
             RepositoryResult.Success(decode())
         } catch (_: IllegalArgumentException) {
-            failure(RepositoryError.UNAVAILABLE)
+            failure(RepositoryError.INVALID_RESPONSE)
         } catch (_: IllegalStateException) {
-            failure(RepositoryError.UNAVAILABLE)
+            failure(RepositoryError.INVALID_RESPONSE)
         } catch (_: NoSuchElementException) {
-            failure(RepositoryError.UNAVAILABLE)
+            failure(RepositoryError.INVALID_RESPONSE)
         }
 }
 

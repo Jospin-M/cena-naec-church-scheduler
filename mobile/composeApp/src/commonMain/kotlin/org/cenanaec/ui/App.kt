@@ -1,5 +1,9 @@
 package org.cenanaec.ui
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.runtime.collectAsState
+
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
@@ -68,6 +72,7 @@ fun App(
     systemBack: @Composable (enabled: Boolean, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val navigation = rememberCenaNavigationState(session)
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { dependencies.refreshScheduling?.invoke() }
     val scope = rememberCoroutineScope()
     val home = remember(dependencies, session, scope) { HomeStateHolder(dependencies, session, scope) }
     val memberSchedule = remember(dependencies, session, scope) {
@@ -96,13 +101,15 @@ fun App(
         when (val route = entry.route) {
             is CenaRoute.Root -> if (route.destination == CenaDestination.Home) {
                 LaunchedEffect(home) {
+                    dependencies.refreshScheduling?.invoke()
                     if (home.state.value.data?.next?.event?.startsAt?.let { it < dependencies.environment.now() } == true) {
                         home.refresh()
                     }
                 }
                 CenaHome(home, { navigation.openEvent(it) },
-                    { navigation.selectTab(CenaDestination.Schedule) })
+                    { navigation.selectTab(CenaDestination.Schedule) }, useServerResponse = dependencies.securedTeam != null)
             } else if (route.destination == CenaDestination.Schedule && leaderSchedule != null) {
+                LaunchedEffect(leaderSchedule) { dependencies.refreshScheduling?.invoke() }
                 val entryId = entry.id
                 CenaEvents(
                     dependencies, navigation.session, leaderSchedule,
@@ -116,13 +123,17 @@ fun App(
             } else if (route.destination == CenaDestination.Schedule) {
                 val schedule = checkNotNull(memberSchedule)
                 LaunchedEffect(schedule) {
+                    dependencies.refreshScheduling?.invoke()
                     if (schedule.state.value.data?.upcoming?.firstOrNull()?.event?.startsAt
                             ?.let { it < dependencies.environment.now() } == true
                     ) {
                         schedule.refresh()
                     }
                 }
-                CenaSchedule(schedule) { navigation.openEvent(it) }
+                val staleSince by dependencies.staleSchedulingSince.collectAsState(null)
+                CenaSchedule(schedule, refreshScheduling = dependencies.refreshScheduling, staleSince = staleSince) {
+                    navigation.openEvent(it)
+                }
             } else if (route.destination == CenaDestination.Team) {
                 CenaTeamRoster(dependencies, navigation.session.teamId)
             } else {

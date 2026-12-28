@@ -11,9 +11,41 @@ import org.cenanaec.shared.repository.*
 internal class RemoteAvailability(
     private val http: SchedulingHttp,
     private val events: RemoteEvents,
+    private val directory: RemoteDirectory,
     private val activeTeam: SchedulingTeam? = null,
 ) : AvailabilityRepository {
     private val locations = MutableStateFlow<Map<String, List<String>>>(emptyMap())
+
+    /**
+     * Loads the roster with explicit choices for one event for a scheduling manager.
+     * @param event Visible event in the managed team.
+     * @return Roster names paired with a choice or null for a member who has not declared.
+     */
+    fun observeTeamEventAvailability(event: Event) = http.observe {
+        directory.roster(event.teamId).andThen { roster ->
+            http.request(HttpMethod.Get, eventPath(event.teamId) + listOf(event.id, "availability")) { json ->
+                val choices = json.rows().map(JsonObject::availabilityDto).associateBy(AvailabilityDto::memberId)
+                roster.sortedBy { it.user.displayName }.map { it.user.displayName to choices[it.user.id]?.status }
+            }
+        }
+    }
+
+    /**
+     * Reads one occurrence without scanning the team schedule. A manager may see another member's choice.
+     * @param event Visible occurrence in the active team.
+     * @param userId The member whose declaration is requested.
+     * @return The saved choice, a successful null, or an expected failure.
+     */
+    override fun observeEventAvailability(event: Event, userId: String) = http.observe {
+        if (activeTeam?.id != event.teamId || activeTeam.memberId != userId && !activeTeam.canManage) {
+            return@observe failure(RepositoryError.FORBIDDEN)
+        }
+        val collection = eventPath(event.teamId) + listOf(event.id, "availability")
+        val path = if (activeTeam.memberId == userId) collection + "me" else collection
+        http.request(HttpMethod.Get, path) { json ->
+            json.rows().map(JsonObject::availabilityDto).firstOrNull { it.memberId == userId }?.status
+        }
+    }
 
     /**
      * @param teamId Team context.
@@ -72,3 +104,12 @@ internal class RemoteAvailability(
         return http.request(HttpMethod.Delete, path) { Unit }
     }
 }
+
+/** Availability projection returned by the scheduling API. */
+private data class AvailabilityDto(val memberId: String, val status: AvailabilityStatus)
+
+/**
+ * Maps one availability row into the client projection.
+ * @return The declared status and its owner.
+ */
+private fun JsonObject.availabilityDto() = AvailabilityDto(text("memberId"), AvailabilityStatus.valueOf(text("status")))

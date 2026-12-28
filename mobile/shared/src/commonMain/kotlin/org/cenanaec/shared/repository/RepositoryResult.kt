@@ -26,6 +26,16 @@ enum class RepositoryError {
      * The acting member's current team role does not permit the operation.
      */
     FORBIDDEN,
+    /** The authenticated session is missing or no longer accepted. */
+    SIGN_IN_REQUIRED,
+    /** No connection could be established or kept open. */
+    OFFLINE,
+    /** The operation did not complete before the request deadline. */
+    TIMEOUT,
+    /** The service responded with an unexpected server error. */
+    SERVER_ERROR,
+    /** A successful response could not be interpreted according to the API contract. */
+    INVALID_RESPONSE,
     /**
      * A temporary service/storage failure or simulated local outage prevents the operation.
      */

@@ -1,7 +1,10 @@
 package org.cenanaec.shared.repository
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import org.cenanaec.shared.model.Availability
+import org.cenanaec.shared.model.AvailabilityStatus
+import org.cenanaec.shared.model.Event
 
 /**
  * Storage boundary for explicit availability declarations rather than computed eligibility.
@@ -31,6 +34,17 @@ interface AvailabilityRepository {
      * @return Complete declaration snapshots or expected failures.
      */
     fun observeAvailability(teamId: String, userId: String): Flow<RepositoryResult<List<Availability>>>
+
+    /**
+     * Observes a member's declaration for one occurrence.
+     * @param event Visible occurrence defining the scope.
+     * @param userId Member whose declaration is requested.
+     * @return The current choice or null if the member has no declaration.
+     */
+    fun observeEventAvailability(event: Event, userId: String): Flow<RepositoryResult<AvailabilityStatus?>> =
+        observeAvailability(event.teamId, userId).map { result ->
+            result.map { rows -> rows.firstOrNull { it.eventId == event.id }?.status }
+        }
 
     /**
      * Creates or replaces an explicit availability declaration by ID.

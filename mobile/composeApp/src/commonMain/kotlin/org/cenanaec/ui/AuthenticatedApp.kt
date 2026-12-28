@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.cenanaec.shared.auth.*
@@ -16,6 +17,7 @@ import org.cenanaec.shared.di.dependencies
 import org.cenanaec.shared.model.TeamRole
 import org.cenanaec.shared.navigation.FakeNavigationSession
 import org.cenanaec.shared.repository.RepositoryResult
+import org.cenanaec.shared.repository.cache.SchedulingCacheDao
 import org.cenanaec.shared.repository.remote.*
 import org.cenanaec.ui.settings.CenaSettingsStore
 import org.cenanaec.ui.theme.CenaTheme
@@ -35,6 +37,7 @@ private class SignedIn(
  * @param browser Platform browser for hosted account actions and sign-in fallback.
  * @param settingsStore Optional local settings persistence for signed-in users.
  * @param systemBack Platform back handler for the current form or authenticated screen.
+ * @param schedulingCache App-local cache opened by the platform host.
  */
 @Composable
 fun AuthenticatedApp(
@@ -43,6 +46,7 @@ fun AuthenticatedApp(
     browser: SignInBrowser,
     settingsStore: CenaSettingsStore?,
     systemBack: @Composable (Boolean, () -> Unit) -> Unit = { _, _ -> },
+    schedulingCache: SchedulingCacheDao? = null,
 ) {
     val auth = remember(configuration) { EntraSignIn(configuration) }
     val scope = rememberCoroutineScope()
@@ -65,8 +69,17 @@ fun AuthenticatedApp(
     LaunchedEffect(current) {
         if (current != null) {
             delay(current.expiresIn.coerceAtMost(Long.MAX_VALUE / 1000) * 1000)
+            current.scheduling.clearCache()
             signedIn = null
             notice = "Your session expired. Sign in again."
+        }
+    }
+    LaunchedEffect(current) {
+        if (current != null) {
+            current.scheduling.reauthentication.first { it }
+            current.scheduling.clearCache()
+            signedIn = null
+            notice = "Your session is no longer valid. Sign in again."
         }
     }
 
@@ -181,14 +194,23 @@ fun AuthenticatedApp(
         systemBack(screen != AuthenticationScreen.SignIn && !busy) { navigate(AuthenticationScreen.SignIn, email) }
         AuthenticationForm(screen, email, busy, notice, navigate, start)
     } else {
+        val signOut: () -> Unit = {
+            scope.launch {
+                current.scheduling.clearCache()
+                if (signedIn === current) signedIn = null
+            }
+        }
         val team = chosenTeam ?: current.account.teams.singleOrNull()
         if (team != null) {
             key(team.id) {
                 val session = FakeNavigationSession(team.memberId ?: current.account.userId, team.id,
                     if (team.canManage) TeamRole.LEADER else TeamRole.MEMBER)
-                val dependencies = remember(current, team) { current.scheduling.dependencies(team) }
+                val dependencies = remember(current, team, schedulingCache) {
+                    schedulingCache?.let { current.scheduling.useCache(it, current.account.userId, team) }
+                    current.scheduling.dependencies(team)
+                }
                 App(dependencies, session, settingsStore = settingsStore,
-                    onSignOut = { signedIn = null }, systemBack = systemBack)
+                    onSignOut = signOut, systemBack = systemBack)
             }
         } else {
             SignInLayout {
@@ -200,7 +222,7 @@ fun AuthenticatedApp(
                         OutlinedButton({ chosenTeam = item }, Modifier.fillMaxWidth()) { Text(item.name) }
                     }
                 }
-                TextButton({ signedIn = null }) { Text("Sign out") }
+                TextButton(signOut) { Text("Sign out") }
             }
         }
     }

@@ -1,6 +1,9 @@
 package org.cenanaec.shared.di
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlin.time.Instant
 import org.cenanaec.shared.model.requireNonBlankIdentifier
 import org.cenanaec.shared.platform.ClientEnvironment
 import org.cenanaec.shared.platform.system.SystemClientEnvironment
@@ -38,6 +41,9 @@ fun AuthenticatedScheduling.dependencies(team: SchedulingTeam): ClientDependenci
  * @property assignments Assignment and member-response binding shared within this session.
  * @property environment Injected wall-clock and current-zone boundary; defaults to the system adapter.
  * @property eventAddresses Optional autocomplete binding for the event editor.
+ * @property securedTeam Server-authorized active team, present for a signed-in session.
+ * @property refreshScheduling Invalidates current secured snapshots when returning to scheduling.
+ * @property staleSchedulingSince Timestamp of the oldest local snapshot currently serving scheduling reads.
  */
 class ClientDependencies(
     val users: UserRepository,
@@ -48,6 +54,9 @@ class ClientDependencies(
     val assignments: AssignmentRepository,
     val environment: ClientEnvironment = SystemClientEnvironment(),
     val eventAddresses: EventAddressLookup? = null,
+    val securedTeam: SchedulingTeam? = null,
+    val refreshScheduling: (() -> Unit)? = null,
+    val staleSchedulingSince: Flow<Instant?> = flowOf(null),
 ) {
     /**
      * Creates a fresh profile holder using this graph's profile binding.
@@ -174,9 +183,11 @@ class ClientDependencies(
             activeTeam: SchedulingTeam? = null,
         ): ClientDependencies {
             val directory = RemoteDirectory(http)
-            val events = RemoteEvents(http, directory)
-            return ClientDependencies(directory, directory, events, RemoteAvailability(http, events, activeTeam),
-                directory, RemoteAssignments(http, events), environment, RemoteEventAddressLookup(http, activeTeam?.id))
+            val events = RemoteEvents(http, directory, activeTeam?.id)
+            return ClientDependencies(directory, directory, events, RemoteAvailability(http, events, directory, activeTeam),
+                directory, RemoteAssignments(http, events, activeTeam), environment,
+                RemoteEventAddressLookup(http, activeTeam?.id), activeTeam, if (http.secured) http::invalidate else null,
+                http.persisted?.staleSince ?: flowOf(null))
         }
 
         /**
