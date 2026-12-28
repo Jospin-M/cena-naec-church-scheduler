@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import org.cenanaec.ui.theme.CenaTheme
 
 /**
@@ -26,6 +27,7 @@ import org.cenanaec.ui.theme.CenaTheme
  * @param onClick Invoked on enabled activation; callers own navigation, work and cancellation.
  * @param modifier Layout and semantics applied to the button.
  * @param enabled Whether activation is allowed; false removes the gradient and suppresses callbacks.
+ * @param minHeight Minimum height specified by the screen, defaulting to the Sign In button height.
  */
 @Composable
 fun CenaPrimaryButton(
@@ -33,8 +35,9 @@ fun CenaPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    minHeight: Dp = CenaTheme.dimensions.authButtonHeight,
 ) {
-    CenaActionButton(label, onClick, modifier, enabled, ButtonVariant.Primary)
+    CenaActionButton(label, onClick, modifier, enabled, ButtonVariant.Primary, minHeight)
 }
 
 /**
@@ -96,6 +99,7 @@ private enum class ButtonVariant { Primary, Secondary, Destructive }
  * @param modifier Caller layout and semantics.
  * @param enabled Controls both interaction and disabled appearance.
  * @param variant Selects gradient primary, neutral secondary or red destructive appearance.
+ * @param minHeight Minimum supported height, with room for larger font sizes.
  */
 @Composable
 private fun CenaActionButton(
@@ -104,6 +108,7 @@ private fun CenaActionButton(
     modifier: Modifier,
     enabled: Boolean,
     variant: ButtonVariant,
+    minHeight: Dp = CenaTheme.dimensions.authButtonHeight,
 ) {
     val primary = variant == ButtonVariant.Primary
     val shape = CenaTheme.shapes.authButton
@@ -113,7 +118,7 @@ private fun CenaActionButton(
         ButtonVariant.Destructive -> CenaTheme.colors.settingsActive
     }
     val disabledContent = CenaTheme.colors.text.copy(alpha = 0.38f)
-    val background = modifier.heightIn(min = CenaTheme.dimensions.authButtonHeight).clip(shape)
+    val background = modifier.heightIn(min = minHeight).clip(shape)
     val paintedModifier = if (primary && enabled) {
         background.background(CenaTheme.colors.authPrimary)
     } else {

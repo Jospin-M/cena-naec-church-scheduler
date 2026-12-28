@@ -36,7 +36,8 @@ internal class RemoteAssignments(private val http: SchedulingHttp, private val e
      * @return Assignment snapshots from the published member schedule.
      */
     override fun observeAssignmentsForUser(userId: String) = http.observe {
-        http.request(HttpMethod.Get, listOf("members", userId, "schedule")) { json ->
+        val path = if (http.secured) listOf("me", "schedule") else listOf("members", userId, "schedule")
+        http.request(HttpMethod.Get, path) { json ->
             json.rows().map { entry ->
                 val event = entry.getValue("event").jsonObject
                 val slot = entry.getValue("assignment").jsonObject.assignment(event.text("id"))

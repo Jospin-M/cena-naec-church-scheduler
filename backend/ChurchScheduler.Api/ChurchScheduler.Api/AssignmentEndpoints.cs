@@ -17,16 +17,15 @@ internal static class AssignmentEndpoints
             async (string memberId, ISchedulingQueries queries, CancellationToken ct) =>
             {
                 var schedule = await queries.ListMemberScheduleAsync(memberId, ct);
-                return Results.Ok(schedule.Select(row => new
-                {
-                    Event = EventResponse.From(row.Event),
-                    row.Assignment
-                }).ToArray());
+                return ScheduleResponse(schedule);
             });
     }
 
+    internal static IResult ScheduleResponse(IReadOnlyList<MemberScheduleEntry> schedule) =>
+        Results.Ok(schedule.Select(row => new { Event = EventResponse.From(row.Event), row.Assignment }).ToArray());
+
     /// <summary>Validates the requested position and assignee and creates a pending slot.</summary>
-    private static async Task<IResult> CreateAsync(
+    internal static async Task<IResult> CreateAsync(
         string teamId, string eventId, CreateRequest request, IAssignmentScheduling scheduling, CancellationToken ct)
     {
         if (!TeamSchedulingEndpoints.ValidId(request.PositionId)
@@ -40,7 +39,7 @@ internal static class AssignmentEndpoints
     }
 
     /// <summary>Changes or clears the slot's assignee using the submitted member ID.</summary>
-    private static async Task<IResult> ReassignAsync(
+    internal static async Task<IResult> ReassignAsync(
         string teamId, string eventId, string id, AssigneeRequest request, IAssignmentScheduling scheduling,
         CancellationToken ct)
     {
@@ -54,7 +53,7 @@ internal static class AssignmentEndpoints
     }
 
     /// <summary>Validates and submits a confirmation or decline for the specified assignee.</summary>
-    private static async Task<IResult> RespondAsync(
+    internal static async Task<IResult> RespondAsync(
         string teamId, string eventId, string id, ResponseRequest request, IAssignmentScheduling scheduling,
         CancellationToken ct)
     {

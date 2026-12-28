@@ -159,7 +159,7 @@ namespace ChurchScheduler.Infrastructure.SqlServerMigrations
 
                     b.ToTable("assignments", "dbo", t =>
                         {
-                            t.HasCheckConstraint("CK_assignments_response", "\"Response\" IN ('PENDING', 'CONFIRMED', 'DECLINED')\n    AND (\"MemberId\" IS NOT NULL OR \"Response\" = 'PENDING')");
+                            t.HasCheckConstraint("CK_assignments_response", "\"Response\" IN ('PENDING', 'CONFIRMED', 'DECLINED')\r\n    AND (\"MemberId\" IS NOT NULL OR \"Response\" = 'PENDING')");
                         });
                 });
 
@@ -179,7 +179,12 @@ namespace ChurchScheduler.Infrastructure.SqlServerMigrations
                         .HasColumnType("nvarchar(max)")
                         .UseCollation("Latin1_General_100_BIN2");
 
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
 
                     b.ToTable("teams", "dbo");
                 });
@@ -253,6 +258,143 @@ namespace ChurchScheduler.Infrastructure.SqlServerMigrations
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
                 });
 
+            modelBuilder.Entity("ChurchScheduler.Infrastructure.OrganizationAdmin", b =>
+                {
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("OrganizationId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("organization_admins", "dbo");
+                });
+
+            modelBuilder.Entity("ChurchScheduler.Infrastructure.SchedulingOrganization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("organizations", "dbo");
+                });
+
+            modelBuilder.Entity("ChurchScheduler.Infrastructure.SchedulingUser", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ObjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ObjectId")
+                        .IsUnique();
+
+                    b.ToTable("scheduling_users", "dbo");
+                });
+
+            modelBuilder.Entity("ChurchScheduler.Infrastructure.TeamInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ConsumedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("MemberId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid>("TargetObjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TargetTenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TeamId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("TokenDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.HasIndex("TokenDigest")
+                        .IsUnique();
+
+                    b.HasIndex("TeamId", "MemberId");
+
+                    b.ToTable("team_invitations", "dbo");
+                });
+
+            modelBuilder.Entity("ChurchScheduler.Infrastructure.TeamUser", b =>
+                {
+                    b.Property<string>("TeamId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("MemberId")
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("TeamId", "MemberId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("TeamId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("team_users", "dbo");
+                });
+
             modelBuilder.Entity("ChurchScheduler.Application.EventAvailability", b =>
                 {
                     b.HasOne("ChurchScheduler.Infrastructure.EventRow", null)
@@ -308,12 +450,65 @@ namespace ChurchScheduler.Infrastructure.SqlServerMigrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("ChurchScheduler.Domain.Team", b =>
+                {
+                    b.HasOne("ChurchScheduler.Infrastructure.SchedulingOrganization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("ChurchScheduler.Infrastructure.EventRow", b =>
                 {
                     b.HasOne("ChurchScheduler.Domain.Team", null)
                         .WithMany()
                         .HasForeignKey("TeamId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ChurchScheduler.Infrastructure.OrganizationAdmin", b =>
+                {
+                    b.HasOne("ChurchScheduler.Infrastructure.SchedulingOrganization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ChurchScheduler.Infrastructure.SchedulingUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ChurchScheduler.Infrastructure.TeamInvitation", b =>
+                {
+                    b.HasOne("ChurchScheduler.Infrastructure.SchedulingOrganization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ChurchScheduler.Application.TeamMember", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId", "MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ChurchScheduler.Infrastructure.TeamUser", b =>
+                {
+                    b.HasOne("ChurchScheduler.Infrastructure.SchedulingUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ChurchScheduler.Application.TeamMember", null)
+                        .WithOne()
+                        .HasForeignKey("ChurchScheduler.Infrastructure.TeamUser", "TeamId", "MemberId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 #pragma warning restore 612, 618

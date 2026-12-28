@@ -40,7 +40,7 @@ internal class RemoteDirectory(private val http: SchedulingHttp) : TeamRepositor
      */
     override fun observeTeams(userId: String) = http.observe {
         val teams = allTeams()
-        if (teams is RepositoryResult.Failure) return@observe teams
+        if (http.secured || teams is RepositoryResult.Failure) return@observe teams
         val memberships = mutableListOf<Team>()
         for (team in (teams as RepositoryResult.Success).value) {
             when (val roster = roster(team.id)) {

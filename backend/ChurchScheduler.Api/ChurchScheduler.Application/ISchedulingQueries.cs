@@ -12,4 +12,5 @@ public interface ISchedulingQueries
     Task<IReadOnlyList<AssignmentDetails>?> ListAssignmentsAsync(string teamId, string eventId, CancellationToken ct);
     /// <summary>Returns the member's assignments on published events across teams, ordered by start time.</summary>
     Task<IReadOnlyList<MemberScheduleEntry>> ListMemberScheduleAsync(string memberId, CancellationToken ct);
+    Task<IReadOnlyList<MemberScheduleEntry>> ListOwnScheduleAsync(Guid userId, CancellationToken ct);
 }

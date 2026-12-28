@@ -117,22 +117,22 @@ internal static class EventEndpoints
     internal static Task<IResult> CreateFromEditorAsync(
         string teamId, EditorRequest request, IEventEditor editor, TimeProvider clock,
         CancellationToken ct) =>
-        SaveEditorAsync(teamId, null, request, editor, clock, ct);
+        SaveEditorAsync(teamId, null, request, request.EditorUserId, editor, clock, ct);
 
     /// <summary>Replaces event details and assignment selections as one operation.</summary>
     internal static Task<IResult> UpdateFromEditorAsync(
         string teamId, string eventId, EditorRequest request, IEventEditor editor, TimeProvider clock,
         CancellationToken ct) =>
-        SaveEditorAsync(teamId, eventId, request, editor, clock, ct);
+        SaveEditorAsync(teamId, eventId, request, request.EditorUserId, editor, clock, ct);
 
     /// <summary>Validates the editor payload and translates the transactional write outcome to HTTP.</summary>
-    private static async Task<IResult> SaveEditorAsync(
-        string teamId, string? eventId, EditorRequest request, IEventEditor editor, TimeProvider clock,
+    internal static async Task<IResult> SaveEditorAsync(
+        string teamId, string? eventId, EditorRequest request, string? editorUserId, IEventEditor editor, TimeProvider clock,
         CancellationToken ct)
     {
         var selections = request.Selections ?? [];
         if (ReadRequest(request.Event) is not { } input
-            || request.EditorUserId is not null && !TeamSchedulingEndpoints.ValidId(request.EditorUserId)
+            || editorUserId is not null && !TeamSchedulingEndpoints.ValidId(editorUserId)
             || selections.Any(item => item is null || !TeamSchedulingEndpoints.ValidId(item.PositionId)
                 || item.UserId is not null && !TeamSchedulingEndpoints.ValidId(item.UserId))
             || selections.Where(item => item.SlotId is not null).GroupBy(item => item.SlotId).Any(group => group.Count() > 1))
@@ -159,7 +159,7 @@ internal static class EventEndpoints
         }
 
         var replacement = FromEditorFields(eventId ?? Guid.NewGuid().ToString("N"), teamId, status, input);
-        var (result, saved) = await editor.SaveAsync(expected, replacement, selections, request.EditorUserId, ct);
+        var (result, saved) = await editor.SaveAsync(expected, replacement, selections, editorUserId, ct);
         return result == SchedulingResult.Saved && saved is not null
             ? eventId is null
                 ? Results.Created($"/teams/{Uri.EscapeDataString(teamId)}/events/{saved.Id}", EventResponse.From(saved))

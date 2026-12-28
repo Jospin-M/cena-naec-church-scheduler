@@ -40,6 +40,7 @@ public sealed class SchedulingDbContext(DbContextOptions<SchedulingDbContext> op
         });
         SqlServerSchedulingModel.ConfigureTeam(modelBuilder);
         SqlServerSchedulingModel.ConfigureAssignments(modelBuilder);
+        SqlServerIdentityModel.Configure(modelBuilder);
         foreach (var property in modelBuilder.Model.GetEntityTypes()
             .SelectMany(entity => entity.GetProperties()).Where(property => property.ClrType == typeof(string)))
         {

@@ -29,9 +29,15 @@ import kotlin.time.TimeSource
  * @param baseUrl Scheduling API origin.
  * @param clock Monotonic clock used to expire cached responses.
  */
-internal class SchedulingHttp(baseUrl: String, private val clock: TimeSource = TimeSource.Monotonic) {
+internal class SchedulingHttp(
+    baseUrl: String,
+    private val clock: TimeSource = TimeSource.Monotonic,
+    private val accessToken: String? = null,
+) {
+    val secured = accessToken != null
     private val origin = Url(baseUrl.trimEnd('/')).also {
         require(it.protocol == URLProtocol.HTTP || it.protocol == URLProtocol.HTTPS)
+        require(!secured || it.protocol == URLProtocol.HTTPS)
         require(it.host.isNotBlank() && it.user == null && it.password == null)
     }
     private val client = HttpClient {
@@ -50,6 +56,9 @@ internal class SchedulingHttp(baseUrl: String, private val clock: TimeSource = T
 
     private val cache = MutableStateFlow(ReadCache())
     private val readLocks = List(16) { Mutex() }
+
+    /** Releases this session's HTTP connections. */
+    fun close() = client.close()
 
     /**
      * Reuses recent successful GETs on collection and reads afresh after writes in this session.
@@ -141,6 +150,7 @@ internal class SchedulingHttp(baseUrl: String, private val clock: TimeSource = T
                     appendPathSegments(path, encodeSlash = true)
                 }
                 accept(ContentType.Application.Json)
+                accessToken?.let { bearerAuth(it) }
                 if (body != null) {
                     contentType(ContentType.Application.Json)
                     setBody(body.toString())

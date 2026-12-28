@@ -13,6 +13,16 @@ import org.cenanaec.shared.repository.remote.*
 import org.cenanaec.shared.state.*
 
 /**
+ * Binds scheduling repositories to an authorized team using this account's existing connection.
+ * The account session retains ownership of the network connection and closes it on sign-out.
+ *
+ * @param team Team selected from the signed-in account's authorized memberships.
+ * @return A dependency graph scoped to that team.
+ */
+fun AuthenticatedScheduling.dependencies(team: SchedulingTeam): ClientDependencies =
+    ClientDependencies.remote(http, activeTeam = team)
+
+/**
  * Explicit composition root binding repository interfaces to one client session.
  *
  * Supply alternate implementations through this constructor, or use the local/demo
@@ -154,11 +164,19 @@ class ClientDependencies(
          * @return A graph whose repositories share a connection and refresh after successful writes.
          */
         fun remote(baseUrl: String, environment: ClientEnvironment = SystemClientEnvironment()): ClientDependencies {
-            val http = SchedulingHttp(baseUrl)
+            return remote(SchedulingHttp(baseUrl), environment)
+        }
+
+        /** Binds all remote repositories to the supplied account-scoped HTTP connection. */
+        internal fun remote(
+            http: SchedulingHttp,
+            environment: ClientEnvironment = SystemClientEnvironment(),
+            activeTeam: SchedulingTeam? = null,
+        ): ClientDependencies {
             val directory = RemoteDirectory(http)
             val events = RemoteEvents(http, directory)
-            return ClientDependencies(directory, directory, events, RemoteAvailability(http, events),
-                directory, RemoteAssignments(http, events), environment, RemoteEventAddressLookup(http))
+            return ClientDependencies(directory, directory, events, RemoteAvailability(http, events, activeTeam),
+                directory, RemoteAssignments(http, events), environment, RemoteEventAddressLookup(http, activeTeam?.id))
         }
 
         /**

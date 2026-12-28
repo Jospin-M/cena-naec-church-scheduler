@@ -19,7 +19,7 @@ public interface ITeamScheduling
     /// <summary>Returns the team's positions, or null when the team is missing.</summary>
     Task<IReadOnlyList<TeamPosition>?> ListPositionsAsync(string teamId, CancellationToken ct);
     /// <summary>Adds or updates a membership within its team.</summary>
-    Task<SchedulingResult> SaveMemberAsync(TeamMember member, CancellationToken ct);
+    Task<SchedulingResult> SaveMemberAsync(TeamMember member, CancellationToken ct, bool canManageLeaders = true);
     /// <summary>Adds a position and reports a conflict for a duplicate ID or name within the team.</summary>
     Task<SchedulingResult> AddPositionAsync(TeamPosition position, CancellationToken ct);
     /// <summary>Returns declarations for the specified event, or null when the event is missing from the team.</summary>

@@ -24,14 +24,22 @@ public sealed class SqlServerSchedulingQueries(SchedulingDbContext database) : I
     }
 
     /// <summary>Projects the member's assignments on published events across teams in schedule order.</summary>
-    public async Task<IReadOnlyList<MemberScheduleEntry>> ListMemberScheduleAsync(string memberId, CancellationToken ct)
+    public Task<IReadOnlyList<MemberScheduleEntry>> ListMemberScheduleAsync(string memberId, CancellationToken ct) =>
+        ListScheduleAsync(AssignmentRows().Where(item => item.Assignment.MemberId == memberId), ct);
+
+    public Task<IReadOnlyList<MemberScheduleEntry>> ListOwnScheduleAsync(Guid userId, CancellationToken ct) =>
+        ListScheduleAsync(AssignmentRows().Where(item => database.Set<TeamUser>().Any(link =>
+            link.UserId == userId && link.TeamId == item.Assignment.TeamId
+            && link.MemberId == item.Assignment.MemberId)), ct);
+
+    private async Task<IReadOnlyList<MemberScheduleEntry>> ListScheduleAsync(
+        IQueryable<AssignmentRow> assignments, CancellationToken ct)
     {
-        var rows = await (from item in AssignmentRows()
+        var rows = await (from item in assignments
                           join scheduledEvent in database.Events.AsNoTracking()
                               on new { item.Assignment.TeamId, Id = item.Assignment.EventId }
                               equals new { scheduledEvent.TeamId, scheduledEvent.Id }
-                          where item.Assignment.MemberId == memberId
-                              && scheduledEvent.Status == Event.EventStatus.PUBLISHED
+                          where scheduledEvent.Status == Event.EventStatus.PUBLISHED
                           orderby scheduledEvent.StartsAt, scheduledEvent.Id, item.Assignment.Id
                           select new
                           {

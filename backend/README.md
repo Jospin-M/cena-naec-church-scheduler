@@ -53,6 +53,39 @@ dotnet test backend/ChurchScheduler.Api/ChurchScheduler.Api.slnx
 
 Set `CENA_SQLSERVER_TEST_CONNECTION` to a dedicated disposable database to include the SQL Server integration test. It applies migrations and leaves uniquely named test records in that database.
 
+## Secured API
+
+The secured API is available when an Entra External ID API registration is configured. Set
+`AzureAd__Instance` to the external tenant's HTTPS authority base, `AzureAd__TenantId` to its
+directory ID, `AzureAd__ClientId` to the API registration's application ID, and
+`AzureAd__Scope` to the short name of the delegated API scope. Apply the SQL Server migrations
+before starting the API. The signing client needs an access token for the API and that scope.
+
+Bootstrap an organization administrator by creating the organization, assigning its teams, and
+adding the administrator's local user ID to `dbo.organization_admins`. An authenticated request
+to the editor or invitation management creates the local user if needed. Use that person's
+Entra tenant and object IDs to locate the row in `dbo.scheduling_users`. The reserved event
+types require an eligible leader on the corresponding team.
+
+## Team invitations
+
+`POST /teams/{teamId}/invitations` takes `memberId` for an existing roster entry and
+`recipientObjectId` for the intended user in the configured Entra tenant. Leaders can
+invite members on their teams. Organization administrators can also invite leaders in their
+organization. The invitation expires after seven days.
+
+Deliver the returned token privately. The recipient signs in with the intended Entra account
+and sends `{"token":"…"}` to `POST /invitations/redeem` to link their account to the roster.
+Use `DELETE /teams/{teamId}/invitations/{invitationId}` to revoke an unused invitation.
+The invitation ID is returned alongside the token at issue time.
+
+Secured scheduling follows the [Phase 5 permission matrix](../docs/phase-5-permissions.md).
+Administrators create teams through `POST /organizations/{organizationId}/teams`. Read your
+assignments from `GET /me/schedule` and manage your declaration through
+`/teams/{teamId}/events/{eventId}/availability/me`. The editor and assignment response
+routes derive the acting roster member from the access token and local membership.
+The mobile demo uses the legacy routes in unconfigured Development mode.
+
 ## Event address autocomplete
 
 1. In a Google Cloud project with billing enabled, enable **Places API (New)** and create an API key restricted to that API. If the server has a fixed outbound IP address, restrict the key to that IP as well. See [Google's API key setup](https://developers.google.com/maps/documentation/places/web-service/get-api-key).

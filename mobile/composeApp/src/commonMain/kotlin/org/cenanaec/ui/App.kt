@@ -54,6 +54,7 @@ import org.cenanaec.ui.navigation.rememberCenaNavigationState
  * @param session Active fake user and team, defaulting to the demo member.
  * @param settingsStore Optional device-local persistence, owned by the platform host.
  * @param sendSupport Optional support handoff. Returns whether it accepted the message.
+ * @param onSignOut Releases the signed-in session when supplied by the authentication host.
  * @param systemBack Optional platform handler. It receives whether the current tab has a nested
  * entry and a callback to pop that entry. At tab roots the platform handles Back normally.
  */
@@ -63,6 +64,7 @@ fun App(
     session: FakeNavigationSession = FakeNavigationSession("member-1", "worship"),
     settingsStore: CenaSettingsStore? = null,
     sendSupport: (String, String) -> Boolean = { _, _ -> false },
+    onSignOut: (() -> Unit)? = null,
     systemBack: @Composable (enabled: Boolean, onBack: () -> Unit) -> Unit = { _, _ -> },
 ) {
     val navigation = rememberCenaNavigationState(session)
@@ -131,7 +133,7 @@ fun App(
                     language = if (language == "fr") "Français" else "English",
                     onOpen = { if (navigation.currentEntry.id == entry.id) navigation.openSettings(it) },
                     onManageTeam = manageTeam,
-                    onSignOut = { showSignOutUnavailable = true },
+                    onSignOut = onSignOut ?: { showSignOutUnavailable = true },
                 )
                 if (showSignOutUnavailable) {
                     AlertDialog(

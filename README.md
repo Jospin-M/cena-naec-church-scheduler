@@ -2,7 +2,7 @@
 
 CENA NAEC is a mobile scheduling app for church teams. It gives team leaders a place to plan services and rehearsals, collect availability, and assign people to positions. Members can see their published assignments and confirm or decline them.
 
-The project is under active development. The core workflow runs locally with fictional demo data or against a development API backed by SQL Server. Run the API on a local development machine with fictional data. Scheduling routes currently accept development identities without authenticating the caller.
+The project is under active development. The mobile workflow runs locally with fictional demo data or against the SQL Server-backed Development API. The backend also supports a secured API mode with Microsoft Entra External ID.
 
 Android demo captures: [Home](mobile/docs/design/screenshots/chu-32-home.png),
 [Team Roster](mobile/docs/design/screenshots/chu-34-roster.png), and
@@ -14,7 +14,7 @@ Android demo captures: [Home](mobile/docs/design/screenshots/chu-32-home.png),
 - **Member workflow** — View the roster, declare event availability, view published assignments in My Schedule, and confirm or decline an assignment.
 - **Development integrations** — Switch between in-memory demo repositories and the local API. The API can optionally provide address suggestions through Google Places in Development.
 
-Identity, onboarding, server-side authorization, push notifications, and production deployment are upcoming work. See the [development roadmap](docs/roadmap.md) for phase status.
+The secured backend supports invitation onboarding and team-scoped permissions. Mobile sign-in, push notifications, and production deployment are upcoming work. See the [development roadmap](docs/roadmap.md) and [secured API setup](backend/README.md#secured-api).
 
 ## Architecture
 
