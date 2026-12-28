@@ -247,3 +247,13 @@ For Android, pass the mobile registration's **Application (client) ID** when bui
 For iOS, regenerate the project with XcodeGen and set `CENA_ENTRA_CLIENT_ID` and `CENA_API_BASE_URL` in the Xcode Run scheme's environment before launching.
 
 Use a customer test account enrolled in a scheduling team for the full smoke test. Sign in using the email and password fields, confirm the account's team opens, then open Schedule as a team member. Sign out from Settings, tap **Continue with Google**, and select **Sign in with Google** in the hosted browser. Confirm the same team and Schedule checks with the Google user's own team membership. Both flows use Entra access tokens for API requests. The app holds the token in memory and asks the user to sign in again when it expires.
+
+See the [Phase 6 smoke test](../docs/phase-6-smoke-test.md) for the two-account scheduling workflow and outage cases.
+
+### Scheduling data and the device cache
+
+Ktor serves the shared repository contracts in the role Retrofit plays in Android Basics with Compose Unit 5. Room KMP applies the Unit 6 SQLite and Room concepts to all mobile targets. The existing Android preferences and iOS user-defaults adapters store lightweight settings.
+
+SQL Server is the scheduling source of truth. After the API verifies the account and team, the member's Room cache can provide upcoming published events, their own schedule and event availability, and position labels during a transient outage. Saved content shows a UTC last-update time and is read-only. The disk fallback expires after 24 hours. An in-memory GET cache reuses recent responses for up to 30 seconds. Explicit refresh, returning to a scheduling screen, resuming the app, and successful writes revalidate reads. Sign-out and explicit loss of access purge the account's snapshot scope.
+
+An offline write fails visibly and can be retried when the service returns. After a timed-out event creation, refresh the event list and check whether the event exists before submitting again. A cold start requires online sign-in before opening the account's saved data.

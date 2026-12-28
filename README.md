@@ -14,7 +14,7 @@ Android demo captures: [Home](mobile/docs/design/screenshots/chu-32-home.png),
 - **Member workflow** — View the roster, declare event availability, view published assignments in My Schedule, and confirm or decline an assignment.
 - **Development integrations** — Switch between in-memory demo repositories and the local API. The API can optionally provide address suggestions through Google Places in Development.
 
-The secured backend supports invitation onboarding and team-scoped permissions. Mobile sign-in, push notifications, and production deployment are upcoming work. See the [development roadmap](docs/roadmap.md) and [secured API setup](backend/README.md#secured-api).
+The secured backend supports invitation onboarding and team-scoped permissions. The mobile client signs in with Entra, lets members declare availability for published team events before assignment, and can reopen recently loaded scheduling screens during an outage. See the [Phase 6 verification guide](docs/phase-6-smoke-test.md) and [development roadmap](docs/roadmap.md).
 
 ## Architecture
 
