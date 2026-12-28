@@ -149,6 +149,10 @@ class CenaEventsTest {
         compose.onNodeWithText("Publish").assertDoesNotExist()
         compose.onNodeWithText("Unpublish").assertDoesNotExist()
         compose.onNodeWithText("Delete").assertDoesNotExist()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        File(context.getExternalFilesDir(null), "cancelled-event-details.png").outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
     }
 
     /** Members see assignments and the Past empty state without leader controls or a second calendar tab. */
