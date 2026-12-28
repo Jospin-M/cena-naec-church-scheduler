@@ -98,7 +98,7 @@ The mobile demo uses the legacy routes in unconfigured Development mode.
 
 3. Connect the mobile app to the API using the [mobile leader setup](../mobile/README.md#connect-to-the-scheduling-api). Open **Events → Create Event**, type at least seven characters in **Location**, pause, and select one of the suggestions. The filled address is editable and saves as the event location.
 
-The lookup routes are mapped in Development only because the scheduling API lacks server-side authentication. Run the development server on a trusted network. Before exposing these routes publicly, enforce authenticated leader authorization and rate limits. The key belongs on the backend. Review Google's [address storage and attribution policies](https://developers.google.com/maps/documentation/places/web-service/policies) before enabling the feature for public use.
+The lookup routes are available in Development. With Entra configured, use the team-scoped routes as a team leader or organization administrator. The unconfigured local API uses the root lookup routes. Run the development server on a trusted network. The key belongs on the backend. Review Google's [address storage and attribution policies](https://developers.google.com/maps/documentation/places/web-service/policies) before enabling the feature for public use.
 
 ## HTTP contract
 
