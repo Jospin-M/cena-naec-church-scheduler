@@ -13,9 +13,15 @@ public sealed class SqlServerEventRepository(SchedulingDbContext database) : IEv
         string teamId, string eventId, DateTimeOffset cutoff, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
-        if (await SqlServerTeamScheduling.LockEventAsync(database, teamId, eventId, cancellationToken) is null)
+        var status = await SqlServerTeamScheduling.LockEventAsync(database, teamId, eventId, cancellationToken);
+        if (status is null)
         {
             return SchedulingResult.Missing;
+        }
+
+        if (status == Event.EventStatus.CANCELLED)
+        {
+            return SchedulingResult.Conflict;
         }
 
         var upcoming = database.Events.Where(item => item.TeamId == teamId && item.Id == eventId

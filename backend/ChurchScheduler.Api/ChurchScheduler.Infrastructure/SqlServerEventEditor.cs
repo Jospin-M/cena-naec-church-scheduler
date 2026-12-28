@@ -44,6 +44,11 @@ public sealed class SqlServerEventEditor(SchedulingDbContext database, ILogger<S
                 return (SchedulingResult.Missing, null);
             }
 
+            if (status == Event.EventStatus.CANCELLED)
+            {
+                return (SchedulingResult.Conflict, null);
+            }
+
             var row = await database.Events.SingleAsync(item => item.Id == expected.Id, ct);
             if (!Matches(row.ToDomain(), expected))
             {

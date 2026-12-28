@@ -85,7 +85,7 @@ public sealed class SqlServerTeamScheduling(SchedulingDbContext database) : ITea
                 .OrderBy(row => row.MemberId).ToListAsync(ct)
             : null;
 
-    /// <summary>Locks the event and upserts the declaration in a transaction after checking the event and membership.</summary>
+    /// <summary>Locks the event and upserts the declaration after checking membership and lifecycle status.</summary>
     public async Task<SchedulingResult> SaveAvailabilityAsync(EventAvailability availability, CancellationToken ct)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(ct);
@@ -94,6 +94,11 @@ public sealed class SqlServerTeamScheduling(SchedulingDbContext database) : ITea
             row => row.TeamId == availability.TeamId && row.MemberId == availability.MemberId, ct))
         {
             return SchedulingResult.Missing;
+        }
+
+        if (status == Event.EventStatus.CANCELLED)
+        {
+            return SchedulingResult.Conflict;
         }
 
         await database.Database.ExecuteSqlInterpolatedAsync($"""
@@ -117,6 +122,11 @@ public sealed class SqlServerTeamScheduling(SchedulingDbContext database) : ITea
         if (status is null)
         {
             return SchedulingResult.Missing;
+        }
+
+        if (status == Event.EventStatus.CANCELLED)
+        {
+            return SchedulingResult.Conflict;
         }
 
         await database.Set<EventAvailability>()

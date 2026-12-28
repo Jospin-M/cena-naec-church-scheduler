@@ -126,8 +126,8 @@ Thursday of Transformation is reserved for leaders of the `pastoral` team. Apply
 | --- | --- | --- |
 | Team Roster and Manage Team | Team `GET /members`, `PUT /members/{memberId}` | Member ID, name and role (`LEADER` or `MEMBER`) |
 | Manage Team positions | Team `GET /positions`, `POST /positions` | Position ID and name |
-| Event publication | Event `POST /publish`, `POST /unpublish` | Updated event |
-| Event deletion | `DELETE /teams/{teamId}/events/{eventId}` | `204` for an upcoming event and its assignments and availability, `409` once it has started |
+| Event lifecycle | Event `POST /publish`, `POST /unpublish`, `POST /cancel` | Updated event |
+| Event deletion | `DELETE /teams/{teamId}/events/{eventId}` | `204` for an upcoming draft or published event and its dependent records, `409` for a started or cancelled event |
 | Event Details availability | Event `GET /availability`, `PUT /availability/{memberId}` | Status (`AVAILABLE` or `UNAVAILABLE`) |
 | Clear availability | Event `DELETE /availability/{memberId}` | Clears the member's event declaration |
 | Atomic mobile editor | Team `POST /events/editor`, Event `PUT /editor` | Event details and assignment selections. An update also includes the expected event fields and status. |
@@ -136,7 +136,7 @@ Thursday of Transformation is reserved for leaders of the `pastoral` team. Apply
 | Assignment response | Event `PUT /assignments/{id}/response` | Current `memberId` and `response` (`CONFIRMED` or `DECLINED`) |
 | My Schedule | `GET /members/{memberId}/schedule` | The member's assignments on published events across teams |
 
-Events are either draft or published. Unpublishing removes an event from My Schedule and preserves its assignments. Leaders use Delete to remove upcoming events and their dependent records. The migration converts former cancelled events to drafts and preserves their assignments and availability. Availability is advisory, with an absent record representing unknown availability. Multiple slots may use the same position. Reassigning a slot resets its response to pending. Members may update their response while the event is published.
+Drafts can be published or cancelled, and published events can return to draft or be cancelled. Unpublishing removes the event from My Schedule and preserves its assignments. Cancellation is terminal and retains an event's assignments and availability for team managers. Cancelled events leave member schedules and reject edits, availability changes, assignment writes, and deletion. Existing statuses are preserved, including drafts previously converted by the legacy migration. Availability is advisory, with an absent record representing unknown availability. Multiple slots may use the same position. Reassigning a slot resets its response to pending. Members may update their response while the event is published.
 
 Try the workflow locally by creating a team, adding a member and position, creating and editing a draft, recording availability, and assigning the member. Publish the event, submit a response, and read the event's assignments and the member's schedule. Restart the API with the same connection string to check persistence. The SQL Server integration test also exercises duplicate writes, cross-team references, invalid transitions, reassignment, and rollback after a constraint failure.
 

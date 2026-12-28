@@ -136,6 +136,41 @@ public sealed class SecuredEventEditorApiTests
     }
 
     [TestMethod]
+    public async Task CancellationRequiresTeamManagementAndHidesTheEventFromMembers()
+    {
+        await using var host = CreateHost(out _);
+        var teams = host.Services.GetRequiredService<ITeamRepository>();
+        await teams.TryAddAsync(new Team("ushers", "Ushers"), CancellationToken.None);
+        var events = host.Services.GetRequiredService<IEventRepository>();
+        var startsAt = DateTimeOffset.UtcNow.AddDays(2);
+        await events.AddAsync(new Event("service", "ushers", "Service", startsAt, startsAt.AddHours(1),
+            TimeZoneInfo.Utc, Event.EventStatus.PUBLISHED, null, null), CancellationToken.None);
+        using var client = CreateClient(host);
+        const string route = "/teams/ushers/events/service";
+        using var anonymous = await client.PostAsync($"{route}/cancel", null);
+        Assert.AreEqual(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        client.DefaultRequestHeaders.Add("Test-User", Member.ToString());
+        using var member = await client.PostAsync($"{route}/cancel", null);
+        Assert.AreEqual(HttpStatusCode.Forbidden, member.StatusCode);
+        client.DefaultRequestHeaders.Remove("Test-User");
+
+        client.DefaultRequestHeaders.Add("Test-User", Leader.ToString());
+        using var otherTeam = await client.PostAsync("/teams/choir/events/service/cancel", null);
+        Assert.AreEqual(HttpStatusCode.Forbidden, otherTeam.StatusCode);
+        using var cancelled = await client.PostAsync($"{route}/cancel", null);
+        Assert.AreEqual(HttpStatusCode.OK, cancelled.StatusCode);
+        Assert.AreEqual("CANCELLED", (await cancelled.Content.ReadFromJsonAsync<EventResponse>())?.Status);
+        Assert.AreEqual("CANCELLED", (await client.GetFromJsonAsync<EventResponse>(route))?.Status);
+        client.DefaultRequestHeaders.Remove("Test-User");
+
+        client.DefaultRequestHeaders.Add("Test-User", Member.ToString());
+        using var hidden = await client.GetAsync(route);
+        Assert.AreEqual(HttpStatusCode.NotFound, hidden.StatusCode);
+        Assert.IsEmpty(await client.GetFromJsonAsync<EventResponse[]>("/teams/ushers/events") ?? []);
+    }
+
+    [TestMethod]
     public async Task AssignmentResponseUsesTheSignedInMember()
     {
         await using var host = CreateHost(out _);

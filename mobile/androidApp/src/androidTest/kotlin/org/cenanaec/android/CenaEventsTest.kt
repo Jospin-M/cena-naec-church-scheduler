@@ -13,6 +13,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.datetime.TimeZone
 import org.cenanaec.shared.di.ClientDependencies
 import org.cenanaec.shared.model.Event
+import org.cenanaec.shared.model.EventStatus
 import org.cenanaec.shared.model.Team
 import org.cenanaec.shared.model.TeamMembership
 import org.cenanaec.shared.model.TeamRole
@@ -129,6 +130,25 @@ class CenaEventsTest {
         compose.onNodeWithText("Updated preview notes").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Seminar").assertIsDisplayed()
         assertEquals(1, writes.get())
+    }
+
+    /** Verifies that a cancelled event stays visible to the leader with its editing and publication actions hidden. */
+    @Test
+    fun cancelledEventIsReadOnlyForItsLeader() {
+        val seed = DemoRepositoryData.create()
+        val cancelled = seed.events.first().copy(title = "Cancelled service", status = EventStatus.CANCELLED)
+        val dependencies = ClientDependencies.local(
+            seed.copy(events = listOf(cancelled) + seed.events.drop(1)),
+            FixedClientEnvironment(cancelled.startsAt, cancelled.timeZone),
+        )
+        compose.setContent { App(dependencies, session = FakeNavigationSession("leader-1", "worship", TeamRole.LEADER)) }
+        compose.onNodeWithText("Schedule").performClick()
+        compose.onNode(hasText("Cancelled service") and hasText("Cancelled")).performScrollTo().performClick()
+        compose.onNodeWithText("Cancelled event").assertIsDisplayed()
+        compose.onNodeWithText("Edit").assertDoesNotExist()
+        compose.onNodeWithText("Publish").assertDoesNotExist()
+        compose.onNodeWithText("Unpublish").assertDoesNotExist()
+        compose.onNodeWithText("Delete").assertDoesNotExist()
     }
 
     /** Members see assignments and the Past empty state without leader controls or a second calendar tab. */

@@ -58,7 +58,8 @@ public sealed class InMemoryEventRepository : IEventRepository
             return Task.FromResult(SchedulingResult.Missing);
         }
 
-        var deleted = current.StartsAt >= cutoff && events.TryRemove(new KeyValuePair<string, Event>(eventId, current));
+        var deleted = current.Status != Event.EventStatus.CANCELLED && current.StartsAt >= cutoff
+            && events.TryRemove(new KeyValuePair<string, Event>(eventId, current));
         return Task.FromResult(deleted ? SchedulingResult.Saved : SchedulingResult.Conflict);
     }
 }
