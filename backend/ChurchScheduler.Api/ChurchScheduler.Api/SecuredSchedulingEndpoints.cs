@@ -31,6 +31,7 @@ internal static class SecuredSchedulingEndpoints
         manager.MapPut("/events/{eventId}", EventEndpoints.UpdateAsync);
         manager.MapPost("/events/{eventId}/publish", EventEndpoints.PublishAsync);
         manager.MapPost("/events/{eventId}/unpublish", EventEndpoints.UnpublishAsync);
+        manager.MapPost("/events/{eventId}/cancel", EventEndpoints.CancelAsync);
         manager.MapDelete("/events/{eventId}", EventEndpoints.DeleteAsync);
         manager.MapPut("/members/{memberId}", SaveMemberAsync);
         manager.MapPost("/positions", TeamSchedulingEndpoints.AddPositionAsync);

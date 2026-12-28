@@ -17,6 +17,7 @@ enum class EventStatus {
      * An occurrence marked ready for publication; this flag alone triggers no notifications.
      */
     PUBLISHED,
+    CANCELLED,
 }
 
 /**

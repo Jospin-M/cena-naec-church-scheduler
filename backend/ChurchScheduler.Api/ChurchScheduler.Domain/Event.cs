@@ -5,7 +5,8 @@
         public enum EventStatus
         {
             DRAFT,
-            PUBLISHED
+            PUBLISHED,
+            CANCELLED
         }
 
         public string Id { get; }
@@ -21,8 +22,8 @@
         /// <summary>Returns a replacement event for an allowed lifecycle transition, or null for an invalid transition.</summary>
         public Event? TransitionTo(EventStatus status) => (Status, status) switch
         {
-            (EventStatus.DRAFT, EventStatus.PUBLISHED) or
-            (EventStatus.PUBLISHED, EventStatus.DRAFT) =>
+            (EventStatus.DRAFT, EventStatus.PUBLISHED or EventStatus.CANCELLED) or
+            (EventStatus.PUBLISHED, EventStatus.DRAFT or EventStatus.CANCELLED) =>
                 new Event(Id, TeamId, Title, StartsAt, EndsAt, TimeZone, status, Description, Location),
             _ => null
         };

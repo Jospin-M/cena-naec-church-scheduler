@@ -289,7 +289,7 @@ public sealed class SqlServerSchedulingTests
             """);
     }
 
-    /// <summary>Exercises assignment creation, publication, responses, reassignment, schedule reads, and deletion.</summary>
+    /// <summary>Exercises assignment creation, publication, responses, reassignment, schedule reads, and cancellation.</summary>
     private static async Task VerifyAssignmentWorkflowAsync(HttpClient client, string teamRoute, string eventRoute)
     {
         using var member = await client.PutAsJsonAsync($"{teamRoute}/members/alex",
@@ -344,19 +344,50 @@ public sealed class SqlServerSchedulingTests
         using var declined = await client.PutAsJsonAsync($"{assignment}/response",
             new { MemberId = "alex", Response = "DECLINED" });
         Assert.AreEqual(HttpStatusCode.NoContent, declined.StatusCode);
-        using var obsoleteAction = await client.PostAsync($"{eventRoute}/cancel", null);
-        Assert.AreEqual(HttpStatusCode.NotFound, obsoleteAction.StatusCode);
-        using var deleted = await client.DeleteAsync(eventRoute);
-        Assert.AreEqual(HttpStatusCode.NoContent, deleted.StatusCode);
-        var afterDeletion = await client.GetFromJsonAsync<JsonElement[]>("/members/alex/schedule");
-        Assert.IsNotNull(afterDeletion);
-        Assert.IsFalse(afterDeletion.Any(item => item.GetProperty("assignment").GetProperty("id").GetString()
+        using var cancelled = await client.PostAsync($"{eventRoute}/cancel", null);
+        Assert.AreEqual(HttpStatusCode.OK, cancelled.StatusCode);
+        var cancelledEvent = await cancelled.Content.ReadFromJsonAsync<EventResponse>();
+        Assert.IsNotNull(cancelledEvent);
+        Assert.AreEqual("CANCELLED", cancelledEvent.Status);
+        var afterCancellation = await client.GetFromJsonAsync<JsonElement[]>("/members/alex/schedule");
+        Assert.IsNotNull(afterCancellation);
+        Assert.IsFalse(afterCancellation.Any(item => item.GetProperty("assignment").GetProperty("id").GetString()
             == slot.GetProperty("id").GetString()));
-        using var reopened = await client.PostAsync($"{eventRoute}/publish", null);
-        Assert.AreEqual(HttpStatusCode.NotFound, reopened.StatusCode);
+        foreach (var action in new[] { "publish", "unpublish", "cancel" })
+        {
+            using var rejected = await client.PostAsync($"{eventRoute}/{action}", null);
+            Assert.AreEqual(HttpStatusCode.Conflict, rejected.StatusCode);
+        }
+
+        var fields = new EventWriteRequest(cancelledEvent.Title, cancelledEvent.StartsAt, cancelledEvent.EndsAt,
+            cancelledEvent.TimeZoneId, cancelledEvent.Description, cancelledEvent.Location);
+        using var edit = await client.PutAsJsonAsync(eventRoute, fields with { Title = "Rejected change" });
+        Assert.AreEqual(HttpStatusCode.Conflict, edit.StatusCode);
+        using var editor = await client.PutAsJsonAsync($"{eventRoute}/editor", new
+        {
+            Event = fields with { Title = "Rejected editor change" }, Expected = fields, ExpectedStatus = "CANCELLED"
+        });
+        Assert.AreEqual(HttpStatusCode.Conflict, editor.StatusCode);
+        using var deleted = await client.DeleteAsync(eventRoute);
+        Assert.AreEqual(HttpStatusCode.Conflict, deleted.StatusCode);
+        using var extraSlot = await client.PostAsJsonAsync(route, new { PositionId = "vocals", MemberId = "sam" });
+        Assert.AreEqual(HttpStatusCode.Conflict, extraSlot.StatusCode);
+        using var reassignment = await client.PutAsJsonAsync($"{assignment}/assignee", new { MemberId = "sam" });
+        Assert.AreEqual(HttpStatusCode.Conflict, reassignment.StatusCode);
         using var late = await client.PutAsJsonAsync($"{assignment}/response",
             new { MemberId = "alex", Response = "CONFIRMED" });
-        Assert.AreEqual(HttpStatusCode.NotFound, late.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Conflict, late.StatusCode);
+        using var availability = await client.PutAsJsonAsync($"{eventRoute}/availability/sam", new { Status = "AVAILABLE" });
+        Assert.AreEqual(HttpStatusCode.Conflict, availability.StatusCode);
+        using var cleared = await client.DeleteAsync($"{eventRoute}/availability/sam");
+        Assert.AreEqual(HttpStatusCode.Conflict, cleared.StatusCode);
+
+        var persisted = await client.GetFromJsonAsync<EventResponse>(eventRoute);
+        Assert.AreEqual(cancelledEvent, persisted);
+        var retainedAssignments = await client.GetFromJsonAsync<AssignmentDetails[]>(route);
+        Assert.AreEqual("DECLINED", retainedAssignments?.Single().Response);
+        var retainedAvailability = await client.GetFromJsonAsync<EventAvailability[]>($"{eventRoute}/availability");
+        Assert.AreEqual("UNAVAILABLE", retainedAvailability?.Single().Status);
     }
 
     /// <summary>Exercises deletion of draft and published events and rejects deleting started events.</summary>

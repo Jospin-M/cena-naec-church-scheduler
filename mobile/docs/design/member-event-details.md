@@ -7,3 +7,9 @@ The screen is read-only. Availability indicators use a current event-specific ch
 The observer clears the details if the event disappears or becomes unpublished. A slow initial read uses the shared transparent spinner. The location pin is a bundled Compose drawable.
 
 ![Member Event Details on Android](screenshots/chu-35-event-details.png)
+
+## Cancelled events
+
+A team leader can open a cancelled event from the team schedule and review its saved assignments. The details show the cancellation status and hide the editing, publication, and deletion controls.
+
+![Cancelled Event Details for a team leader on Android](screenshots/cancelled-event-details.png)

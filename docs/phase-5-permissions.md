@@ -5,8 +5,8 @@ The API applies permissions to the team, organization, or member record involved
 | Operation | Member | Team leader | Organization administrator |
 | --- | --- | --- | --- |
 | View published events and roster | Own teams | Led teams | Teams in own organization |
-| View drafts, team availability, and assignment responses | — | Led teams | Teams in own organization |
-| Create, edit, publish, unpublish, or delete events | — | Led teams | Teams in own organization |
+| View drafts, cancelled events, team availability, and assignment responses | — | Led teams | Teams in own organization |
+| Create, edit, publish, unpublish, cancel, or delete events | — | Led teams | Teams in own organization |
 | Assign or reassign members and manage scheduling positions | — | Led teams | Teams in own organization |
 | Set availability, view personal schedule, or respond to an assignment | Own records | Own records | Own records |
 | Invite or manage members | — | Led teams, member role only | Teams in own organization |
